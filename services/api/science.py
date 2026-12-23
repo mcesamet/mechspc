@@ -4,6 +4,7 @@ from math import isclose, pi
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import Annotated, Literal
 import json
+from datetime import date
 from pathlib import Path
 
 try:
@@ -36,7 +37,30 @@ class Optics(Record):
     n_c: float = Field(gt=1, le=3)
 
 
+class Provenance(Record):
+    """Identity and citation supplied by the builder for one stock revision."""
+
+    grade: Label
+    condition: Label
+    reference: Label
+    supplier: Label | None = None
+    lot: Label | None = None
+    quote_date: str | None = Field(default=None, pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+
+    @model_validator(mode="after")
+    def check_supplier(self):
+        if self.quote_date:
+            try:
+                date.fromisoformat(self.quote_date)
+            except ValueError as exc:
+                raise ValueError("Use a valid calendar date for the quote") from exc
+        if (self.lot or self.quote_date) and not self.supplier:
+            raise ValueError("Provide a supplier for a lot or quote")
+        return self
+
+
 class Stock(Record):
+    provenance: Provenance | None = None
     min_c: float | None = Field(default=None, ge=-273.15, le=10000)
     max_c: float | None = Field(default=None, ge=-273.15, le=10000)
     end_cte: float | None = Field(default=None, ge=-10000, le=10000)
@@ -58,6 +82,11 @@ class Stock(Record):
             )
         if self.end_cte is not None and (self.min_c is None or self.cte_um_mk is None):
             raise ValueError("Linear expansion needs a range and both coefficients")
+        if self.provenance:
+            if not self.source:
+                raise ValueError("Include a source for the material record")
+            if self.provenance.quote_date and self.price_usd is None:
+                raise ValueError("Include the stock price for a dated quote")
         if self.optics and self.model_dump(exclude={"price_usd"}) != CATALOG.get(
             self.name
         ):
@@ -77,7 +106,7 @@ def unique(items):
 
 
 CATALOG = {
-    r["name"]: {**r, "end_cte": None}
+    r["name"]: {**r, "end_cte": None, "provenance": None}
     for r in json.loads(Path(__file__).with_name("glasses.json").read_text())
 }
 for item in CATALOG.values():

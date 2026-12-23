@@ -55,12 +55,25 @@ with sync_playwright() as pw:
         p.get_by_text("Edit material").click()
         p.locator('[name="cte"]').fill("10")
         p.locator('[name="price"]').fill("0")
+        p.get_by_label("Include a traceable stock record").check()
+        for field, value in {
+            "source": "Example data sheet", "grade": "Sample 42",
+            "condition": "Annealed", "reference": "Rev 2, page 15",
+            "supplier": "Example Metals", "lot": "M-227", "quote_date": "2024-02-29",
+        }.items():
+            p.locator(f'[name="{field}"]').fill(value)
         p.get_by_text("Update material").click()
         expect(panel).to_contain_text("$24.00")
         with p.expect_download() as event:
             p.get_by_text("Export JSON").click()
         data = json.loads(event.value.path().read_text())
         assert data["result"]["rows"][-1]["movement_um"] == 8
+        assert data["design"]["stocks"][-1]["provenance"]["lot"] == "M-227"
+        p.get_by_title("Inspect Binary example").click()
+        expect(p.locator("dialog")).to_contain_text("Rev 2, page 15")
+        p.get_by_text("Edit material").click()
+        expect(p.locator('[name="lot"]')).to_have_value("M-227")
+        p.get_by_title("Close", exact=True).click()
         p.get_by_text("Glass library").click()
         p.get_by_label("Search glass").fill("bk7")
         p.get_by_role("checkbox").check()

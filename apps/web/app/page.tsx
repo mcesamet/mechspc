@@ -123,6 +123,7 @@ function Mixture({
   onAdd: (s: Stock) => void;
   names: string[];
 }) {
+  const [record, setRecord] = useState(Boolean(initial?.provenance));
   const [mix, update] = useState<Component[]>(initial?.composition ?? []);
   const [error, setError] = useState("");
   return (
@@ -140,6 +141,14 @@ function Mixture({
           max_c: text("max") ? Number(text("max")) : null,
           end_cte: text("end") ? Number(text("end")) : null,
           source: text("source"),
+          provenance: record ? {
+            grade: text("grade"),
+            condition: text("condition"),
+            reference: text("reference"),
+            supplier: text("supplier") || null,
+            lot: text("lot") || null,
+            quote_date: text("quote_date") || null,
+          } : null,
           composition: mix,
         };
         if (names.some((n) => n.toLowerCase() === stock.name.toLowerCase()))
@@ -233,11 +242,38 @@ function Mixture({
         Source and test conditions
         <input
           name="source"
+          required={record}
           defaultValue={initial?.source}
           maxLength={300}
           placeholder="Datasheet, temperature range, quote date"
         />
       </label>
+      <label className="trace-toggle">
+        <input type="checkbox" checked={record}
+          onChange={(e) => setRecord(e.target.checked)} />
+        Include a traceable stock record
+      </label>
+      {record && (
+        <fieldset className="trace-record">
+          <legend>Material identity</legend>
+          <p>Enter the source above. A lot needs a supplier. A dated quote also needs a price.</p>
+          {([
+            ["grade", "Commercial grade", true],
+            ["condition", "Treatment or condition", true],
+            ["reference", "Document revision and page", true],
+            ["supplier", "Supplier", false],
+            ["lot", "Batch or lot", false],
+            ["quote_date", "Quote date", false],
+          ] as const).map(([key, title, required]) => (
+            <label key={key}>
+              {title}{required ? " *" : ""}
+              <input name={key} type={key === "quote_date" ? "date" : "text"}
+                required={required} maxLength={80}
+                defaultValue={initial?.provenance?.[key] ?? ""} />
+            </label>
+          ))}
+        </fieldset>
+      )}
       <h3>Composition</h3>
       <p>
         Choose an element symbol to fill its standard molar mass. Adjust for
@@ -805,6 +841,16 @@ export default function Page() {
           <>
             <h3>{stock.name}</h3>
             <p>{stock.source || "No source supplied"}</p>
+            {stock.provenance && (
+              <section className="trace-record">
+                <h3>Builder-supplied record</h3>
+                <p>{stock.provenance.grade} · {stock.provenance.condition}</p>
+                <p>Reference · {stock.provenance.reference}</p>
+                {stock.provenance.supplier && <p>Supplier · {stock.provenance.supplier}</p>}
+                {stock.provenance.lot && <p>Lot · {stock.provenance.lot}</p>}
+                {stock.provenance.quote_date && <p>Quote · {stock.provenance.quote_date}</p>}
+              </section>
+            )}
             <p>
               Density {stock.density_g_cm3} g/cm³ · CTE{" "}
               {stock.cte_um_mk ?? "unknown"} µm/(m·K) · Stock{" "}

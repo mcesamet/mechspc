@@ -1,0 +1,32 @@
+name: Materials and web checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  materials:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install uv==0.13.9
+      - name: Build native calculations
+        run: |
+          cargo build --locked --release -p mechspc-native
+          cp target/release/libmechspc_native.so services/api/mechspc_native.so
+      - run: uv run --frozen python -m pytest -q
+        working-directory: services/api
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: apps/web
+      - run: npm run build
+        working-directory: apps/web

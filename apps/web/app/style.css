@@ -805,3 +805,23 @@ dialog .search {
   font-size: 12px;
   padding: 4px 9px;
 }
+
+dialog .trace-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+dialog .trace-toggle input {
+  width: auto;
+  margin: 0;
+}
+.trace-record {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 14px;
+  overflow-wrap: anywhere;
+}
+.trace-record legend {
+  font-weight: 600;
+}

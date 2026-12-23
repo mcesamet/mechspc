@@ -1,5 +1,13 @@
 export type Component = { name: string; mass_pct: number; molar_g_mol: number };
 export type Stock = {
+  provenance?: {
+    grade: string;
+    condition: string;
+    reference: string;
+    supplier: string | null;
+    lot: string | null;
+    quote_date: string | null;
+  } | null;
   min_c?: number | null;
   max_c?: number | null;
   end_cte?: number | null;

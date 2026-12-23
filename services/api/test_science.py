@@ -344,3 +344,46 @@ def test_native_parity(monkeypatch):
                     assert optics[field] == approx(baseline[field])
             else:
                 assert optics is None
+
+
+def sourced():
+    data = example()
+    data["stocks"][0]["provenance"] = dict(
+        grade="6061", condition="T6", reference="Rev 3, p. 2",
+        supplier="Example Mill", lot="AA-1", quote_date="2024-02-29",
+    )
+    return data
+
+
+@mark.parametrize("changes", [
+    {"grade": " "}, {"condition": ""}, {"reference": ""},
+    {"supplier": None}, {"quote_date": "2023-02-29"}, {"quote_date": "2024-2-1"},
+])
+def test_invalid_record(changes):
+    data = sourced()
+    data["stocks"][0]["provenance"].update(changes)
+    with raises(ValidationError):
+        Design(**data)
+
+
+def test_source_and_price_required():
+    for changes in ({"source": " "}, {"price_usd": None}):
+        data = sourced()
+        data["stocks"][0].update(changes)
+        with raises(ValidationError):
+            Design(**data)
+
+
+def test_record_revisions(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "evidence.db"))
+    with TestClient(app) as client:
+        data = sourced()
+        before = client.post("/api/revisions", json=data).json()
+        assert before["result"] == compare(Design(**example()))
+        data["stocks"][0]["provenance"]["lot"] = "AA-2"
+        assert client.post("/api/revisions", json=data).status_code == 201
+        history = client.get("/api/revisions").json()
+        assert [r["design"]["stocks"][0]["provenance"]["lot"] for r in history] == [
+            "AA-2", "AA-1"
+        ]

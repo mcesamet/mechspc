@@ -57,3 +57,9 @@ Run `python tests/developer.py` using the same Playwright environment as the wor
 The [Rust core](ENGINE.md) shares material and optical calculations with the design API through PyO3. The Python reference path supports parity testing. The [radio service](RADIO.md) models a one-way link and estimates electrical demand. Radio cases currently persist in browser storage and JSON. The offline worker checks exported results independently.
 
 Next, connect contact energy to the [spacecraft power budget](POWER.md), add shared revision storage for radio cases and validate against measured antenna and amplifier data. Full-wave fields, circuit simulation and electromagnetic compatibility testing remain outside the current analytical model.
+
+## Traceable custom stock
+
+Custom stock accepts an optional provenance object. A recorded grade requires a condition, document reference and source. A lot requires a supplier. A dated quote requires a supplier, a valid ISO calendar date and a price, including an explicit zero for free stock. The source field holds the document title or location and test conditions. Keep confidential supplier information out of shared exports.
+
+The record is stored inside each revision. Existing designs without provenance still work. Builder-entered metadata never changes bulk properties, feasibility or the optical catalog. A new price needs a new revision to preserve the historical decision. Quote expiry and independent approval remain outside this first version.

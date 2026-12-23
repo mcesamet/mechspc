@@ -26,6 +26,8 @@ The stack uses loopback and development credentials. Keep it on a trusted machin
 2. Increase the change to 60 K. The predicted movement reaches 27.6 µm. Compare alternatives on mass, cost and movement, then inspect the geometry in 3D.
 3. Open **Developer** to sweep a parameter, compare margins and export the study. Reopen the saved revision to check the assumptions behind the decision.
 
+For a supplier-backed comparison, choose **Add material** and enable **Include a traceable stock record**. Enter the commercial grade, treatment, document revision and source. Add a supplier, batch and dated price when available. Inspect the record through **Material evidence** and save a revision before updating a quote. These are builder-supplied records. The app checks completeness and dates without certifying the source.
+
 | Workspace | What you can investigate |
 |---|---|
 | [Materials and chemistry](docs/CAMERA.md) | Density, composition, atomic percentages, expansion intervals and stock costs |
