@@ -1,0 +1,218 @@
+"""Boundary and transport tests with no dependency on user data."""
+
+import asyncio
+from math import inf, nan, nextafter
+
+import httpx
+import pytest
+
+import bridge as b
+
+
+def call(name, params):
+    return asyncio.run(b.call_tool(name, params))
+
+
+def error(name, params):
+    r = call(name, params)
+    assert r.isError and r.structuredContent is None
+    return r.content[0].text
+
+
+def test_tools_and_guides(monkeypatch):
+    monkeypatch.delenv("MECHSPC_PORT", raising=False)
+    assert b.origin() == "http://127.0.0.1:3000/api/"
+    for bad in ("0", "65536", "http://example.org"):
+        monkeypatch.setenv("MECHSPC_PORT", bad)
+        with pytest.raises(ValueError):
+            b.origin()
+    tools = asyncio.run(b.list_tools())
+    assert all(t.inputSchema["additionalProperties"] is False for t in tools)
+    for resource in asyncio.run(b.list_resources()):
+        assert (
+            asyncio.run(b.read_resource(resource.uri))[0].mime_type == "text/markdown"
+        )
+    with pytest.raises(b.Failure):
+        asyncio.run(b.read_resource("file:///tmp/example"))
+    assert "Unknown" in error("save_revision", {})
+    assert "private" not in error("workbench_health", {"private": 1})
+    assert "256 KiB" in error("preview_materials", {"text": "x" * b.MAX_INPUT})
+    monkeypatch.setattr(b, "MAX_OUTPUT", 1)
+    assert "512 KiB" in error("example_inputs", {"case": "spacer"})
+
+
+@pytest.mark.parametrize("field", b.Radio.model_fields)
+def test_radio_bounds(field):
+    payload = b.EXAMPLES["radio"][1]
+    limits = b.Radio.model_json_schema()["properties"][field]
+    limits = limits["anyOf"][0] if "anyOf" in limits else limits
+    lo, hi = limits["minimum"], limits["maximum"]
+    for v in (lo, hi):
+        b.Radio.model_validate(dict(payload, **{field: v}))
+    for v in (nextafter(lo, -inf), nextafter(hi, inf), True, "100", nan, inf, -inf):
+        with pytest.raises(ValueError):
+            b.Radio.model_validate(dict(payload, **{field: v}))
+
+
+@pytest.fixture
+def backend(monkeypatch):
+    real = httpx.AsyncClient
+    seen = []
+    responses = []
+
+    def handle(req):
+        assert req.url.host == "127.0.0.1"
+        assert req.url.port == 3388
+        assert req.method in {"GET", "POST"}
+        seen.append(req)
+        r = responses.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    def client(**kwargs):
+        assert not kwargs["follow_redirects"] and not kwargs["trust_env"]
+        return real(transport=httpx.MockTransport(handle), **kwargs)
+
+    monkeypatch.setenv("MECHSPC_PORT", "3388")
+    monkeypatch.setattr(b.httpx, "AsyncClient", client)
+    return responses, seen
+
+
+def test_fail_closed(backend):
+    replies, seen = backend
+    for response, part in [
+        (httpx.Response(302, headers={"Location": "https://example.org"}), "302"),
+        (httpx.Response(500, text="private"), "500"),
+        (httpx.Response(200, text="x" * (b.MAX_OUTPUT + 1)), "too large"),
+        (
+            httpx.Response(200, headers={"content-encoding": "other"}, text="private"),
+            "encoding",
+        ),
+        (httpx.Response(200, text="private"), "incompatible"),
+        (httpx.Response(200, json={}), "incompatible"),
+        (httpx.Response(200, json={"ready": False}), "not ready"),
+        (httpx.ReadTimeout("private"), "timed out"),
+        (httpx.ConnectError("private"), "unavailable"),
+    ]:
+        replies.append(response)
+        message = error("workbench_health", {})
+        assert part in message and "private" not in message
+    assert len(seen) == 9
+    replies.extend(
+        [
+            httpx.Response(200, json={"ready": True, "engine": "rust"}),
+            httpx.Response(200, text="ready"),
+        ]
+    )
+    assert call("workbench_health", {}).structuredContent["radio_ready"]
+    assert [r.url.path for r in seen[-2:]] == ["/api/health", "/api/radio/health"]
+
+
+def test_library_query(backend, monkeypatch):
+    monkeypatch.setitem(b.TOOLS, "search_materials", (b.Search, "materials", "Search"))
+    replies, seen = backend
+    for args in (
+        {"q": ""},
+        {"q": "x", "limit": 11},
+        {"q": "x", "offset": -1},
+        {"q": "x", "status": "invalid"},
+        {"q": "x", "max_price": -1},
+        {"q": "x", "priced": "yes"},
+    ):
+        error("search_materials", args)
+    assert not seen
+    replies.append(
+        httpx.Response(
+            200, json={"items": [{"stock": b.SPACER["stocks"][0]}], "more": False}
+        )
+    )
+    args = {
+        "q": "A&B",
+        "limit": 1,
+        "offset": 2,
+        "priced": True,
+        "max_price": 12,
+        "status": "accepted",
+    }
+    assert call("search_materials", args).structuredContent["more"] is False
+    assert seen[0].method == "GET" and seen[0].url.path == "/api/materials"
+    assert dict(seen[0].url.params) == {
+        "q": "A&B",
+        "limit": "1",
+        "offset": "2",
+        "priced": "true",
+        "max_price": "12.0",
+        "status": "accepted",
+    }
+
+
+def test_cases_and_response_integrity(backend):
+    replies, _ = backend
+    for case, (name, payload) in b.EXAMPLES.items():
+        result = call("example_inputs", {"case": case}).structuredContent
+        assert result["illustrative"] and result["tool"] == name
+        b.TOOLS[name][0].model_validate(result["arguments"])
+
+    def respond(name, args, data, ok=False):
+        replies.append(httpx.Response(200, json=data))
+        r = call(name, args)
+        assert r.isError != ok, r.content
+        return r.structuredContent
+
+    respond("glass_catalog", {}, {})
+    respond("glass_catalog", {}, [b.SPACER["stocks"][0]], True)
+    name, payload = b.EXAMPLES["csv"]
+    respond(name, payload, {"items": [], "errors": None})
+    respond(name, payload, {"items": [], "errors": ["bad data"]}, True)
+    name, payload = b.EXAMPLES["composition"]
+    respond(name, payload, [])
+    respond(name, payload, b.Specification(**payload).bounds(), True)
+    name, payload = b.EXAMPLES["spacer"]
+    respond(name, payload, {})
+    respond(name, payload, {"result": {"solver": ""}})
+    data = {"design": payload, "result": {"solver": "test", "rows": []}}
+    respond(name, payload, data)
+    from studies import inspect_design, run_study
+
+    design = b.Design(**payload)
+    result = inspect_design(design)["result"]
+    out = respond(name, payload, {"design": payload, "result": result}, True)
+    assert out["result"]["rows"][0]["name"] == "Alloy"
+    name, payload = b.EXAMPLES["sweep"]
+    data = run_study(b.Sweep(**payload))
+    respond(name, payload, data, True)
+    data["points"][0]["missing"] = None
+    respond(name, payload, data)
+    data["points"].pop()
+    respond(name, payload, data)
+    name, payload = b.EXAMPLES["radio"]
+    data = {"solver": "test", "scenario": payload, "curve": [], "budget": {}}
+    respond(name, payload, data)
+    data["curve"] = [{}] * 61
+    data["budget"] = {"margin_db": None}
+    respond(name, payload, data)
+    data["budget"] = {
+        "margin_db": 1,
+        "energy_wh": 1,
+        "wavelength_m": 1,
+        "far_field_m": 1,
+        "bandwidth_ok": None,
+    }
+    respond(name, payload, data)
+    data["budget"]["bandwidth_ok"] = True
+    respond(name, payload, data, True)
+
+
+def test_startup_on_closed_pipe(monkeypatch):
+    """A host can close stdin during startup. Shut down without opening any listener."""
+    import io
+    import runpy
+    import sys
+
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO()))
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO()))
+    monkeypatch.setenv("MECHSPC_MCP_LIBRARY", "1")
+    monkeypatch.setenv("MECHSPC_PORT", "3000")
+    launched = runpy.run_path(b.__file__, run_name="__main__")
+    assert launched["TOOLS"]["search_materials"][1] == "materials"

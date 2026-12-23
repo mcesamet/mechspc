@@ -1,0 +1,118 @@
+"""Real MCP client against a running stack. Never writes to the workbench."""
+
+import asyncio
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp.shared.exceptions import McpError
+
+
+async def verify(library=False):
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-I", str(Path(__file__).with_name("bridge.py"))],
+        env={
+            "MECHSPC_PORT": os.getenv("MECHSPC_PORT", "3000"),
+            "MECHSPC_MCP_LIBRARY": "1" if library else "0",
+            "HTTP_PROXY": "http://127.0.0.1:1",
+        },
+    )
+    async with (
+        stdio_client(params) as (reader, writer),
+        ClientSession(reader, writer) as session,
+    ):
+        assert (await session.initialize()).serverInfo.name == "mechspc"
+        tools = (await session.list_tools()).tools
+        assert all(
+            t.annotations.readOnlyHint and not t.annotations.destructiveHint
+            for t in tools
+        )
+        names = {t.name for t in tools}
+        assert len(names) == 8 + library and ("search_materials" in names) == library
+
+        async def call(name, args):
+            r = await session.call_tool(name, args)
+            assert not r.isError, r.content
+            assert json.loads(r.content[0].text) == r.structuredContent
+            return r.structuredContent
+
+        if library:
+            items = await call(
+                "search_materials", {"q": "mechspc-integration-test-9d1a", "limit": 1}
+            )
+            assert len(items["items"]) <= 1
+            return
+        resources = (await session.list_resources()).resources
+        assert len(resources) == 5
+        for resource in resources:
+            guide = await session.read_resource(resource.uri)
+            assert guide.contents[0].text.startswith("#")
+        try:
+            await session.read_resource("mechspc://guides/unknown")
+        except McpError:
+            pass
+        else:
+            raise AssertionError("Unknown resource was accepted")
+        for name, args in [
+            ("search_materials", {"q": "secret"}),
+            ("save_material", {}),
+            ("workbench_health", {"url": "https://example.org"}),
+            ("radio_budget", {"frequency_mhz": -1}),
+        ]:
+            assert (await session.call_tool(name, args)).isError
+        health = await call("workbench_health", {})
+        assert (
+            health["radio_ready"] and health["ready"] and not health["library_enabled"]
+        )
+        assert health["engine"] == "rust"
+        results = {}
+        for case in ("spacer", "sweep", "composition", "csv", "radio"):
+            sample = await call("example_inputs", {"case": case})
+            results[case] = await call(sample["tool"], sample["arguments"])
+        a, b, c = results["spacer"]["result"]["rows"]
+        assert math.isclose(a["mass_g"], 13.74132627, abs_tol=1e-7)
+        assert a["movement_um"] == 18.4 and a["cost_usd"] == 36 and not a["missing"]
+        assert b["exceeded"] == ["Drift"] and c["exceeded"] == ["Mass"]
+        assert [p["exceeded"] for p in results["sweep"]["points"]] == [
+            [],
+            [],
+            ["Drift"],
+        ]
+        assert results["composition"]["bounds"][-1] == {
+            "name": "Al",
+            "low": 98,
+            "high": 99,
+        }
+        assert (
+            results["csv"]["items"][0]["density_g_cm3"] == 2.7
+            and not results["csv"]["errors"]
+        )
+        budget = results["radio"]["budget"]
+        assert math.isclose(budget["energy_wh"], 0.8) and budget["doppler_hz"] < 0
+        stocks = (await call("glass_catalog", {}))["stocks"]
+        assert len(stocks) == 12
+        design = results["spacer"]["design"]
+        design.update(
+            stocks=[next(s for s in stocks if s["name"] == "N-BK7")],
+            shape="window",
+            inner_mm=0,
+            length_mm=2,
+        )
+        row = (await call("inspect_design", design))["result"]["rows"][0]
+        assert (
+            row["missing"] == ["Cost"] and round(row["optical"]["spread_um"], 2) == 6.99
+        )
+
+
+if __name__ == "__main__":
+    asyncio.run(verify())
+    if "--test-library" in sys.argv:
+        asyncio.run(verify(True))
+    print(
+        "MCP stdio, guides, read-only policy, engineering cases and solver responses passed."
+    )

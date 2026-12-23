@@ -1,0 +1,85 @@
+# Local MCP bridge
+
+The optional Model Context Protocol server lets an assistant use the running mechspc workbench. The assistant supplies arguments and explains the results. FastAPI and the Rust radio service perform the calculations. This bridge has no dependency on an AI provider or GPU.
+
+## Install and verify
+
+Start the [Docker stack](../README.md#run-locally-with-docker) on the same machine as the MCP client. Install [uv](https://docs.astral.sh/uv/), then run the following from the repository root. Keep the full checkout because the bridge shares the workbench's validation modules and engineering guides.
+
+```sh
+docker compose up -d --build --wait
+cd services/bridge
+uv sync --frozen --python 3.12
+uv run --frozen python smoke.py
+```
+
+The smoke test starts a child process and performs a real MCP handshake. It reads the guides, checks that forbidden requests fail, and compares results with worked examples. Two SDK warnings about unlisted tools are expected when it tries disabled library access and an unsupported save operation. A successful run ends with a message confirming that the checks passed. The test expects the Rust engine from Compose.
+
+## Connect your client
+
+Use a client supporting local stdio servers. Replace the two absolute paths below with paths inside your checkout. Merge the entry into the client's existing configuration and restart the client. No long-running MCP daemon or additional network port is required.
+
+```json
+{
+  "mcpServers": {
+    "mechspc": {
+      "command": "/absolute/path/mechspc/services/bridge/.venv/bin/python",
+      "args": ["-I", "/absolute/path/mechspc/services/bridge/bridge.py"],
+      "env": { "MECHSPC_PORT": "3000" }
+    }
+  }
+}
+```
+
+On native Windows use `.venv/Scripts/python.exe` and absolute paths with forward slashes. For a client using TOML, such as Codex, the equivalent entry is
+
+```toml
+[mcp_servers.mechspc]
+command = "/absolute/path/mechspc/services/bridge/.venv/bin/python"
+args = ["-I", "/absolute/path/mechspc/services/bridge/bridge.py"]
+
+[mcp_servers.mechspc.env]
+MECHSPC_PORT = "3000"
+```
+
+The isolated Python interpreter uses only the installed environment and the checkout's API modules. Set `MECHSPC_PORT` to your web port if you changed `PORT` in Compose. Restart the client after changing settings. Run `uv sync --frozen` inside `services/bridge` after a dependency update.
+
+## Try a reproducible study
+
+Ask the client to call `workbench_health`, then `example_inputs` with `{"case":"spacer"}`. Pass the returned `arguments` directly to the named tool. For a saved JSON export use its `design` object alone. The workbench recalculates all results.
+
+> Compare the three example stocks at 40 K. Show mass, peak movement and cost with margins. Repeat at 60 K. Name the solver, distinguish missing evidence from exceeded limits, and explain what changed.
+
+At 40 K the alloy has 6.6 µm of drift margin. At 60 K its 27.6 µm movement exceeds the 25 µm limit. The polymer fails on drift and steel exceeds the mass limit in both cases. These examples use synthetic stock and prices.
+
+| Tool | Inputs and behavior |
+|---|---|
+| `workbench_health` | Empty object. Checks the database, material engine and radio service. Reports whether library search is available. |
+| `example_inputs` | Choose `spacer`, `sweep`, `composition`, `csv` or `radio`. Returns the tool name and a complete sample request. |
+| `inspect_design` | A design with 1–30 stocks. Returns normalized inputs, solver, peak drift, optical results where applicable, quote and review status, margins and zero-based dominance indices. |
+| `run_sweep` | Supply a design, parameter, low, high and count. Accepts 2–101 points across `delta_k`, `start_c`, `length_mm` or `outer_mm`. |
+| `composition_bounds` | Mass or atomic bands and optional balance. A 1–2% Mg range with Al balance gives 98–99% Al. |
+| `preview_materials` | CSV text and optional existing names. Check all row errors. Nothing is saved. |
+| `glass_catalog` | Empty object. Returns twelve optical grades with source and temperature limits. Prices remain unknown. |
+| `radio_budget` | A radio scenario. Returns the solver, inputs, budget and 61-point range curve. The example uses 0.8 Wh over eight minutes. Check far-field distance and occupied bandwidth before using the margin. |
+| `search_materials` | Optional. Search latest saved stocks with a nonempty `q`. Filters include `status`, `priced`, `max_price`, `offset` and `limit` (1–10). |
+
+The resources `mechspc://guides/materials`, `mechspc://guides/temperature`, `mechspc://guides/glass`, `mechspc://guides/radio` and `mechspc://guides/verification` expose fixed Markdown guides. Clients without resource support can use all tools.
+
+## Trust and limits
+
+- All calculations target fixed routes at `127.0.0.1`. The host chooses the port. Tool arguments cannot supply URLs, paths or HTTP methods. The bridge ignores proxy settings and refuses redirects. It exposes no file browser, command execution, revision history, review or save tools.
+- To enable saved materials, set `MECHSPC_MCP_LIBRARY` to `"1"` in the client's server environment. This grants search across the shared library, including source notes, quotes and lot details. Pagination limits response size and provides no access control. Remove the setting and restart to disable it.
+- Local execution does not ensure local processing by the assistant. Check [security guidance](../SECURITY.md) before sending sensitive designs. Treat free text as untrusted. Model output cannot establish flight readiness.
+- Per process, at most four workbench calls run concurrently. A 15-second deadline includes waiting for a slot. The bridge checks decoded tool arguments up to 256 KiB and limits upstream bodies and serialized results to 512 KiB each. The MCP envelope and duplicate text representation add overhead. Split large comparisons, reduce sample count or request smaller pages.
+- If the client times out, check `docker compose ps` and both [health endpoints](../README.md#3-verify-the-installation). If a response fails validation, ensure the web stack and bridge use the same checkout. Failures return MCP tool errors without forwarding upstream error pages.
+
+## Regression tests
+
+From `services/bridge`, run the unit suite without Docker. The final command needs a running stack and exercises optional search using a synthetic query. Use a disposable library.
+
+```sh
+uv run --frozen coverage run -m pytest -q
+uv run --frozen coverage report
+uv run --frozen python smoke.py --test-library
+```

@@ -4,7 +4,7 @@ Open-source space engineering workbench for CubeSat materials, optical design, r
 
 Compare a low-cost camera spacer against a thermal tolerance, inspect a glass window at three wavelengths, or estimate the energy needed to transmit a satellite image. Each study exposes its assumptions so another builder can reproduce the calculation.
 
-[Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
+[MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
 ## Run locally with Docker
 
@@ -95,6 +95,21 @@ docker compose exec -T db pg_dump -U mechspc -d mechspc -Fc > "../mechspc-$(date
 ```
 
 Before updating, export important studies and back up the database. With a clean checkout, use `git pull --ff-only` followed by `docker compose up --build -d --wait`. Removing volumes with `down -v` deletes saved database records.
+
+## Connect a local AI assistant
+
+The optional [Model Context Protocol bridge](docs/MCP.md) lets a compatible assistant run engineering calculations using the same services as the workbench. It uses local standard input and output. It has no write tools. Library search is off by default.
+
+With the Compose stack running, install [uv](https://docs.astral.sh/uv/) and run this check from the repository root.
+
+```sh
+cd services/bridge
+uv sync --frozen --python 3.12
+uv run --frozen python smoke.py
+cd ../..
+```
+
+Follow the [client setup](docs/MCP.md#connect-your-client) to register the server. Try asking for the spacer example at 40 K and 60 K, including all missing evidence and failed limits. Review your client's data policies before sharing designs.
 
 ## Try a design decision
 

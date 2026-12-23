@@ -44,6 +44,13 @@ jobs:
           ln -s "$(command -v google-chrome)" "$RUNNER_TEMP/chromium"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: docker compose up -d --build --wait
+      - name: Check MCP tools and stdio against the running workbench
+        working-directory: services/bridge
+        run: |
+          python -m pip install uv==0.13.9
+          uv run --frozen coverage run -m pytest -q
+          uv run --frozen coverage report
+          uv run --frozen python smoke.py --test-library
       - name: Exercise workbench, library, developer tools and radio
         run: |
           for suite in tests/*.py; do
