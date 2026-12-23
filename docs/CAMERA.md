@@ -1,6 +1,6 @@
 # First prototype | Interchangeable camera spacer
 
-[Project plan](PROJECT_PLAN.md) · [Sprint 1](SPRINT_01.md)
+[Workbench](../README.md) · [Materials guide](MATERIALS.md)
 
 **Decision** · Can a builder keep an optical assembly within a provisional axial movement allowance by changing stock or geometry while spending less than $50 on a ground demonstrator?
 

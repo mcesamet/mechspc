@@ -1,6 +1,6 @@
 # AI experiments | Evaluation protocol
 
-[Roadmap](PROJECT_PLAN.md) · Proposed after the core workbench. The initial task is extracting material and geometry inputs, including grade, state, temperature, units and missing evidence. Run the power task separately when available. Repeat the benchmark per task. Never infer a material property from an alloy name.
+This protocol describes a proposed experiment. The initial task is extracting material and geometry inputs, including grade, state, temperature, units and missing evidence. Run the power task separately when available. Repeat the benchmark per task. Never infer a material property from an alloy name.
 
 ## Model and data strategy
 

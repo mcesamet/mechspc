@@ -11,7 +11,7 @@ The default Compose stack includes the Next.js interface, Rust radio service, Py
 | [Worker](../services/scientific/worker.py) | Offline design checks and standalone scientific benchmarks |
 | [RF checks](../services/scientific/rf_check.py) | Independent checks on a radio export and a seeded matched-filter experiment |
 
-See [Lean verification](VERIFICATION.md) for the equation checks and [engineering roadmap](ROADMAP.md) for remaining coverage.
+See [Lean verification](VERIFICATION.md) for the equation checks, test coverage and limitations.
 
 ## Development
 

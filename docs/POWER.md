@@ -1,6 +1,6 @@
 # CubeSat power module | Reference cases
 
-[Roadmap](PROJECT_PLAN.md) · Proposed subsystem for the camera project. Use these examples when implementing payload scheduling. Values are illustrative.
+These hand calculations illustrate payload scheduling for the [camera project](CAMERA.md). Values are illustrative.
 
 ## First experiment
 

@@ -4,21 +4,97 @@ Open-source space engineering workbench for CubeSat materials, optical design, r
 
 Compare a low-cost camera spacer against a thermal tolerance, inspect a glass window at three wavelengths, or estimate the energy needed to transmit a satellite image. Each study exposes its assumptions so another builder can reproduce the calculation.
 
-[Roadmap](docs/ROADMAP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
+[Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
-## Run locally
+## Run locally with Docker
 
-Install Docker with Compose v2 and BuildKit. No GPU, model weights or API keys are required.
+### 1. Check the prerequisites
+
+Install [Git](https://git-scm.com/downloads) and [Docker with Compose v2](https://docs.docker.com/compose/install/). Use Linux containers with BuildKit enabled. On Windows, start Docker Desktop with the WSL 2 backend and run the shell examples in WSL. On macOS, start Docker Desktop before opening a terminal. On Linux, verify your account can reach the Docker daemon.
+
+```sh
+git --version
+docker version
+docker compose version
+docker buildx version
+docker system df
+```
+
+The first build downloads base images, compiles Rust and installs Python and JavaScript packages. Allow several GB of free disk space for images and temporary build layers. Space varies by Docker storage driver. The optional scientific worker needs additional space. The default stack runs on a CPU without API keys, model weights or a local installation of Node, Rust, Python or Lean.
+
+### 2. Clone and start
 
 ```sh
 git clone https://github.com/mcesamet/mechspc.git
 cd mechspc
+docker compose config --services
 docker compose up --build -d --wait
+docker compose ps
 ```
 
-Open [localhost:3000](http://localhost:3000). Set `PORT` to change the host port. On Linux behind a trusted TLS proxy, use `docker compose -f compose.yaml -f compose.ca.yaml up --build -d --wait`.
+Open [localhost:3000](http://localhost:3000). Keep this installation on a trusted machine. Compose publishes only the web port on loopback. The local services share development credentials and the application has no per-user access controls.
 
-The stack uses loopback and development credentials. Keep it on a trusted machine. Workbench revisions and saved materials share a PostgreSQL volume. Everyone on the installation can see the saved data. Radio drafts stay in browser storage. Export JSON before switching devices. Stop with `docker compose stop` and resume with `docker compose up -d --wait`.
+| Service | Purpose | Where to reach it |
+|---|---|---|
+| `web` | Next.js, TypeScript and Three.js | Browser on port 3000 |
+| `api` | FastAPI, validation and native Rust calculations | Through the web service at `/api/` |
+| `radio` | Rust and Axum link calculations | Through the web service at `/api/radio/` |
+| `db` | PostgreSQL 17 for revisions and library versions | Internal Compose network |
+
+### 3. Verify the installation
+
+Run these checks from a second terminal. The first response should contain `"ready":true` and `"engine":"rust"`. The radio service should return `ready`.
+
+```sh
+curl -fsS http://127.0.0.1:3000/api/health
+curl -fsS http://127.0.0.1:3000/api/radio/health
+```
+
+For a numerical check, send this example to the comparison endpoint. It computes a result without saving a revision.
+
+```sh
+curl -fsS http://127.0.0.1:3000/api/compare \
+  -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{
+  "name": "Spacer check",
+  "outer_mm": 30, "inner_mm": 24, "length_mm": 20,
+  "start_c": 20, "delta_k": 40,
+  "mass_limit_g": 16, "movement_limit_um": 25,
+  "budget_usd": 50, "shared_usd": 24, "selected": 0,
+  "stocks": [{
+    "name": "Example alloy", "density_g_cm3": 2.7,
+    "cte_um_mk": 23, "price_usd": 12, "source": "Illustrative data"
+  }]
+}
+JSON
+```
+
+Look in `rows[0]` for approximately 13.74 g, 18.4 µm of axial movement and a $36 estimated build cost. Both `missing` and `exceeded` should be empty. The [design API schema](http://localhost:3000/api/schema) lists the accepted fields and units. The [glass catalog](http://localhost:3000/api/catalog) returns all twelve reference records.
+
+### 4. Configure and maintain the workspace
+
+- **Port conflict.** Put `PORT=3001` in a local `.env` beside `compose.yaml`, then run `docker compose up -d --wait`. Use the new port for the browser, curl and browser tests.
+- **Database password.** Before the first launch, you can set `DB_PASSWORD` in the same ignored file. Use a long URL-safe value because the API embeds it in a connection URL. Changing the file alone does not rotate credentials in an existing PostgreSQL volume.
+- **Trusted Linux proxy.** If the build needs an organizational CA already installed in the host trust store, run `docker compose -f compose.yaml -f compose.ca.yaml up --build -d --wait`. The override passes the Linux CA bundle to the build.
+- **Startup failure.** Run `docker compose ps -a` and `docker compose logs --tail=100 web api radio db`. If builds run out of disk space, check `docker system df` and build services individually. Keep database volumes intact.
+- **Graphics.** If WebGL is unavailable, the workbench offers a section drawing. Check browser hardware acceleration for interactive 3D.
+
+### 5. Save, stop and resume
+
+Use **Save revision** for a design and **Save to library** for reusable stock. Both live in the PostgreSQL volume called `designs` within the Compose project. Everyone on this installation can read saved data. Radio drafts live in the browser. Export JSON before switching devices or clearing browser storage.
+
+```sh
+docker compose stop
+docker compose up -d --wait
+```
+
+For a database backup on a trusted host, run the following from the repository root. Use a fresh destination and protect the file because it can contain supplier details.
+
+```sh
+docker compose exec -T db pg_dump -U mechspc -d mechspc -Fc > "../mechspc-$(date +%Y%m%d-%H%M%S).dump"
+```
+
+Before updating, export important studies and back up the database. With a clean checkout, use `git pull --ff-only` followed by `docker compose up --build -d --wait`. Removing volumes with `down -v` deletes saved database records.
 
 ## Try a design decision
 
@@ -37,6 +113,25 @@ Try **Import CSV → Load example CSV → Preview rows** to compare two illustra
 For a supplier-backed comparison, choose **Add material** and enable **Include a traceable stock record**. Enter the commercial grade, treatment, document revision and source. Add a supplier, batch and dated price when available. Inspect the record through **Material evidence** and save a revision before updating a quote. These are builder-supplied records. The app checks completeness and dates without certifying the source.
 
 Expand **Density evidence** or **Expansion evidence** to record the measurement method, conditions, citation and usage terms. Optional standard uncertainties show how much density and constant expansion uncertainty contribute to mass and drift. A nominal result that crosses a limit at one standard deviation is marked incomplete. See [calculation details and limitations](docs/IMPLEMENTATION.md#material-measurement-evidence-and-uncertainty).
+
+## Materials and engineering examples
+
+The [camera spacer reference](docs/CAMERA.md) holds geometry and temperature constant so you can isolate the effect of material choice. These are synthetic inputs for a 30 mm outer diameter, 24 mm bore and 20 mm length under a 40 K rise.
+
+| Starter material | Density (g/cm³) | Expansion (µm/m·K) | Mass (g) | Drift (µm) | Estimated total | Decision |
+|---|---:|---:|---:|---:|---:|---|
+| Aluminum alloy | 2.70 | 23 | 13.74 | 18.4 | $36 | Within limits |
+| Polymer | 1.18 | 70 | 6.01 | 56.0 | $29 | Exceeds drift limit |
+| Steel | 7.90 | 17 | 40.21 | 13.6 | $33 | Exceeds mass limit |
+
+The cheapest option moves more than twice the allowed 25 µm. Steel moves the least but exceeds the 16 g mass limit. The alloy leaves 6.6 µm of drift margin. Change one input at a time to see which constraint becomes decisive.
+
+### Build a material record
+
+- **Chemistry.** Enter exact mass percentages and molar masses to calculate atomic percentages. The editor suggests molar masses for 81 elements. For a specification such as 1–2% Mg by mass with Al as the balance, use composition ranges. The feasible Al range is 98–99%. Enter measured bulk properties separately.
+- **Temperature.** Use instantaneous expansion coefficients across a supported interval. With the synthetic curve, a 20 mm part heated from 20 to 60 °C grows 12 µm and absorbs 32,000 J/kg of sensible heat. Inspect peak movement as well as the final displacement. The solver declines to extrapolate beyond the table.
+- **Optical glass.** The catalog includes N-BK7, N-SF11, N-FK51A, N-F2, N-LAK22, N-BAK4, S-FPL51, S-FPL53, S-BSL 7, S-BSM10, S-TIM 2 and S-BAL12. Try a 2 mm N-BK7 window. The predicted d-line focus shift is about 681.43 µm and the F–C spread is 6.99 µm. See [catalog provenance](docs/GLASS.md#data-provenance) before using these historical values.
+- **Radio and power.** In **Radio & power**, the example 2 W transmitter at 40% efficiency with a 1 W auxiliary load draws 6 W. Eight minutes uses 0.8 Wh. The [power worksheet](docs/POWER.md) illustrates how to account for additional loads over an orbit.
 
 | Workspace | What you can investigate |
 |---|---|
@@ -63,9 +158,18 @@ docker compose build scientific
 docker compose run --rm -T scientific
 ```
 
-## Develop
+## Develop without Docker
 
-Use the [engine setup guide](docs/ENGINE.md) for Rust 1.94, Python 3.12, uv and the optional native extension. Start the three services in separate terminals from the repository root.
+Use Node.js 24 with npm, Python 3.12 with [uv](https://docs.astral.sh/uv/), and Rust 1.94 with Cargo. On Linux, install a C compiler and Python development headers for native builds. The following commands use a POSIX shell.
+
+To use the native material engine on Linux, build and copy the extension before starting the API. Repeat after changing the Rust core. Without the extension, the standalone API uses the Python reference implementation.
+
+```sh
+cargo build --locked --release -p mechspc-native
+cp target/release/libmechspc_native.so services/api/mechspc_native.so
+```
+
+See the [engine guide](docs/ENGINE.md) for details. Start the three services in separate terminals from the repository root.
 
 ```sh
 cargo run --locked --release -p mechspc-radio
@@ -73,10 +177,10 @@ cargo run --locked --release -p mechspc-radio
 (cd apps/web && npm ci && npm run dev -- --webpack -p 3001)
 ```
 
-The standalone API defaults to SQLite. Run `(cd services/api && uv run --frozen coverage run -m pytest -q && uv run --frozen coverage report)` for Python tests. With Python Playwright and Chromium installed, run `python tests/browser.py`, `python tests/developer.py`, `python tests/materials.py`, `python tests/temperature.py`, `python tests/library.py` and `python tests/radio.py` against Compose. Set `WORKBENCH_URL` for another origin. Use a disposable database because browser tests save revisions and illustrative library records.
+Open [localhost:3001](http://localhost:3001). Next.js forwards requests to the API on 9000 and radio on 9010. Set `API_ORIGIN` or `RADIO_ORIGIN` before starting Next.js if you change these addresses. The standalone API defaults to SQLite and keeps a separate history from Compose.
 
-## Project direction
+### Run regression tests
 
-The [development roadmap](docs/ROADMAP.md) starts with traceable materials and equation verification, then connects bench measurements, optics, communications and energy budgets. The [project plan](docs/PROJECT_PLAN.md) covers resources, review criteria and long-term spacecraft studies.
+Run `cargo test --locked --release --workspace` for Rust and `tools/test-physics-mutations.sh` to check detection of deliberate unit and sign errors in disposable copies. Run `(cd services/api && uv run --frozen coverage run -m pytest -q && uv run --frozen coverage report)` for Python tests. With Python Playwright and Chromium installed, run `python tests/browser.py`, `python tests/developer.py`, `python tests/materials.py`, `python tests/temperature.py`, `python tests/library.py` and `python tests/radio.py` against Compose. Set `WORKBENCH_URL` for another origin. Use a disposable database because browser tests save revisions and illustrative library records.
 
 Created and maintained by [mcesamet](https://github.com/mcesamet).
