@@ -114,6 +114,42 @@ function Metric({
   );
 }
 
+const properties = [
+  ["density", "Density", "g/cm³"],
+  ["expansion", "Expansion", "µm/(m·K)"],
+] as const;
+
+function MeasurementFields({ initial }: { initial?: Stock }) {
+  return properties.map(([key, label, unit]) => {
+    const value = initial?.provenance?.[key];
+    return (
+      <details key={key}>
+        <summary>{label} evidence <ChevronDown /></summary>
+        <p>Optional. Supply all starred fields when recording a measurement.</p>
+        {([
+          ["citation", "Source, revision and page *"],
+          ["method", "Measurement method *"],
+          ["conditions", "Test conditions *"],
+          ["license", "License or usage terms *"],
+          ["direction", "Material direction"],
+        ] as const).map(([field, title]) => (
+          <label key={field}>
+            {title}
+            <input name={key + "_" + field} maxLength={80}
+              defaultValue={value?.[field] ?? ""} />
+          </label>
+        ))}
+        <label>
+          Standard uncertainty ({unit})
+          <input name={key + "_u"} type="number" min="0" step="any"
+            defaultValue={value?.standard_uncertainty ?? ""} />
+        </label>
+        {key === "expansion" && <p>Uncertainty applies only to constant CTE.</p>}
+      </details>
+    );
+  });
+}
+
 function Mixture({
   onAdd,
   names,
@@ -132,6 +168,19 @@ function Mixture({
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         const text = (key: string) => String(form.get(key)).trim();
+        function measurement(key: string) {
+          const get = (field: string) => text(key + "_" + field);
+          const fields = ["citation", "method", "conditions", "license", "direction", "u"];
+          if (!fields.some(get)) return null;
+          return {
+            citation: get("citation"),
+            method: get("method"),
+            conditions: get("conditions"),
+            license: get("license"),
+            direction: get("direction") || null,
+            standard_uncertainty: get("u") ? Number(get("u")) : null,
+          };
+        }
         const stock = {
           name: text("name"),
           density_g_cm3: Number(text("density")),
@@ -142,6 +191,8 @@ function Mixture({
           end_cte: text("end") ? Number(text("end")) : null,
           source: text("source"),
           provenance: record ? {
+            density: measurement("density"),
+            expansion: measurement("expansion"),
             grade: text("grade"),
             condition: text("condition"),
             reference: text("reference"),
@@ -272,6 +323,7 @@ function Mixture({
                 defaultValue={initial?.provenance?.[key] ?? ""} />
             </label>
           ))}
+          <MeasurementFields initial={initial} />
         </fieldset>
       )}
       <h3>Composition</h3>
@@ -631,6 +683,13 @@ export default function Page() {
                   <b>{stock.name}</b>
                   <Status row={row} />
                 </div>
+                {row && (row.mass_u_g != null || row.movement_u_um != null) && (
+                  <small className="gap">
+                    Material uncertainty (1σ) · Mass {row.mass_u_g == null
+                      ? "unknown" : row.mass_u_g.toPrecision(4) + " g"} · Drift {row.movement_u_um == null
+                      ? "unknown" : row.movement_u_um.toPrecision(4) + " µm"}
+                  </small>
+                )}
                 {row?.missing.length ? (
                   <small className="gap">
                     Missing · {row.missing.join(", ")}{" "}
@@ -849,6 +908,19 @@ export default function Page() {
                 {stock.provenance.supplier && <p>Supplier · {stock.provenance.supplier}</p>}
                 {stock.provenance.lot && <p>Lot · {stock.provenance.lot}</p>}
                 {stock.provenance.quote_date && <p>Quote · {stock.provenance.quote_date}</p>}
+                {properties.map(([key, title, unit]) => {
+                  const evidence = stock.provenance?.[key];
+                  return evidence && (
+                    <div key={key}>
+                      <h3>{title} evidence</h3>
+                      <p>{evidence.citation} · {evidence.method}</p>
+                      <p>{evidence.conditions} · {evidence.direction ?? "Direction unspecified"}</p>
+                      <p>Usage · {evidence.license}</p>
+                      <p>Standard uncertainty · {evidence.standard_uncertainty == null
+                        ? "Unknown" : evidence.standard_uncertainty + " " + unit}</p>
+                    </div>
+                  );
+                })}
               </section>
             )}
             <p>

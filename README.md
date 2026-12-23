@@ -28,6 +28,8 @@ The stack uses loopback and development credentials. Keep it on a trusted machin
 
 For a supplier-backed comparison, choose **Add material** and enable **Include a traceable stock record**. Enter the commercial grade, treatment, document revision and source. Add a supplier, batch and dated price when available. Inspect the record through **Material evidence** and save a revision before updating a quote. These are builder-supplied records. The app checks completeness and dates without certifying the source.
 
+Expand **Density evidence** or **Expansion evidence** to record the measurement method, conditions, citation and usage terms. Optional standard uncertainties show how much density and constant expansion uncertainty contribute to mass and drift. A nominal result that crosses a limit at one standard deviation is marked incomplete. See [calculation details and limitations](docs/IMPLEMENTATION.md#material-measurement-evidence-and-uncertainty).
+
 | Workspace | What you can investigate |
 |---|---|
 | [Materials and chemistry](docs/CAMERA.md) | Density, composition, atomic percentages, expansion intervals and stock costs |

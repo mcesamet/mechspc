@@ -1,6 +1,16 @@
 export type Component = { name: string; mass_pct: number; molar_g_mol: number };
+export type Measurement = {
+  citation: string;
+  method: string;
+  conditions: string;
+  license: string;
+  direction: string | null;
+  standard_uncertainty: number | null;
+};
 export type Stock = {
   provenance?: {
+    density?: Measurement | null;
+    expansion?: Measurement | null;
     grade: string;
     condition: string;
     reference: string;
@@ -58,6 +68,8 @@ export type Row = {
   } | null;
   mean_cte?: number | null;
   drift_issue?: string | null;
+  mass_u_g?: number | null;
+  movement_u_um?: number | null;
   mass_g: number;
   movement_um: number | null;
   cost_usd: number | null;

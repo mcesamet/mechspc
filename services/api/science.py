@@ -37,9 +37,22 @@ class Optics(Record):
     n_c: float = Field(gt=1, le=3)
 
 
+class Measurement(Record):
+    """Evidence for a specific value, in the same units as its stock field."""
+
+    citation: Label
+    method: Label
+    conditions: Label
+    license: Label
+    direction: Label | None = None
+    standard_uncertainty: float | None = Field(default=None, ge=0, le=1e6)
+
+
 class Provenance(Record):
     """Identity and citation supplied by the builder for one stock revision."""
 
+    density: Measurement | None = None
+    expansion: Measurement | None = None
     grade: Label
     condition: Label
     reference: Label
@@ -83,6 +96,11 @@ class Stock(Record):
         if self.end_cte is not None and (self.min_c is None or self.cte_um_mk is None):
             raise ValueError("Linear expansion needs a range and both coefficients")
         if self.provenance:
+            evidence = self.provenance.expansion
+            if evidence and self.cte_um_mk is None:
+                raise ValueError("Expansion evidence needs a CTE value")
+            if evidence and evidence.standard_uncertainty is not None and self.end_cte is not None:
+                raise ValueError("CTE uncertainty requires a constant coefficient")
             if not self.source:
                 raise ValueError("Include a source for the material record")
             if self.provenance.quote_date and self.price_usd is None:
@@ -180,6 +198,19 @@ def plate(optics: Optics, thickness_mm: float):
     )
 
 
+def uncertainties(stock: Stock, design: Design, volume: float, movement: float | None):
+    # Only material contributions. Geometry and temperature are held fixed.
+    record = stock.provenance
+    density = record.density if record else None
+    expansion_record = record.expansion if record else None
+    mass_u = drift_u = None
+    if density and density.standard_uncertainty is not None:
+        mass_u = volume / 1000 * density.standard_uncertainty
+    if movement is not None and expansion_record and expansion_record.standard_uncertainty is not None:
+        drift_u = design.length_mm * abs(design.delta_k) * expansion_record.standard_uncertainty / 1000
+    return mass_u, drift_u
+
+
 def compare(design: Design):
     volume = (
         native.volume_mm3(design.outer_mm, design.inner_mm, design.length_mm)
@@ -208,6 +239,7 @@ def compare(design: Design):
                 if mean_cte is None
                 else design.length_mm * design.delta_k * mean_cte / 1000
             )
+        mass_u, drift_u = uncertainties(stock, design, volume, movement)
         optical = (
             plate(stock.optics, design.length_mm)
             if stock.optics and design.shape == "window"
@@ -226,6 +258,12 @@ def compare(design: Design):
                 exceeded.append(label)
         if design.shape == "window" and not optical:
             missing.append("Optics")
+        for label, value, uncertainty, limit in [
+            ("Mass", mass, mass_u, design.mass_limit_g),
+            ("Drift", movement, drift_u, design.movement_limit_um),
+        ]:
+            if uncertainty is not None and abs(value) <= limit < abs(value) + uncertainty:
+                missing.append(f"{label} margin at 1σ")
         moles = {c.name: c.mass_pct / c.molar_g_mol for c in stock.composition}
         total = sum(moles.values())
         rows.append(
@@ -234,6 +272,8 @@ def compare(design: Design):
                 mean_cte=mean_cte,
                 drift_issue=reason,
                 mass_g=mass,
+                mass_u_g=mass_u,
+                movement_u_um=drift_u,
                 movement_um=movement,
                 cost_usd=cost,
                 exceeded=exceeded,
@@ -243,7 +283,7 @@ def compare(design: Design):
         )
     return dict(
         engine="rust" if native else "python",
-        solver="axisymmetric-2",
+        solver="axisymmetric-3",
         volume_mm3=volume,
         rows=rows,
     )

@@ -45,7 +45,7 @@ If capacity falls, defer telescope reuse and hosted experiments. Preserve scient
 
 ### 2.1 Chemistry and provenance · sprints 1–2
 
-**Implemented so far.** Custom stock can carry a grade, treatment, reference, supplier, lot and quote date. API validation, revision storage, editing and JSON export preserve the record. Per-property evidence, independent source review and composition intervals are next.
+**Implemented so far.** Custom stock can carry a grade, treatment, reference, supplier, lot and quote date. API validation, revision storage, editing and JSON export preserve the record. Density and expansion have separate measurement records and [material uncertainty checks](IMPLEMENTATION.md#material-measurement-evidence-and-uncertainty). Independent source review, composition intervals and additional measured properties are next.
 
 1. Separate substance, formulation, commercial grade, processing route, lot and individual coupon.
    1. Record mass or atomic basis, ranges, balance element, impurities and detection limits. Reject impossible ranges. Keep unknown fractions visible.

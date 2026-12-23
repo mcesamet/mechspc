@@ -63,3 +63,16 @@ Next, connect contact energy to the [spacecraft power budget](POWER.md), add sha
 Custom stock accepts an optional provenance object. A recorded grade requires a condition, document reference and source. A lot requires a supplier. A dated quote requires a supplier, a valid ISO calendar date and a price, including an explicit zero for free stock. The source field holds the document title or location and test conditions. Keep confidential supplier information out of shared exports.
 
 The record is stored inside each revision. Existing designs without provenance still work. Builder-entered metadata never changes bulk properties, feasibility or the optical catalog. A new price needs a new revision to preserve the historical decision. Quote expiry and independent approval remain outside this first version.
+
+## Material measurement evidence and uncertainty
+
+The axisymmetric-3 solver accepts separate density and expansion evidence inside a custom stock's provenance. Each entry records a citation, method, conditions, usage terms, optional direction and optional standard uncertainty. The stock supplies the nominal value and unit. Update the evidence when editing the value. The software cannot verify a citation, enforce free-text usage terms or establish that the method was appropriate. Use the numeric CTE temperature interval to constrain operating temperatures.
+
+For fixed dimensions and temperature, the one-standard-deviation contributions are
+
+- Mass in g from density uncertainty in g/cm³ equals volume in mm³ multiplied by density uncertainty and divided by 1,000.
+- Drift in µm from constant CTE uncertainty in µm/(m·K) equals length in mm multiplied by the absolute temperature change in K and CTE uncertainty, divided by 1,000.
+
+For a 20 mm spacer over 40 K, a CTE uncertainty of 1.5 µm/(m·K) contributes 1.2 µm. A nominal drift of 18.4 µm with a 19 µm limit therefore lacks margin at one standard deviation. The workbench labels the row incomplete, and Developer excludes it from the feasible Pareto set. An already exceeded nominal limit remains exceeded. Nominal margins and sweep values remain available for diagnosis.
+
+Blank uncertainty stays unknown. Explicit zero is distinct. Legacy designs retain nominal checks. A linear CTE curve needs an endpoint covariance model before uncertainty propagation is supported. Outside the supplied interval both drift and its uncertainty remain unknown. This screen omits geometry, temperature, correlations and model error. It gives no coverage probability or qualification guarantee.

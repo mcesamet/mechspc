@@ -387,3 +387,67 @@ def test_record_revisions(tmp_path, monkeypatch):
         assert [r["design"]["stocks"][0]["provenance"]["lot"] for r in history] == [
             "AA-2", "AA-1"
         ]
+
+
+def measured():
+    data = sourced()
+    evidence = dict(
+        citation="Test report, rev 2, p. 4",
+        method="Lab measurement",
+        conditions="20 to 60 C",
+        license="Example use only",
+        direction="Axial",
+    )
+    data["stocks"][0]["provenance"].update(
+        density=dict(evidence, standard_uncertainty=0.01),
+        expansion=dict(evidence, standard_uncertainty=1.5),
+    )
+    return data
+
+
+def test_material_uncertainty_and_screen():
+    data = measured()
+    data.update(mass_limit_g=13.75, movement_limit_um=19)
+    with TestClient(app) as client:
+        study = client.post("/api/inspect", json=data).json()
+        assert study["design"]["stocks"][0]["provenance"]["density"]["direction"] == "Axial"
+        row = study["result"]["rows"][0]
+        assert row["mass_u_g"] == approx(0.050893801, abs=1e-8)
+        assert row["movement_u_um"] == approx(1.2)
+        assert row["missing"] == ["Mass margin at 1σ", "Drift margin at 1σ"]
+        assert row["exceeded"] == []
+        assert study["result"]["rows"][1]["mass_u_g"] is None
+        data["delta_k"] = -40
+        assert compare(Design(**data))["rows"][0]["movement_u_um"] == approx(1.2)
+
+
+def test_uncertainty_outside_interval_and_zero():
+    data = measured()
+    stock = data["stocks"][0]
+    stock.update(min_c=20, max_c=50)
+    stock["provenance"]["density"]["standard_uncertainty"] = 0
+    row = compare(Design(**data))["rows"][0]
+    assert row["movement_u_um"] is None
+    assert row["mass_u_g"] == 0
+    assert row["missing"] == ["Drift"]
+
+
+@mark.parametrize("changes", [
+    {"license": " "}, {"standard_uncertainty": -1}, {"citation": ""},
+    {"standard_uncertainty": float("inf")}, {"method": None}, {"conditions": ""},
+])
+def test_invalid_measurement(changes):
+    data = measured()
+    data["stocks"][0]["provenance"]["expansion"].update(changes)
+    with raises(ValidationError):
+        Design(**data)
+
+
+@mark.parametrize("changes", [
+    {"cte_um_mk": None}, {"end_cte": 24, "min_c": 0, "max_c": 100},
+])
+def test_invalid_expansion_evidence(changes):
+    data = measured()
+    data["stocks"][0].update(changes)
+    with raises(ValidationError):
+        Design(**data)
