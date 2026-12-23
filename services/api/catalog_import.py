@@ -15,7 +15,15 @@ class ImportRequest(Record):
 
 REQUIRED = {"name", "density_g_cm3", "source"}
 NUMBERS = {"density_g_cm3", "cte_um_mk", "price_usd", "min_c", "max_c", "end_cte"}
-IDENTITY = {"grade", "condition", "reference", "supplier", "lot", "quote_date"}
+IDENTITY = {
+    "grade",
+    "condition",
+    "reference",
+    "supplier",
+    "lot",
+    "quote_date",
+    "quote_valid_until",
+}
 
 
 def preview(request: ImportRequest):

@@ -39,6 +39,7 @@ export type Stock = {
     reference: string;
     supplier: string | null;
     lot: string | null;
+    quote_valid_until?: string | null;
     quote_date: string | null;
   } | null;
   min_c?: number | null;
@@ -53,6 +54,7 @@ export type Stock = {
   composition: Component[];
 };
 export const example = {
+  purchase_date: null as string | null,
   require_review: false,
   name: "Camera spacer",
   start_c: 20,
@@ -101,6 +103,7 @@ export type Row = {
   movement_u_um?: number | null;
   mass_g: number;
   movement_um: number | null;
+  quote_status?: string;
   cost_usd: number | null;
   exceeded: string[];
   missing: string[];

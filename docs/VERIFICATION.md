@@ -60,3 +60,18 @@ Lean verifies consequences of definitions and assumptions. A wrong physical mode
 ## Temperature curves
 
 Three rational identities support the [curve model](TEMPERATURE.md). `splitLinearInterval` preserves the trapezoid integral when a linear segment is subdivided. `reverseInterval` changes its sign on reversal. `sharedKnotWeight` combines the two weights of an interior sample. The [API tests](../services/api/test_temperature.py) separately exercise floating-point interpolation, peak detection, uncertainty and invalid inputs. The proofs cover algebra only. They give no guarantee about measured data, the implementation or the suitability of a linear fit.
+
+## Regression checks
+
+Run these commands from the repository root with Python 3.12, uv, Rust and the native module built as in [CI](../.github/workflows/materials.yml).
+
+```sh
+(cd services/api && uv run --frozen coverage run -m pytest -q && uv run --frozen coverage report)
+cargo test --locked --release --workspace
+tools/test-physics-mutations.sh
+```
+
+- [Request samples](../services/api/test_contracts.py) enumerate all application request models in the design API. New schemas and fields require a sample. Tests round-trip valid JSON, remove required fields and exercise invalid types and nonfinite inputs. Library search query parameters have separate tests.
+- Coverage must reach 100% of measured statements and branches in production Python modules under `services/api`. Tests, the benchmark and the virtual environment are excluded. The [failure scenarios](../services/api/test_reliability.py) exercise fallback imports, concurrent saves, CSV limits, extreme geometry and cumulative drift. Coverage measures execution. It cannot establish the accuracy of every combination, UI path or hardware model.
+- The [quote cases](../services/api/test_quotes.py) exercise inclusive dates, missing evidence, historical decisions and a $0.10 + $0.20 budget boundary. The [mobile workflow](../tests/materials.py) tests an expired quote and a review invalidated by an expiry edit. The browser CI job runs every script in `tests/` against a fresh Compose stack.
+- Rust checks each radio parameter at its endpoints, adjacent out-of-range floats, infinities and NaN. A weak-signal case checks capacity against the low-SNR limit. [Mutation tests](../tools/test-physics-mutations.sh) first require a passing baseline. Three isolated changes must then trigger Rust versus Lean mismatches in wavelength, Doppler and energy respectively. A compilation failure cannot satisfy this check.

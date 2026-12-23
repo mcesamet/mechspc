@@ -2,8 +2,8 @@
 
 from decimal import Decimal
 from math import isclose, pi
-from pydantic import Field, model_validator
-from typing import Literal
+from pydantic import AfterValidator, Field, model_validator
+from typing import Annotated, Literal
 from temperature import TemperatureCurve, evaluate_curve
 from materials import (
     Label,
@@ -50,6 +50,16 @@ class Measurement(Record):
     standard_uncertainty: float | None = Field(default=None, ge=0, le=1e6)
 
 
+def calendar_date(value: str):
+    date.fromisoformat(value)
+    return value
+
+
+CalendarDate = Annotated[
+    str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), AfterValidator(calendar_date)
+]
+
+
 class Provenance(Record):
     """Identity and citation supplied by the builder for one stock revision."""
 
@@ -60,17 +70,18 @@ class Provenance(Record):
     reference: Label
     supplier: Label | None = None
     lot: Label | None = None
-    quote_date: str | None = Field(
-        default=None, pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    quote_date: CalendarDate | None = None
+    # Preserve the canonical representation used by existing approvals and snapshots.
+    quote_valid_until: CalendarDate | None = Field(
+        default=None, exclude_if=lambda value: value is None
     )
 
     @model_validator(mode="after")
     def check_supplier(self):
-        if self.quote_date:
-            try:
-                date.fromisoformat(self.quote_date)
-            except ValueError as exc:
-                raise ValueError("Use a valid calendar date for the quote") from exc
+        if self.quote_valid_until and (
+            not self.quote_date or self.quote_valid_until < self.quote_date
+        ):
+            raise ValueError("Enter a quote date on or before the expiry date")
         if (self.lot or self.quote_date) and not self.supplier:
             raise ValueError("Provide a supplier for a lot or quote")
         return self
@@ -175,6 +186,7 @@ for item in CATALOG.values():
 
 
 class Design(Record):
+    purchase_date: CalendarDate | None = None
     require_review: bool = False
     start_c: float = Field(default=20, ge=-273.15, le=10000)
     shape: Literal["spacer", "window"] = "spacer"
@@ -264,6 +276,23 @@ def uncertainties(stock: Stock, design: Design, volume: float, movement: float |
     return mass_u, drift_u
 
 
+def quote_status(stock: Stock, purchase_date: str | None):
+    if stock.price_usd is None:
+        return "Unpriced"
+    p = stock.provenance
+    if not purchase_date:
+        return "Purchase date required" if p and p.quote_valid_until else "Estimate"
+    if not p or not p.quote_date:
+        return "Quote required"
+    if purchase_date < p.quote_date:
+        return "Quote not yet valid"
+    if not p.quote_valid_until:
+        return "Quote expiry unknown"
+    if purchase_date > p.quote_valid_until:
+        return "Quote expired"
+    return "Valid quote"
+
+
 def compare(design: Design):
     volume = (
         native.volume_mm3(design.outer_mm, design.inner_mm, design.length_mm)
@@ -323,7 +352,13 @@ def compare(design: Design):
             if stock.optics and design.shape == "window"
             else None
         )
-        cost = None if stock.price_usd is None else stock.price_usd + design.shared_usd
+        quote = quote_status(stock, design.purchase_date)
+        # Sum decimal currency inputs before comparing with the budget.
+        cost = (
+            float(Decimal(str(stock.price_usd)) + Decimal(str(design.shared_usd)))
+            if quote in ("Estimate", "Valid quote")
+            else None
+        )
         exceeded, missing = [], []
         for label, value, limit in [
             ("Mass", mass, design.mass_limit_g),
@@ -331,7 +366,9 @@ def compare(design: Design):
             ("Cost", cost, design.budget_usd),
         ]:
             if value is None:
-                missing.append(label)
+                missing.append(
+                    quote if label == "Cost" and quote != "Unpriced" else label
+                )
             elif abs(value) > limit:
                 exceeded.append(label)
         if design.shape == "window" and not optical:
@@ -381,6 +418,7 @@ def compare(design: Design):
                 movement_u_um=drift_u,
                 movement_um=movement,
                 cost_usd=cost,
+                quote_status=quote,
                 exceeded=exceeded,
                 missing=missing,
                 atomic_pct={name: 100 * n / total for name, n in moles.items()},
@@ -388,7 +426,7 @@ def compare(design: Design):
         )
     return dict(
         engine="rust" if native else "python",
-        solver="axisymmetric-5",
+        solver="axisymmetric-6",
         volume_mm3=volume,
         rows=rows,
     )

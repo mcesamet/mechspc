@@ -114,6 +114,7 @@ export function Study({ design, apply }: Context) {
         "diffusivity_m2_s",
         "diffusivity_u",
         "sensible_j_kg",
+        "quote_status",
       ],
       ...points.map((p) => [
         p.value,
@@ -130,6 +131,7 @@ export function Study({ design, apply }: Context) {
         p.diffusivity_m2_s,
         p.curve_result?.diffusivity_u,
         p.curve_result?.sensible_j_kg,
+        p.quote_status,
       ]),
     ]
       .map((row) => row.join(","))

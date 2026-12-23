@@ -263,4 +263,53 @@ mod tests {
         s.tx_w = f64::NAN;
         assert!(s.evaluate().is_err())
     }
+    #[test]
+    fn parameter_boundaries() {
+        // Exercise every scalar independently, including the optional allocation.
+        macro_rules! probe {
+            ($field:ident, $lo:expr, $hi:expr, $wrap:expr) => {{
+                let (lo, hi): (f64, f64) = ($lo, $hi);
+                for value in [lo, hi, lo.next_down(), hi.next_up(), f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                    let mut s = case();
+                    s.$field = $wrap(value);
+                    assert_eq!(s.evaluate().is_ok(), (lo..=hi).contains(&value),
+                        "{} = {value}", stringify!($field));
+                }
+            }};
+        }
+        probe!(phase_index, 1., 100., std::convert::identity);
+        probe!(aperture_m, 0.001, 1000., std::convert::identity);
+        probe!(rolloff, 0., 1., std::convert::identity);
+        probe!(frequency_mhz, 1., 100000., std::convert::identity);
+        probe!(range_km, 0.001, 1e9, std::convert::identity);
+        probe!(radial_kms, -100., 100., std::convert::identity);
+        probe!(tx_w, 1e-6, 1e5, std::convert::identity);
+        probe!(tx_dbi, -50., 100., std::convert::identity);
+        probe!(rx_dbi, -50., 100., std::convert::identity);
+        probe!(losses_db, 0., 300., std::convert::identity);
+        probe!(bandwidth_khz, 0.001, 1e7, std::convert::identity);
+        probe!(bitrate_kbps, 0.001, 1e7, std::convert::identity);
+        probe!(noise_k, 0.1, 1e6, std::convert::identity);
+        probe!(required_db, -10., 100., std::convert::identity);
+        probe!(voltage_v, 0.01, 1000., std::convert::identity);
+        probe!(efficiency_pct, 0.01, 100., std::convert::identity);
+        probe!(overhead_w, 0., 1e5, std::convert::identity);
+        probe!(duration_min, 0., 1440., std::convert::identity);
+        probe!(load_ohm, 0.01, 1e6, std::convert::identity);
+        probe!(line_ohm, 0.01, 1e6, std::convert::identity);
+        probe!(channel_khz, 0.001, 1e7, Some);
+    }
+
+    #[test]
+    fn weak_signal_capacity_stays_positive() {
+        let mut s = case();
+        s.range_km = 1e9;
+        s.losses_db = 300.;
+        s.tx_w = 1e-6;
+        let b = s.evaluate().unwrap();
+        // At tiny S/N, log2(1 + S/N) approaches S/N divided by ln(2).
+        let received_w = s.tx_w * (b.wavelength_m / (4. * PI * 1e12)).powi(2) * 1e-30;
+        let expected = received_w / (K * s.noise_k * 1000. * std::f64::consts::LN_2);
+        assert!((b.capacity_kbps / expected - 1.).abs() < 1e-12);
+    }
 }

@@ -262,6 +262,7 @@ function Mixture({
                 supplier: text("supplier") || null,
                 lot: text("lot") || null,
                 quote_date: text("quote_date") || null,
+                quote_valid_until: text("quote_valid_until") || null,
               }
             : null,
           composition: ranges ? [] : mix,
@@ -401,6 +402,7 @@ function Mixture({
               ["supplier", "Supplier", false],
               ["lot", "Batch or lot", false],
               ["quote_date", "Quote date", false],
+              ["quote_valid_until", "Valid through", false],
             ] as const
           ).map(([key, title, required]) => (
             <label key={key}>
@@ -408,7 +410,7 @@ function Mixture({
               {required ? " *" : ""}
               <input
                 name={key}
-                type={key === "quote_date" ? "date" : "text"}
+                type={key.startsWith("quote_") ? "date" : "text"}
                 required={required}
                 maxLength={80}
                 defaultValue={initial?.provenance?.[key] ?? ""}
@@ -611,7 +613,12 @@ export default function Page() {
   function field(
     key: Exclude<
       keyof Design,
-      "require_review" | "name" | "stocks" | "selected" | "shape"
+      | "purchase_date"
+      | "require_review"
+      | "name"
+      | "stocks"
+      | "selected"
+      | "shape"
     >,
     label: string,
     unit: string,
@@ -785,6 +792,22 @@ export default function Page() {
                   {field("movement_limit_um", "Drift limit", "µm")}
                   {field("budget_usd", "Budget", "$")}
                   {field("shared_usd", "Shared costs", "$")}
+                  <label className="field">
+                    Purchase date
+                    <input
+                      type="date"
+                      aria-label="Purchase date"
+                      value={d.purchase_date ?? ""}
+                      onChange={(e) =>
+                        update({ purchase_date: e.target.value || null })
+                      }
+                    />
+                  </label>
+                  <p>
+                    Set a date to require valid supplier quotes. Leave blank for
+                    estimates. Quotes with an expiry always need a purchase
+                    date.
+                  </p>
                   <label className="review-switch">
                     <input
                       type="checkbox"
@@ -986,6 +1009,7 @@ export default function Page() {
                             {current?.cost_usd != null
                               ? "$" + number(current.cost_usd)
                               : "—"}
+                            <div>{current?.quote_status}</div>
                           </td>
                           <td>
                             <Status row={current} />
@@ -1108,7 +1132,11 @@ export default function Page() {
                 )}
                 {stock.provenance.lot && <p>Lot · {stock.provenance.lot}</p>}
                 {stock.provenance.quote_date && (
-                  <p>Quote · {stock.provenance.quote_date}</p>
+                  <p>
+                    Quote · {stock.provenance.quote_date}
+                    {stock.provenance.quote_valid_until &&
+                      " through " + stock.provenance.quote_valid_until}
+                  </p>
                 )}
                 {properties.map(([key, title, unit]) => {
                   const evidence = stock.provenance?.[key];

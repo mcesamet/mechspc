@@ -30,12 +30,12 @@ If capacity falls, defer telescope reuse and hosted experiments. Preserve scient
    1. Give each equation an identifier, solver revision, responsible engineer, physical reference, SI quantities and allowed conditions.
    2. Link each identity to a Lean theorem when applicable, a production function, fixture and independent comparison. Keep model evidence separate from proof status.
    3. Show reviewed coverage in Developer. Identify the exact version checked and mark older results stale after a formula change.
-3. Test the checks themselves. Deliberately remove MHz conversion, reverse Doppler sign and omit the minutes-to-hours factor in isolated test copies. Require each mutation to fail.
+3. **Implemented** — [test the checks](VERIFICATION.md#regression-checks) by removing MHz conversion, reversing Doppler sign and omitting the minutes-to-hours factor in isolated test copies. Each must fail at its intended reference output.
 
 ### 1.2 Numerical reliability
 
 1. Introduce typed dimensions for length, time, temperature, frequency, power and energy. Distinguish absolute temperature from a temperature interval, and dB ratios from dBm levels.
-2. Test zero, negative, missing, nonfinite and boundary inputs at UI, API and kernel layers. Include extremely thin walls, nearly equal refractive indices, very weak signals and simultaneous limit violations.
+2. **In progress.** CI checks request fields, API statements and branches, all 21 radio parameter boundaries and the Compose browser suites. Test zero, negative, missing, nonfinite and boundary inputs at UI, API and kernel layers. Include extremely thin walls, nearly equal refractive indices, very weak signals and simultaneous limit violations.
 3. Compare special functions and logarithms with high-precision references across their supported range. Set absolute tolerances near zero and relative tolerances elsewhere. Record conditioning and underflow behavior.
 4. Add Lean proofs for energy accounting with losses, bounds on passive networks and monotonicity of simplified constraints. Evaluate Mathlib for real analysis and integration. Budget its build and review costs before adoption.
 
@@ -45,7 +45,7 @@ If capacity falls, defer telescope reuse and hosted experiments. Preserve scient
 
 ### 2.1 Chemistry and provenance · sprints 1–2
 
-**Implemented so far.** Custom stock can carry a grade, treatment, reference, supplier, lot and quote date. API validation, revision storage, editing and JSON export preserve the record. Density and expansion have separate measurement records and [material uncertainty checks](IMPLEMENTATION.md#material-measurement-evidence-and-uncertainty). The [advanced materials workflow](MATERIALS.md) adds CSV preview, constrained composition intervals, point thermal diffusivity and stock-specific review decisions. Reviewers are self-reported. The [shared material library](MATERIALS.md#save-and-reuse-materials) now stores immutable versions independently of designs, supports search and review and price filters, and handles conflicting saves. [Temperature tables](TEMPERATURE.md) now support interpolation, peak drift checks, specific heat integration and two uncertainty models. Next, track quote expiry and add authenticated roles.
+**Implemented so far.** Custom stock can carry a grade, treatment, reference, supplier, lot and quote date. API validation, revision storage, editing and JSON export preserve the record. Density and expansion have separate measurement records and [material uncertainty checks](IMPLEMENTATION.md#material-measurement-evidence-and-uncertainty). The [advanced materials workflow](MATERIALS.md) adds CSV preview, constrained composition intervals, point thermal diffusivity and stock-specific review decisions. Reviewers are self-reported. The [shared material library](MATERIALS.md#save-and-reuse-materials) now stores immutable versions independently of designs, supports search and review and price filters, and handles conflicting saves. [Temperature tables](TEMPERATURE.md) now support interpolation, peak drift checks, specific heat integration and two uncertainty models. [Supplier quote checks](MATERIALS.md#check-a-supplier-quote) cover issue date and inclusive expiry. Authenticated roles remain open.
 
 1. Separate substance, formulation, commercial grade, processing route, lot and individual coupon.
    1. Record mass or atomic basis, ranges, balance element, impurities and detection limits. Reject impossible ranges. Keep unknown fractions visible.
@@ -58,7 +58,7 @@ If capacity falls, defer telescope reuse and hosted experiments. Preserve scient
 ### 2.2 Affordability and evidence · sprints 2–4
 
 1. Model pack size, minimum order, usable stock, kerf, waste, shipping, machining and reuse. Separate cash due today from per-part cost.
-2. Add quote date, currency, region, availability and alternate suppliers. Test an expired price and a design requiring one additional pack.
+2. **In progress.** Quote dates, expiry and frozen purchase dates are implemented for single-pack USD estimates. Add currency conversion, region, availability and alternate suppliers. Test a design requiring one additional pack.
 3. Freeze evidence with the design. Export a bill of materials and mark unpriced choices incomplete. Verify a later catalog edit leaves the historical decision unchanged.
 
 **Exit.** A second builder replaces example prices with two local quotes and reconstructs the ranking. Unsupported data cannot win by silently becoming zero.

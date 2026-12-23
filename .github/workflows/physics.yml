@@ -15,4 +15,6 @@ jobs:
       - name: Check proofs and exact reference vectors
         run: tools/check-physics.sh
       - name: Check numerical kernels
-        run: cargo test --locked --release -p mechspc-core
+        run: cargo test --locked --release --workspace
+      - name: Require detection of unit and sign errors in disposable copies
+        run: tools/test-physics-mutations.sh

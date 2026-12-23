@@ -1,0 +1,107 @@
+"""One explicit sample for each declared API input field, with negative controls."""
+
+from math import inf, nan
+
+from pydantic import ValidationError
+from pytest import mark, raises
+
+from catalog_import import ImportRequest
+from library import SaveMaterial
+from main import app
+from materials import Band, Decision, Review, Specification, Thermal
+from science import (
+    Component,
+    Design,
+    LibraryOrigin,
+    Measurement,
+    Optics,
+    Provenance,
+    Stock,
+)
+from studies import Sweep
+from temperature import Sample, TemperatureCurve
+from test_temperature import profile
+
+
+design = dict(
+    profile(),
+    purchase_date="2024-03-01",
+    require_review=False,
+    shape="spacer",
+    start_c=20,
+)
+stock = design["stocks"][0]
+identity = dict(stock["provenance"], quote_valid_until="2024-04-01")
+decision = dict(author="A", reviewer="B", decision="accepted", notes="Sample")
+review = dict(decision, recorded="2024-02-29", snapshot="a" * 64)
+band = dict(name="Mg", low=1, high=2)
+thermal = dict(
+    conductivity_w_mk=120, heat_capacity_j_kgk=800, temperature_c=40, reference="Sample"
+)
+samples = {
+    Band: band,
+    Component: dict(name="Al", mass_pct=100, molar_g_mol=26.98),
+    Decision: decision,
+    Design: design,
+    ImportRequest: dict(text="name,density_g_cm3,source\nA,2.7,Sample", existing=["B"]),
+    LibraryOrigin: dict(id="b" * 32, version=1),
+    Measurement: identity["density"],
+    Optics: dict(vendor="Lab", n_f=1.52, n_d=1.51, n_c=1.50),
+    Provenance: identity,
+    Review: review,
+    Sample: stock["curve"]["points"][0],
+    SaveMaterial: dict(stock=stock, expected_version=0),
+    Specification: dict(basis="mass", bands=[band], balance="Al"),
+    Stock: dict(
+        stock,
+        library_origin=dict(id="b" * 32, version=1),
+        review=review,
+        specification=dict(basis="mass", bands=[band], balance="Al"),
+        composition=[],
+        min_c=None,
+        max_c=None,
+        end_cte=None,
+        optics=None,
+        thermal=None,
+    ),
+    Sweep: dict(design=design, parameter="length_mm", low=10, high=20, count=3),
+    TemperatureCurve: stock["curve"],
+    Thermal: thermal,
+}
+
+
+def test_contract_inventory():
+    schemas = set(app.openapi()["components"]["schemas"])
+    # FastAPI combines stock and decision in one wrapper. Each is checked below.
+    generated = {
+        "Body_record_review_api_catalog_review_post",
+        "HTTPValidationError",
+        "ValidationError",
+    }
+    assert schemas - generated == {model.__name__ for model in samples}
+    for model, data in samples.items():
+        assert set(model.model_fields) == set(data), model.__name__
+        value = model.model_validate(data)
+        assert model.model_validate_json(value.model_dump_json()) == value
+
+
+@mark.parametrize(
+    "model,field",
+    [(model, field) for model, data in samples.items() for field in data],
+    ids=[f"{model.__name__}.{key}" for model, data in samples.items() for key in data],
+)
+def test_request_field(model, field):
+    original = samples[model]
+    missing = original.copy()
+    missing.pop(field)
+    if model.model_fields[field].is_required():
+        with raises(ValidationError) as error:
+            model.model_validate(missing)
+        assert any(
+            e["loc"] == (field,) and e["type"] == "missing"
+            for e in error.value.errors()
+        )
+    for bad in (False if field != "require_review" else "false", nan, inf, -inf):
+        with raises(ValidationError) as error:
+            model.model_validate(dict(original, **{field: bad}))
+        assert any(e["loc"][0:1] == (field,) for e in error.value.errors())

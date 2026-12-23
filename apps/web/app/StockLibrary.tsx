@@ -37,6 +37,8 @@ function Summary({ entry }: { entry: Entry }) {
             s.provenance.supplier,
             s.provenance.lot,
             s.provenance.quote_date,
+            s.provenance.quote_valid_until &&
+              "valid through " + s.provenance.quote_valid_until,
           ]
             .filter(Boolean)
             .join(" · ")}

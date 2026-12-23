@@ -55,6 +55,16 @@ with sync_playwright() as pw:
     click("Update material")
     expect(analysis).to_contain_text("Thermal diffusivity")
     p.get_by_text("Design limits & costs").click()
+    expect(analysis).to_contain_text("Purchase date required")
+    purchase = p.get_by_label("Purchase date")
+    for day, issue in [
+        ("2024-12-31", "Quote not yet valid"),
+        ("2025-02-01", "Quote expired"),
+        ("2025-01-31", "Within limits"),
+    ]:
+        purchase.fill(day)
+        expect(analysis).to_contain_text(issue)
+    expect(analysis).to_contain_text("$36.00")
     p.get_by_label("Require accepted source review").check()
     expect(analysis).to_contain_text("Source review (unreviewed)")
     inspect()
@@ -71,9 +81,11 @@ with sync_playwright() as pw:
     expect(analysis).to_contain_text("Within limits")
     inspect()
     click("Edit material")
-    field("price", "13")
+    expect(dialog.locator('[name="quote_valid_until"]')).to_have_value("2025-01-31")
+    field("quote_valid_until", "2025-01-30")
     click("Update material")
     expect(analysis).to_contain_text("Source review (stale)")
+    expect(analysis).to_contain_text("Quote expired")
     assert p.evaluate("document.body.scrollWidth") <= 390
     assert not errors, errors
     browser.close()

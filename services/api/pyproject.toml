@@ -4,4 +4,17 @@ version="0.1.0"
 requires-python=">=3.12"
 dependencies=["fastapi","uvicorn","psycopg[binary]"]
 [dependency-groups]
-dev=["pytest","httpx"]
+dev=[
+    "pytest",
+    "httpx",
+    "coverage>=7.18.0",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = ["test_*.py", ".venv/*", "benchmark.py"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 100

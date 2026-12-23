@@ -39,9 +39,9 @@ A design stores the stock values plus the originating library ID and version. Th
 Open **Workbench → Material comparison → Import CSV**. Choose **Load example CSV**, paste rows or select a UTF-8 file up to 100,000 bytes. The preview sends the data to the configured design API. Use a trusted installation. Click **Preview rows** and check the names, suppliers, prices and units. Correct every error before importing. Import appends to the draft. Save a revision to persist it.
 
 ```csv
-name,density_g_cm3,cte_um_mk,price_usd,source,grade,condition,reference,supplier,lot,quote_date
-Demo alloy,2.70,23,12,"Example table, row 1",Demo A,Annealed,Example p. 1,Sample mill,A1,2025-01-01
-Demo polymer,1.18,70,,Example table,Demo B,As received,Example p. 2,,,
+name,density_g_cm3,cte_um_mk,price_usd,source,grade,condition,reference,supplier,lot,quote_date,quote_valid_until
+Demo alloy,2.70,23,12,"Example table, row 1",Demo A,Annealed,Example p. 1,Sample mill,A1,2025-01-01,2025-01-31
+Demo polymer,1.18,70,,Example table,Demo B,As received,Example p. 2,,,,
 ```
 
 These rows are illustrative. The format is comma-delimited, with a decimal point and double quotes around fields containing commas. The limit is 30 materials including the existing comparison. Duplicate names ignore case. The preview never updates an existing grade or writes a revision.
@@ -53,8 +53,17 @@ These rows are illustrative. The format is comma-delimited, with a decimal point
 | min_c, max_c, end_cte | Supply both endpoints in °C. A linear curve requires both coefficients |
 | grade, condition, reference | Supply all three for a traceable record |
 | supplier, lot, quote_date | Part of the traceable record. A lot requires a supplier. A quote requires a supplier, price and ISO date |
+| quote_valid_until | Optional inclusive expiry date in YYYY-MM-DD format. Requires a quote date on or before expiry |
 
 Use **Edit material** to add property evidence, composition and thermal measurements. JSON preserves the full design. CSV covers the fields in the table only.
+
+### Check a supplier quote
+
+In **Design limits & costs**, enter a **Purchase date**. Each priced item needs a supplier, a quote date and a **Valid through** date covering that day. Both boundaries count. For the sample alloy, January 1–31, 2025 gives $12 for one pack plus $24 shared costs. December 31 is too early and February 1 is too late. The unpriced polymer remains incomplete on every date.
+
+Leave the purchase date empty for exploratory estimates. A quote with an explicit expiry always needs a purchase date. The solver uses the saved date, never the server clock. Older stock with no expiry can still be estimated. The library price filter searches recorded pack prices independently of the design date.
+
+Unsupported costs have no numerical margin and cannot dominate another candidate in Developer. The original price remains visible in the evidence. Editing expiry invalidates a prior review. Saved revisions preserve the dates, price and computed decision. The current calculation covers one pack in USD. Supplier availability, shipping, minimum orders, yield and exchange rates still need separate evidence.
 
 ## 2. Compare composition limits
 

@@ -2,9 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import type { Stock, Row } from "./design";
 import { post } from "./studyTools";
 
-const template = `name,density_g_cm3,cte_um_mk,price_usd,source,grade,condition,reference,supplier,lot,quote_date
-Demo alloy,2.70,23,12,Illustrative values,Demo A,Annealed,Example p. 1,Sample mill,A1,2025-01-01
-Demo polymer,1.18,70,,Illustrative values,Demo B,As received,Example p. 2,,,
+const template = `name,density_g_cm3,cte_um_mk,price_usd,source,grade,condition,reference,supplier,lot,quote_date,quote_valid_until
+Demo alloy,2.70,23,12,Illustrative values,Demo A,Annealed,Example p. 1,Sample mill,A1,2025-01-01,2025-01-31
+Demo polymer,1.18,70,,Illustrative values,Demo B,As received,Example p. 2,,,,
 `;
 
 export function ImportStock({
