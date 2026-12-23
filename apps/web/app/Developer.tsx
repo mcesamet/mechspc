@@ -176,8 +176,9 @@ function AuditTable({ data, apply }: { data: Audit; apply: Context["apply"] }) {
           </table>
         </div>
         <footer>
-          Margin = limit minus demand. Drift uses absolute movement. Bars show
-          margin as a share of each limit, capped at ±100%.
+          Margin = limit minus demand. Drift uses peak absolute movement for
+          measured curves and absolute end movement otherwise. Bars show margin
+          as a share of each limit, capped at ±100%.
         </footer>
       </section>
       <div className="notes">

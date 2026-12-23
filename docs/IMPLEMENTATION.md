@@ -75,4 +75,8 @@ For fixed dimensions and temperature, the one-standard-deviation contributions a
 
 For a 20 mm spacer over 40 K, a CTE uncertainty of 1.5 µm/(m·K) contributes 1.2 µm. A nominal drift of 18.4 µm with a 19 µm limit therefore lacks margin at one standard deviation. The workbench labels the row incomplete, and Developer excludes it from the feasible Pareto set. An already exceeded nominal limit remains exceeded. Nominal margins and sweep values remain available for diagnosis.
 
-Blank uncertainty stays unknown. Explicit zero is distinct. Legacy designs retain nominal checks. A linear CTE curve needs an endpoint covariance model before uncertainty propagation is supported. Outside the supplied interval both drift and its uncertainty remain unknown. This screen omits geometry, temperature, correlations and model error. It gives no coverage probability or qualification guarantee.
+Blank uncertainty stays unknown. Explicit zero is distinct. Legacy designs retain nominal checks. The legacy two-endpoint CTE format needs an endpoint covariance model before uncertainty propagation is supported. Outside the supplied interval both drift and its uncertainty remain unknown. This screen omits geometry, temperature, correlations and model error. It gives no coverage probability or qualification guarantee.
+
+## Temperature tables in axisymmetric-5
+
+The optional stock field `curve` holds a reference, correlation mode and ordered samples. The [Python evaluator](../services/api/temperature.py) computes the interval mean passed to the existing Rust mass and movement kernel. Curve rows use maximum absolute drift for limits. Scalar and legacy two-endpoint rows retain endpoint checks. Omitting an unused curve from review fingerprints preserves existing reviews. See [inputs, example and limits](TEMPERATURE.md).

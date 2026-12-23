@@ -56,3 +56,7 @@ Lean verifies consequences of definitions and assumptions. A wrong physical mode
 3. Rebuild with lake build. To deliberately revise the fixture, run `lake env lean --run verification/Vectors.lean > /tmp/new-physics.csv`. Inspect the diff and independently check changed values before copying the reviewed file. Keep the Rust column order synchronized.
 4. Run both checks and browser tests. Never increase tolerances solely to silence disagreement. Trace differences to a unit, domain, implementation or reference change. Review whether saved results need a warning.
 5. When upgrading Lean, check the official stable release digest, update the installer and toolchain together, rerun proof replay and compare the fixture before adopting the release.
+
+## Temperature curves
+
+Three rational identities support the [curve model](TEMPERATURE.md). `splitLinearInterval` preserves the trapezoid integral when a linear segment is subdivided. `reverseInterval` changes its sign on reversal. `sharedKnotWeight` combines the two weights of an interior sample. The [API tests](../services/api/test_temperature.py) separately exercise floating-point interpolation, peak detection, uncertainty and invalid inputs. The proofs cover algebra only. They give no guarantee about measured data, the implementation or the suitability of a linear fit.

@@ -99,6 +99,9 @@ def fingerprint(stock, review: dict):
         "stock": stock.model_dump(exclude={"review", "library_origin"}),
         "review": review,
     }
+    # Preserve reviews of records created before curves were supported.
+    if stock.curve is None:
+        data["stock"].pop("curve", None)
     encoded = json.dumps(data, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode()).hexdigest()
 

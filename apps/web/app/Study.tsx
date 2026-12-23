@@ -12,7 +12,11 @@ const params = {
   start_c: "Starting temperature (°C)",
 };
 type Param = keyof typeof params;
-const fields = { movement_um: "Axial drift (µm)", mass_g: "Mass (g)" };
+const fields = {
+  peak_um: "Peak drift (µm)",
+  movement_um: "Axial drift (µm)",
+  mass_g: "Mass (g)",
+};
 type Metric = keyof typeof fields;
 function outcome(p: Point) {
   return p.exceeded.length
@@ -89,7 +93,8 @@ export function Study({ design, apply }: Context) {
     metric === "mass_g" ? design.mass_limit_g : design.movement_limit_um;
   const values = points.flatMap((p) => p[metric] ?? []);
   const yMax = Math.max(...values, limit) * 1.08;
-  const yMin = metric === "mass_g" ? 0 : Math.min(...values, -limit) * 1.08;
+  const yMin =
+    metric !== "movement_um" ? 0 : Math.min(...values, -limit) * 1.08;
   const x = (i: number) => 70 + (590 * i) / (points.length - 1);
   const y = (v: number) => 16 + (208 * (yMax - v)) / (yMax - yMin);
   function csv() {
@@ -102,6 +107,13 @@ export function Study({ design, apply }: Context) {
         "missing",
         "exceeded",
         "drift_issue",
+        "peak_um",
+        "peak_c",
+        "movement_u_um",
+        "mean_cte",
+        "diffusivity_m2_s",
+        "diffusivity_u",
+        "sensible_j_kg",
       ],
       ...points.map((p) => [
         p.value,
@@ -111,6 +123,13 @@ export function Study({ design, apply }: Context) {
         p.missing.join("|"),
         p.exceeded.join("|"),
         p.drift_issue,
+        p.peak_um,
+        p.curve_result?.peak_c,
+        p.movement_u_um,
+        p.mean_cte,
+        p.diffusivity_m2_s,
+        p.curve_result?.diffusivity_u,
+        p.curve_result?.sensible_j_kg,
       ]),
     ]
       .map((row) => row.join(","))
@@ -220,17 +239,19 @@ export function Study({ design, apply }: Context) {
                   </text>
                 </g>
               ))}
-              {(metric === "mass_g" ? [limit] : [limit, -limit]).map((v) => (
-                <line
-                  key={v}
-                  x1="70"
-                  x2="660"
-                  y1={y(v)}
-                  y2={y(v)}
-                  stroke="var(--accent)"
-                  strokeDasharray="6 5"
-                />
-              ))}
+              {(metric !== "movement_um" ? [limit] : [limit, -limit]).map(
+                (v) => (
+                  <line
+                    key={v}
+                    x1="70"
+                    x2="660"
+                    y1={y(v)}
+                    y2={y(v)}
+                    stroke="var(--accent)"
+                    strokeDasharray="6 5"
+                  />
+                ),
+              )}
               {points.map((p, i) => {
                 const v = p[metric],
                   prev = points[i - 1]?.[metric];

@@ -31,7 +31,7 @@ def inspect_design(design: Design):
     result = compare(design)
     candidates = {}
     for i, row in enumerate(result["rows"]):
-        mass, drift, cost = row["mass_g"], row["movement_um"], row["cost_usd"]
+        mass, drift, cost = row["mass_g"], row["peak_um"], row["cost_usd"]
         row["margins"] = [
             design.mass_limit_g - mass,
             None if drift is None else design.movement_limit_um - abs(drift),

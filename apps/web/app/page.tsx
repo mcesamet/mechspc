@@ -28,6 +28,7 @@ import {
   Intervals,
   ThermalFields,
 } from "./Materials";
+import { CurvePanel, CurveEditor, readCurve } from "./Temperature";
 import { StockLibrary } from "./StockLibrary";
 import { Library, Spectrum } from "./Library";
 import elements from "./elements.json";
@@ -127,7 +128,13 @@ const properties = [
   ["expansion", "Expansion", "µm/(m·K)"],
 ] as const;
 
-function MeasurementFields({ initial }: { initial?: Stock }) {
+function MeasurementFields({
+  initial,
+  curved,
+}: {
+  initial?: Stock;
+  curved: boolean;
+}) {
   return properties.map(([key, label, unit]) => {
     const value = initial?.provenance?.[key];
     return (
@@ -157,6 +164,7 @@ function MeasurementFields({ initial }: { initial?: Stock }) {
         <label>
           Standard uncertainty ({unit})
           <input
+            disabled={curved && key === "expansion"}
             name={key + "_u"}
             type="number"
             min="0"
@@ -165,7 +173,10 @@ function MeasurementFields({ initial }: { initial?: Stock }) {
           />
         </label>
         {key === "expansion" && (
-          <p>Uncertainty applies only to constant CTE.</p>
+          <p>
+            Use this field for constant CTE, or supply uncertainty per point for
+            a curve.
+          </p>
         )}
       </details>
     );
@@ -181,6 +192,7 @@ function Mixture({
   onAdd: (s: Stock) => void;
   names: string[];
 }) {
+  const [curved, enableCurve] = useState(Boolean(initial?.curve));
   const [ranges, setRanges] = useState(Boolean(initial?.specification));
   const [record, setRecord] = useState(Boolean(initial?.provenance));
   const [mix, update] = useState<Component[]>(initial?.composition ?? []);
@@ -190,7 +202,7 @@ function Mixture({
       onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
-        const text = (key: string) => String(form.get(key)).trim();
+        const text = (key: string) => String(form.get(key) ?? "").trim();
         function measurement(key: string) {
           const get = (field: string) => text(key + "_" + field);
           const fields = [
@@ -211,7 +223,16 @@ function Mixture({
             standard_uncertainty: get("u") ? Number(get("u")) : null,
           };
         }
+        let curve = null;
+        if (curved) {
+          try {
+            curve = readCurve(form);
+          } catch (error) {
+            return setError((error as Error).message);
+          }
+        }
         const stock: Stock = {
+          curve,
           thermal: form.has("has_thermal")
             ? {
                 conductivity_w_mk: Number(text("conductivity")),
@@ -276,52 +297,66 @@ function Mixture({
           min="0.000001"
         />
       </label>
-      <label>
-        Expansion (µm/m·K)
+      <label className="trace-toggle">
         <input
-          type="number"
-          name="cte"
-          defaultValue={initial?.cte_um_mk ?? ""}
-          step="any"
+          type="checkbox"
+          checked={curved}
+          onChange={(e) => enableCurve(e.target.checked)}
         />
+        Use temperature curve
       </label>
-      <details>
-        <summary>
-          Temperature range & linear CTE <ChevronDown />
-        </summary>
-        <p>
-          Enter both bounds to limit validity. For a linear curve, use the
-          expansion field above for the lower bound and enter the upper
-          coefficient here.
-        </p>
-        <label>
-          Minimum (°C)
-          <input
-            name="min"
-            type="number"
-            step="any"
-            defaultValue={initial?.min_c ?? ""}
-          />
-        </label>
-        <label>
-          Maximum (°C)
-          <input
-            name="max"
-            type="number"
-            step="any"
-            defaultValue={initial?.max_c ?? ""}
-          />
-        </label>
-        <label>
-          Upper CTE (µm/m·K)
-          <input
-            name="end"
-            type="number"
-            step="any"
-            defaultValue={initial?.end_cte ?? ""}
-          />
-        </label>
-      </details>
+      {curved ? (
+        <CurveEditor initial={initial?.curve} />
+      ) : (
+        <>
+          <label>
+            Expansion (µm/m·K)
+            <input
+              type="number"
+              name="cte"
+              defaultValue={initial?.cte_um_mk ?? ""}
+              step="any"
+            />
+          </label>
+          <details>
+            <summary>
+              Temperature range & linear CTE <ChevronDown />
+            </summary>
+            <p>
+              Enter both bounds to limit validity. For a linear curve, use the
+              expansion field above for the lower bound and enter the upper
+              coefficient here.
+            </p>
+            <label>
+              Minimum (°C)
+              <input
+                name="min"
+                type="number"
+                step="any"
+                defaultValue={initial?.min_c ?? ""}
+              />
+            </label>
+            <label>
+              Maximum (°C)
+              <input
+                name="max"
+                type="number"
+                step="any"
+                defaultValue={initial?.max_c ?? ""}
+              />
+            </label>
+            <label>
+              Upper CTE (µm/m·K)
+              <input
+                name="end"
+                type="number"
+                step="any"
+                defaultValue={initial?.end_cte ?? ""}
+              />
+            </label>
+          </details>
+        </>
+      )}
       <label>
         Stock price ($)
         <input
@@ -380,10 +415,10 @@ function Mixture({
               />
             </label>
           ))}
-          <MeasurementFields initial={initial} />
+          <MeasurementFields initial={initial} curved={curved} />
         </fieldset>
       )}
-      <ThermalFields initial={initial?.thermal} />
+      {!curved && <ThermalFields initial={initial?.thermal} />}
       <h3>Composition</h3>
       <label className="trace-toggle">
         <input
@@ -781,7 +816,8 @@ export default function Page() {
                 {row?.diffusivity_m2_s != null && (
                   <small className="gap">
                     Thermal diffusivity · {row.diffusivity_m2_s.toPrecision(4)}{" "}
-                    m²/s at {stock.thermal?.temperature_c} °C
+                    m²/s at{" "}
+                    {row.curve_result?.end_c ?? stock.thermal?.temperature_c} °C
                   </small>
                 )}
                 {row && (row.mass_u_g != null || row.movement_u_um != null) && (
@@ -824,6 +860,12 @@ export default function Page() {
                       unit="µm"
                       limit={d.movement_limit_um}
                     />
+                    {row?.curve_result && (
+                      <small className="gap">
+                        Peak drift · {number(row.peak_um, 3)} µm at{" "}
+                        {row.curve_result.peak_c.toPrecision(5)} °C
+                      </small>
+                    )}
                     <Metric
                       title="Build cost"
                       icon={<Wallet />}
@@ -843,6 +885,14 @@ export default function Page() {
                 </button>
               </div>
             </section>
+            {stock.curve && (
+              <CurvePanel
+                stock={stock}
+                row={row}
+                start={d.start_c}
+                end={d.start_c + d.delta_k}
+              />
+            )}
             {d.shape === "window" && <Spectrum stock={stock} row={row} />}
             <section className="panel compare">
               <div className="line">
@@ -918,7 +968,7 @@ export default function Page() {
                           </td>
                           <td>{number(item.density_g_cm3)}</td>
                           <td>
-                            {item.end_cte != null
+                            {item.curve || item.end_cte != null
                               ? number(current?.mean_cte)
                               : (item.cte_um_mk ?? "—")}
                           </td>
@@ -1088,11 +1138,17 @@ export default function Page() {
             )}
             <p>
               Density {stock.density_g_cm3} g/cm³ · CTE{" "}
-              {stock.cte_um_mk ?? "unknown"} µm/(m·K) · Stock{" "}
+              {stock.curve ? "measured curve" : (stock.cte_um_mk ?? "unknown")}{" "}
+              µm/(m·K) · Stock{" "}
               {stock.price_usd == null ? "unpriced" : "$" + stock.price_usd}
             </p>
             <p>
-              {stock.min_c == null ? (
+              {stock.curve ? (
+                <>
+                  {stock.curve.points.length} measurements ·{" "}
+                  {stock.curve.reference}
+                </>
+              ) : stock.min_c == null ? (
                 "No validated temperature range supplied."
               ) : (
                 <>
@@ -1191,9 +1247,11 @@ export default function Page() {
         {modal === "Calculation details" && (
           <>
             <p>
-              Uniform temperature and free expansion. Linear CTE curves use the
-              interval midpoint coefficient. Catalog values are constant means
-              over their stated range.
+              Uniform temperature and free expansion. Measured curves integrate
+              piecewise-linear CTE. Drift limits include intermediate peaks for
+              these curves. Linear CTE curves use the interval midpoint
+              coefficient. Catalog values are constant means over their stated
+              range.
             </p>
             <h3>Volume · {number(result?.volume_mm3)} mm³</h3>
             <p>

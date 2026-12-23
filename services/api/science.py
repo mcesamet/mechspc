@@ -1,8 +1,10 @@
 """Uniform free expansion for an annulus or plane-parallel window. All units are explicit."""
 
+from decimal import Decimal
 from math import isclose, pi
 from pydantic import Field, model_validator
 from typing import Literal
+from temperature import TemperatureCurve, evaluate_curve
 from materials import (
     Label,
     Positive,
@@ -80,6 +82,7 @@ class LibraryOrigin(Record):
 
 
 class Stock(Record):
+    curve: TemperatureCurve | None = None
     library_origin: LibraryOrigin | None = None
     specification: Specification | None = None
     thermal: Thermal | None = None
@@ -106,14 +109,28 @@ class Stock(Record):
             )
         if self.end_cte is not None and (self.min_c is None or self.cte_um_mk is None):
             raise ValueError("Linear expansion needs a range and both coefficients")
+        if self.curve and any(
+            x is not None
+            for x in (
+                self.cte_um_mk,
+                self.min_c,
+                self.max_c,
+                self.end_cte,
+                self.thermal,
+                self.optics,
+            )
+        ):
+            raise ValueError(
+                "A measured curve replaces scalar CTE, temperature bounds and single-point thermal data"
+            )
         if self.provenance:
             evidence = self.provenance.expansion
-            if evidence and self.cte_um_mk is None:
+            if evidence and self.cte_um_mk is None and not self.curve:
                 raise ValueError("Expansion evidence needs a CTE value")
             if (
                 evidence
                 and evidence.standard_uncertainty is not None
-                and self.end_cte is not None
+                and (self.end_cte is not None or self.curve is not None)
             ):
                 raise ValueError("CTE uncertainty requires a constant coefficient")
             if not self.source:
@@ -125,7 +142,7 @@ class Stock(Record):
         if self.review and not self.provenance:
             raise ValueError("A review requires traceable stock")
         if self.optics and self.model_dump(
-            exclude={"price_usd", "library_origin"}
+            exclude={"price_usd", "library_origin", "curve"}
         ) != CATALOG.get(self.name):
             raise ValueError("Catalog properties do not match the reference record")
         if self.composition:
@@ -261,9 +278,25 @@ def compare(design: Design):
     )
     rows = []
     for stock in design.stocks:
-        mean_cte, reason = expansion(
-            stock, design.start_c, design.start_c + design.delta_k
-        )
+        curve_result = None
+        end = float(Decimal(str(design.start_c)) + Decimal(str(design.delta_k)))
+        if stock.curve:
+            evidence = stock.provenance.density if stock.provenance else None
+            curve_result = evaluate_curve(
+                stock.curve,
+                design.start_c,
+                end,
+                design.length_mm,
+                stock.density_g_cm3,
+                evidence.standard_uncertainty if evidence else None,
+            )
+            mean_cte, reason = (
+                (curve_result["mean_cte"], None)
+                if curve_result
+                else (None, "Outside CTE range")
+            )
+        else:
+            mean_cte, reason = expansion(stock, design.start_c, end)
         if native:
             mass, movement = native.mass_and_motion(
                 volume, stock.density_g_cm3, design.length_mm, design.delta_k, mean_cte
@@ -276,6 +309,15 @@ def compare(design: Design):
                 else design.length_mm * design.delta_k * mean_cte / 1000
             )
         mass_u, drift_u = uncertainties(stock, design, volume, movement)
+        if curve_result:
+            drift_u = curve_result["movement_u_um"]
+            if curve_result["peak_c"] == end or curve_result["peak_um"] < abs(movement):
+                curve_result.update(peak_um=abs(movement), peak_c=end)
+        peak = (
+            curve_result["peak_um"]
+            if curve_result
+            else (abs(movement) if movement is not None else None)
+        )
         optical = (
             plate(stock.optics, design.length_mm)
             if stock.optics and design.shape == "window"
@@ -285,7 +327,7 @@ def compare(design: Design):
         exceeded, missing = [], []
         for label, value, limit in [
             ("Mass", mass, design.mass_limit_g),
-            ("Drift", movement, design.movement_limit_um),
+            ("Drift", peak, design.movement_limit_um),
             ("Cost", cost, design.budget_usd),
         ]:
             if value is None:
@@ -296,10 +338,11 @@ def compare(design: Design):
             missing.append("Optics")
         for label, value, uncertainty, limit in [
             ("Mass", mass, mass_u, design.mass_limit_g),
-            ("Drift", movement, drift_u, design.movement_limit_um),
+            ("Drift", peak, drift_u, design.movement_limit_um),
         ]:
             if (
-                uncertainty is not None
+                label not in exceeded
+                and uncertainty is not None
                 and abs(value) <= limit < abs(value) + uncertainty
             ):
                 missing.append(f"{label} margin at 1σ")
@@ -325,7 +368,11 @@ def compare(design: Design):
                 composition_bounds=stock.specification.bounds()
                 if stock.specification
                 else [],
-                diffusivity_m2_s=diffusivity,
+                diffusivity_m2_s=curve_result.get("diffusivity_m2_s")
+                if curve_result
+                else diffusivity,
+                curve_result=curve_result,
+                peak_um=peak,
                 optical=optical,
                 mean_cte=mean_cte,
                 drift_issue=reason,
@@ -341,7 +388,7 @@ def compare(design: Design):
         )
     return dict(
         engine="rust" if native else "python",
-        solver="axisymmetric-4",
+        solver="axisymmetric-5",
         volume_mm3=volume,
         rows=rows,
     )

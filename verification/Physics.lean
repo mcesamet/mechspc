@@ -128,3 +128,28 @@ theorem diffusivityUnits (k density cp : Rat) (hd : density > 0) (hc : cp > 0) :
   exact Rat.div_mul_cancel (Rat.ne_of_gt (Rat.mul_pos (Rat.mul_pos (by decide) hd) hc))
 
 end Physics
+
+namespace Physics
+
+-- Linear interpolation of an instantaneous property on one measured interval.
+def blend (a b t : Rat) := a + (b-a)*t
+def trapezoid (a b width : Rat) := (a+b)*width/2
+
+theorem splitLinearInterval (a b width t : Rat) :
+    trapezoid a (blend a b t) (width*t) +
+    trapezoid (blend a b t) b (width*(1-t)) = trapezoid a b width := by
+  unfold trapezoid blend
+  grind
+
+theorem reverseInterval (a b width : Rat) :
+    trapezoid b a (-width) = -trapezoid a b width := by
+  unfold trapezoid
+  grind
+
+theorem sharedKnotWeight (a b c left right : Rat) :
+    trapezoid a b left + trapezoid b c right =
+    (left*a + (left+right)*b + right*c)/2 := by
+  unfold trapezoid
+  grind
+
+end Physics

@@ -37,6 +37,8 @@ class SaveMaterial(Record):
 
 def search_terms(stock):
     terms = [stock.name, stock.source]
+    if stock.curve:
+        terms.append(stock.curve.reference)
     if stock.provenance:
         p = stock.provenance
         terms.extend([p.grade, p.condition, p.reference, p.supplier, p.lot])
@@ -55,6 +57,7 @@ def entry(row):
         "created": created,
         "status": status,
         "stock": {
+            "curve": None,
             **json.loads(snapshot),
             "library_origin": {"id": identifier, "version": version},
         },
@@ -69,6 +72,8 @@ def save_material(request: SaveMaterial, response: Response):
     stock = request.stock
     key = stock.name.casefold()
     snapshot = stock.model_dump(exclude={"library_origin"})
+    if stock.curve is None:
+        snapshot.pop("curve", None)
     terms = search_terms(stock)
     if "\x00" in terms:
         raise HTTPException(422, "Material text cannot contain a null character")

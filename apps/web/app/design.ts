@@ -1,3 +1,4 @@
+import type { Curve, CurveResult } from "./Temperature";
 export type Component = { name: string; mass_pct: number; molar_g_mol: number };
 export type Measurement = {
   citation: string;
@@ -9,6 +10,7 @@ export type Measurement = {
 };
 type Band = { name: string; low: number; high: number };
 export type Stock = {
+  curve?: Curve | null;
   library_origin?: { id: string; version: number } | null;
   specification?: {
     basis: "mass" | "atomic";
@@ -82,6 +84,8 @@ export const example = {
 };
 export type Design = typeof example;
 export type Row = {
+  curve_result?: CurveResult | null;
+  peak_um: number | null;
   review_status?: "accepted" | "unreviewed" | "disputed" | "stale";
   composition_bounds?: Band[];
   diffusivity_m2_s?: number | null;

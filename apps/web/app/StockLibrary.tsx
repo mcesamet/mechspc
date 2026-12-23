@@ -22,8 +22,12 @@ function Summary({ entry }: { entry: Entry }) {
       </div>
       <p>
         {s.density_g_cm3} g/cm³ ·{" "}
-        {s.cte_um_mk == null ? "CTE unknown" : s.cte_um_mk + " µm/(m·K)"} ·{" "}
-        {s.price_usd == null ? "Unpriced" : "$" + s.price_usd}
+        {s.curve
+          ? "CTE curve · " + s.curve.points.length + " points"
+          : s.cte_um_mk == null
+            ? "CTE unknown"
+            : s.cte_um_mk + " µm/(m·K)"}{" "}
+        · {s.price_usd == null ? "Unpriced" : "$" + s.price_usd}
       </p>
       {s.provenance && (
         <p>

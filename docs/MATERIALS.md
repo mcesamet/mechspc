@@ -8,7 +8,7 @@
 |---|---|---|
 | Saved revisions preserve stock, lot, source and measurement context | A citation alone cannot demonstrate quality or independence | Compare the record with a certificate and save the review decision |
 | Unknown price and uncertainty remain distinct from zero | An unpriced grade cannot support a procurement decision | Check the pack size, taxes, waste and quote date separately |
-| Material uncertainty can disqualify a nominal pass | Geometry, temperature and correlations remain outside the one-standard-deviation calculation | Keep additional margins and verify with a bench measurement |
+| Material uncertainty can disqualify a nominal pass | Geometry, temperature and cross-property correlations remain outside the one-standard-deviation calculation | Keep additional margins and verify with a bench measurement |
 | Composition limits account for the 100% constraint | A feasible interval does not identify the actual composition of a lot | Obtain a measured assay before making a lot-specific claim |
 | Thermal properties can be compared at a reference temperature | A single value gives no evidence for interpolation, phase changes or orbital temperatures | Compare matching conditions and source additional measurements |
 
@@ -65,6 +65,8 @@ For a component with declared limits [a, b], sum the minima and maxima of the ot
 The server rejects reversed bounds, duplicate names and impossible totals. No midpoint is assumed, and no atom fractions or bulk properties are inferred from such a specification. Use the exact mass percentage editor for conversion to atomic percentages.
 
 ## 3. Calculate thermal diffusivity
+
+For multiple temperatures, follow the [curve workflow](TEMPERATURE.md) to integrate expansion and specific heat and check peak drift. For one reference point, use the following procedure.
 
 Select **Add thermal properties**. Enter conductivity k in W/(m·K), specific heat cₚ in J/(kg·K), a reference temperature and a source. Use density ρ in g/cm³ measured under compatible conditions. Thermal diffusivity is k/(1000 ρ cₚ) in m²/s. For 135 W/(m·K), 2.70 g/cm³ and 1,000 J/(kg·K), the result is 0.00005 m²/s.
 

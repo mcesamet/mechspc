@@ -888,3 +888,20 @@ dialog .trace-toggle input {
 .stock-title { justify-content: space-between; }
 .stock-buttons { margin-top: 12px; }
 .stock-library small { color: var(--secondary); }
+
+.curve-panel {
+  display:grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 24px;
+  padding: 20px;
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.curve-panel h3 { margin-top: 0; }
+.curve-panel p { font-size: 13px; }
+.curve-panel small { color:var(--secondary); }
+.curve-plot svg { display:block; width:100%; max-height:240px; }
+.curve-plot text { font-size:11px; fill:currentColor; }
+@media (max-width:680px) {
+  .curve-panel { grid-template-columns:minmax(0,1fr);gap:14px; }
+}
