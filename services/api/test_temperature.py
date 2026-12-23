@@ -1,3 +1,6 @@
+import csv
+from fractions import Fraction
+from pathlib import Path
 from math import hypot, sqrt
 
 from fastapi.testclient import TestClient
@@ -219,3 +222,36 @@ def test_decimal_endpoint_is_in_range():
     for point, t in zip(data["stocks"][0]["curve"]["points"], [0.1, 0.2, 0.3]):
         point["temperature_c"] = t
     assert solve(data)["mean_cte"] == approx(15)
+
+
+def test_lean_thermal_vectors():
+    fixture = Path(__file__).resolve().parents[2] / "verification/thermal.csv"
+    with fixture.open() as f:
+        rows = list(csv.reader(f))
+    assert len(rows) >= 5
+    for case in rows:
+        a, b, k0, k1, cp0, cp1, rho, u, v, _, cp, k, dt, cte, diff, heat = (
+            float(Fraction(x)) for x in case
+        )
+        data = profile()
+        stock = data["stocks"][0]
+        stock["density_g_cm3"] = rho
+        points = stock["curve"]["points"]
+        points.pop(1)
+        for point, alpha, conductivity, capacity in zip(
+            points, (a, b), (k0, k1), (cp0, cp1), strict=True
+        ):
+            point.update(cte_um_mk=alpha, conductivity_w_mk=conductivity,
+                         heat_capacity_j_kgk=capacity)
+        data.update(start_c=20 + 40 * u, delta_k=dt)
+        result = solve(data)
+        curve = result["curve_result"]
+        assert curve["end_c"] == approx(20 + 40 * v, rel=2e-13, abs=0)
+        for actual, expected in (
+            (curve["end_cte"], cte),
+            (curve["conductivity_w_mk"], k),
+            (curve["heat_capacity_j_kgk"], cp),
+            (result["diffusivity_m2_s"], diff),
+            (curve["sensible_j_kg"], heat),
+        ):
+            assert actual == approx(expected, rel=2e-13, abs=0), case

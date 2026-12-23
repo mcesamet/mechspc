@@ -108,10 +108,13 @@ def test_search():
 def test_equation_trace_survives_save():
     with TestClient(app) as client:
         register = client.get("/api/equations").json()
-        assert len(register["equations"]) == 14
+        assert len(register["equations"]) == 17
         saved = client.post("/api/revisions", json=example()).json()
         trace = saved["result"]["equation_register"]
         assert trace["revision"] == register["revision"]
         assert trace["fields"]["mass_g"] == {"id": "physics.mass", "version": 1}
-        assert set(trace["fields"]) == {"mass_g", "movement_um", "optical.shifts_um"}
+        assert set(trace["fields"]) == {
+            "mass_g", "movement_um", "optical.shifts_um", "diffusivity_m2_s",
+            "curve_result.end_cte", "curve_result.sensible_j_kg",
+        }
         assert client.get("/api/revisions").json()[0] == saved

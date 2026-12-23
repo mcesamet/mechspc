@@ -52,7 +52,7 @@ async def verify(library=False):
         for resource in resources:
             guide = await session.read_resource(resource.uri)
             if resource.mimeType == "application/json":
-                assert len(json.loads(guide.contents[0].text)["equations"]) == 14
+                assert len(json.loads(guide.contents[0].text)["equations"]) == 17
                 continue
             assert guide.contents[0].text.startswith("#")
         try:

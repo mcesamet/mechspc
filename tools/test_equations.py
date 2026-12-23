@@ -34,6 +34,17 @@ class RegisterTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             validate(self.data)
 
+    def test_heat_sign(self):
+        heat = next(e for e in self.data["equations"] if e["definition"] == "trapezoid")
+        heat["expression_si"] = "-(" + heat["expression_si"] + ")"
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
+    def test_duplicate_thermal_column(self):
+        self.data["equations"][-1]["fixture_column"] = 15
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
     def test_missing_proof(self):
         self.data["equations"][0]["theorem"] = "nonexistent"
         with self.assertRaises(AssertionError):

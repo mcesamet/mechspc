@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "d89e60baba270078b79085fd95b13ea13d1bd8b5bab63c441267c9e041382f2d",
+  "revision": "33439b40c6e43d4b253e14a7843ab9c913b15f9c878672e9b301c774c3697657",
   "variables": {
     "f": {
       "name": "Frequency",
@@ -134,6 +134,48 @@
       "unit": "mm",
       "to_si": "0.001",
       "limits": "positive"
+    },
+    "alpha0": {
+      "name": "Lower knot CTE",
+      "si": "1/K",
+      "unit": "µm/(m K)",
+      "to_si": "1e-6",
+      "limits": "-10000 to 10000 µm/(m K)"
+    },
+    "alpha1": {
+      "name": "Upper knot CTE",
+      "si": "1/K",
+      "unit": "µm/(m K)",
+      "to_si": "1e-6",
+      "limits": "-10000 to 10000 µm/(m K)"
+    },
+    "vEnd": {
+      "name": "Endpoint fraction",
+      "si": "1",
+      "unit": "1",
+      "to_si": "1",
+      "limits": "0 to 1"
+    },
+    "cpStart": {
+      "name": "Initial specific heat",
+      "si": "J/(kg K)",
+      "unit": "J/(kg K)",
+      "to_si": "1",
+      "limits": "positive"
+    },
+    "cpEnd": {
+      "name": "Final specific heat",
+      "si": "J/(kg K)",
+      "unit": "J/(kg K)",
+      "to_si": "1",
+      "limits": "positive"
+    },
+    "kEnd": {
+      "name": "Final conductivity",
+      "si": "W/(m K)",
+      "unit": "W/(m K)",
+      "to_si": "1",
+      "limits": "positive"
     }
   },
   "constants": {
@@ -153,7 +195,7 @@
   "source": "https://www.bipm.org/en/measurement-units/si-defining-constants",
   "evidence": {
     "formal": "Lean rational identity",
-    "numerical": "Rust binary64 vs Lean rational vectors",
+    "numerical": "Rust or Python binary64 vs Lean rational vectors",
     "experimental": "No experimental validation claimed",
     "review": "Engineering review pending",
     "uncertainty": "Deterministic nominal values. Separate uncertainty estimates where supplied.",
@@ -513,6 +555,90 @@
       "definition": "focus",
       "theorem": "focusLaw",
       "fixture_column": 28
+    },
+    {
+      "id": "physics.blend",
+      "version": 1,
+      "name": "Endpoint expansion coefficient",
+      "domain": "Thermal",
+      "solver": "axisymmetric-6",
+      "implementation": "services/api/temperature.py#evaluate_curve",
+      "reference": "docs/TEMPERATURE.md",
+      "expression_si": "alpha0+(alpha1-alpha0)*vEnd",
+      "latex": "\\alpha_e=\\alpha_0+(\\alpha_1-\\alpha_0)v",
+      "inputs": [
+        "alpha0",
+        "alpha1",
+        "vEnd"
+      ],
+      "output": {
+        "field": "curve_result.end_cte",
+        "si": "1/K",
+        "unit": "µm/(m K)",
+        "to_si": "1e-6"
+      },
+      "assumptions": "Linear interpolation between adjacent measurements. No extrapolation.",
+      "definition": "blend",
+      "theorem": "splitLinearInterval",
+      "fixture": "verification/thermal.csv",
+      "fixture_column": 14,
+      "test": "services/api/test_temperature.py#test_lean_thermal_vectors"
+    },
+    {
+      "id": "physics.diffusivity",
+      "version": 1,
+      "name": "Thermal diffusivity",
+      "domain": "Thermal",
+      "solver": "axisymmetric-6",
+      "implementation": "services/api/temperature.py#evaluate_curve",
+      "reference": "docs/TEMPERATURE.md",
+      "expression_si": "kEnd/(rho*cpEnd)",
+      "latex": "D=k/(\\rho c_p)",
+      "inputs": [
+        "kEnd",
+        "rho",
+        "cpEnd"
+      ],
+      "output": {
+        "field": "diffusivity_m2_s",
+        "si": "m²/s",
+        "unit": "m²/s",
+        "to_si": "1"
+      },
+      "assumptions": "Isotropic material with constant density and positive specific heat. Curve fixture checks endpoint values.",
+      "definition": "diffusivity",
+      "theorem": "diffusivityUnits",
+      "fixture": "verification/thermal.csv",
+      "fixture_column": 15,
+      "test": "services/api/test_temperature.py#test_lean_thermal_vectors"
+    },
+    {
+      "id": "physics.trapezoid",
+      "version": 1,
+      "name": "Specific sensible heat change",
+      "domain": "Thermal",
+      "solver": "axisymmetric-6",
+      "implementation": "services/api/temperature.py#evaluate_curve",
+      "reference": "docs/TEMPERATURE.md",
+      "expression_si": "(cpStart+cpEnd)*dT/2",
+      "latex": "\\Delta h=(c_{p,0}+c_{p,1})\\Delta T/2",
+      "inputs": [
+        "cpStart",
+        "cpEnd",
+        "dT"
+      ],
+      "output": {
+        "field": "curve_result.sensible_j_kg",
+        "si": "J/kg",
+        "unit": "J/kg",
+        "to_si": "1"
+      },
+      "assumptions": "One linear segment in a single phase. Sum signed contributions across knots. Cooling gives negative heat change.",
+      "definition": "trapezoid",
+      "theorem": "reverseInterval",
+      "fixture": "verification/thermal.csv",
+      "fixture_column": 16,
+      "test": "services/api/test_temperature.py#test_lean_thermal_vectors"
     }
   ]
 }

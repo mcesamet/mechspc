@@ -20,6 +20,7 @@ type Register = {
     reference: string;
     definition: string;
     theorem: string;
+    fixture?: string;
     fixture_column: number;
   }[];
 };
@@ -70,7 +71,7 @@ export default function Equations() {
             return <li key={key}><code>{key}</code> · {v.name} [{v.si}] · {v.limits}</li>;
           })}</ul>
           <p>Lean · Physics.{e.definition} · Physics.{e.theorem}</p>
-          <p>Reference · {e.reference} · physics.csv column {e.fixture_column}</p>
+          <p>Reference · {e.reference} · {e.fixture ?? evidence.fixture} column {e.fixture_column}</p>
           <code>{e.implementation}</code>
         </details>
       ))}
