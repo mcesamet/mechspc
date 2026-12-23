@@ -1,0 +1,56 @@
+# Physics verification with Lean
+
+The engineering question is whether changing an equation, constant or unit conversion silently changes a design decision. Three independent checks address different parts of that question.
+
+1. [Physics.lean](../verification/Physics.lean) proves algebraic identities over exact rational numbers. Lake treats warnings as errors and leanchecker replays the compiled proofs.
+2. [Vectors.lean](../verification/Vectors.lean) computes fractions directly from those definitions. The check compares its output byte for byte with the [reviewed values](../crates/core/tests/physics.csv).
+3. [Rust integration tests](../crates/core/tests/physics.rs) call the production kernels on the same inputs. Each of 14 outputs per row must match within 2 × 10⁻¹³ relative error, with exact zero for a zero reference. This regression threshold allows rounding including a dBm round trip. It is neither a universal error bound nor an instrument accuracy specification.
+
+## Reproduce
+
+Use [Lean 4.37.1](https://github.com/leanprover/lean4/releases/tag/v4.37.1), the stable release selected for this revision. The [toolchain pin](../lean-toolchain) works with elan. The standard library is sufficient. On x86-64 Linux with curl, tar, zstd and Docker, the following downloads and verifies the official archive, then uses the same Rust image as the application. Allow several GB of free space. The Docker helper mounts the distribution and checkout read-only and compiles a temporary copy.
+
+```sh
+tools/install-lean.sh
+tools/verify-docker.sh
+```
+
+For an extracted distribution set LEAN_PREFIX to the directory containing bin/lean. For example, if the archive was extracted under your home directory, use the following commands.
+
+```sh
+export LEAN_PREFIX="$HOME"/lean-4.37.1-linux
+export PATH="$LEAN_PREFIX/bin:$PATH"
+tools/check-physics.sh
+tools/verify-docker.sh
+```
+
+With Lean and Cargo on PATH, run from the root without Docker.
+
+```sh
+tools/check-physics.sh
+cargo test --locked --release -p mechspc-core
+```
+
+[CI](../.github/workflows/physics.yml) runs both checks on pushes and pull requests. The web server never executes uploaded Lean code. The proof toolchain stays outside the production images.
+
+## Coverage
+
+| Area | Proved identity or invariant | Numerical comparisons |
+|---|---|---|
+| Waves | Frequency times wavelength recovers c, material wavelength scales by index, photon energy times period recovers h | Vacuum and sample wavelength, period, photon energy |
+| Propagation | Delay recovers range, signed first-order Doppler times wavelength recovers negative recession speed, doubling aperture quadruples the boundary, doubling range quarters flux | Delay, Doppler and Fraunhofer distance |
+| Receiver | Resistive mismatch has an equivalent product form, zero roll-off gives the raw rate, doubling bandwidth doubles noise, bandwidth cancels in linear Eb/N₀ | Occupied bandwidth and noise converted from dBm |
+| DC | Removing auxiliaries and applying efficiency recovers RF output, energy adds across split contacts | Bus demand and energy |
+| Materials and optics | Annular area factorization, mass conversion, reversal of constant-CTE movement and the plane plate focus law | Mass, signed displacement and focus shift |
+
+The four rows cover a 2.2 GHz example, low and high parameter extremes and fractional inputs. Some combinations intentionally exceed model applicability to exercise arithmetic. In the Rust test the sample index also supplies a synthetic optical index for a separate plate check. Real optical and radio indices require distinct measurements.
+
+Lean verifies consequences of definitions and assumptions. A wrong physical model can satisfy every identity. The current proofs do not establish SI dimensional typing, correctness of floating-point code for arbitrary inputs, accuracy of logarithms or special functions, real material behavior, or flight safety. Independently check [radio assumptions](RADIO.md), [scientific comparisons](ENGINE.md) and [bench evidence](CAMERA.md).
+
+## Changing an equation
+
+1. Record units, admissible domain, assumptions, source and solver version. Add an invalid case and an independent numerical example before editing the implementation.
+2. State an invariant, including the nonzero conditions needed for division. Lean defines division by zero, so test rejection at the Rust/API boundary separately. Include fractional values and both sides of decision thresholds.
+3. Rebuild with lake build. To deliberately revise the fixture, run `lake env lean --run verification/Vectors.lean > /tmp/new-physics.csv`. Inspect the diff and independently check changed values before copying the reviewed file. Keep the Rust column order synchronized.
+4. Run both checks and browser tests. Never increase tolerances solely to silence disagreement. Trace differences to a unit, domain, implementation or reference change. Review whether saved results need a warning.
+5. When upgrading Lean, check the official stable release digest, update the installer and toolchain together, rerun proof replay and compare the fixture before adopting the release.

@@ -1,0 +1,266 @@
+//! One-way free-space telemetry at a specified slant range.
+use serde::{Deserialize, Serialize};
+use std::f64::consts::PI;
+
+const C: f64 = 299_792_458.;
+const K: f64 = 1.380649e-23;
+
+#[derive(Clone, Copy)]
+struct Hertz(f64);
+#[derive(Clone, Copy)]
+struct Meters(f64);
+
+fn db(ratio: f64) -> f64 {
+    10. * ratio.log10()
+}
+fn ratio(db: f64) -> f64 {
+    10f64.powf(db / 10.)
+}
+fn path_loss(distance: Meters, carrier: Hertz) -> f64 {
+    2. * db(4. * PI * distance.0 * carrier.0 / C)
+}
+
+fn vacuum() -> f64 {
+    1.
+}
+fn example_aperture() -> f64 {
+    1.
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scenario {
+    #[serde(default = "vacuum")]
+    pub phase_index: f64,
+    #[serde(default = "example_aperture")]
+    pub aperture_m: f64,
+    #[serde(default)]
+    pub rolloff: f64,
+    pub frequency_mhz: f64,
+    pub range_km: f64,
+    pub radial_kms: f64,
+    pub tx_w: f64,
+    pub tx_dbi: f64,
+    pub rx_dbi: f64,
+    pub losses_db: f64,
+    pub channel_khz: Option<f64>,
+    pub bandwidth_khz: f64,
+    pub bitrate_kbps: f64,
+    pub noise_k: f64,
+    pub required_db: f64,
+    pub voltage_v: f64,
+    pub efficiency_pct: f64,
+    pub overhead_w: f64,
+    pub duration_min: f64,
+    pub load_ohm: f64,
+    pub line_ohm: f64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Budget {
+    pub medium_wavelength_m: f64,
+    pub period_s: f64,
+    pub photon_j: f64,
+    pub wavenumber_rad_m: f64,
+    pub screen_m: f64,
+    pub far_field_m: f64,
+    pub occupied_khz: f64,
+    pub effective_area_m2: f64,
+    pub wavelength_m: f64,
+    pub delay_ms: f64,
+    pub doppler_hz: f64,
+    pub eirp_dbm: f64,
+    pub path_loss_db: f64,
+    pub received_dbm: f64,
+    pub noise_dbm: f64,
+    pub snr_db: f64,
+    pub eb_n0_db: f64,
+    pub margin_db: f64,
+    pub capacity_kbps: f64,
+    pub bpsk_ber: f64,
+    pub vswr: f64,
+    pub mismatch_db: f64,
+    pub flux_w_m2: f64,
+    pub field_v_m: f64,
+    pub current_a: f64,
+    pub bus_w: f64,
+    pub energy_wh: f64,
+    pub tx_heat_w: f64,
+    pub data_mb: f64,
+    pub bandwidth_ok: bool,
+}
+
+impl Scenario {
+    pub fn evaluate(&self) -> Result<Budget, String> {
+        macro_rules! check {
+            ($field:ident,$lo:expr,$hi:expr) => {
+                if !($lo..=$hi).contains(&self.$field) {
+                    return Err(format!(
+                        "{} must be between {} and {}",
+                        stringify!($field),
+                        $lo,
+                        $hi
+                    ));
+                }
+            };
+        }
+        check!(phase_index, 1., 100.);
+        check!(aperture_m, 0.001, 1000.);
+        check!(rolloff, 0., 1.);
+        check!(frequency_mhz, 1., 100000.);
+        check!(range_km, 0.001, 1e9);
+        check!(radial_kms, -100., 100.);
+        check!(tx_w, 1e-6, 1e5);
+        check!(tx_dbi, -50., 100.);
+        check!(rx_dbi, -50., 100.);
+        check!(losses_db, 0., 300.);
+        check!(bandwidth_khz, 0.001, 1e7);
+        check!(bitrate_kbps, 0.001, 1e7);
+        check!(noise_k, 0.1, 1e6);
+        check!(required_db, -10., 100.);
+        check!(voltage_v, 0.01, 1000.);
+        check!(efficiency_pct, 0.01, 100.);
+        check!(overhead_w, 0., 1e5);
+        check!(duration_min, 0., 1440.);
+        check!(load_ohm, 0.01, 1e6);
+        check!(line_ohm, 0.01, 1e6);
+
+        let f = Hertz(self.frequency_mhz * 1e6);
+        let r = Meters(self.range_km * 1e3);
+        let bw = Hertz(self.bandwidth_khz * 1e3);
+        let rate = self.bitrate_kbps * 1e3;
+        let channel = self.channel_khz.unwrap_or(self.bandwidth_khz);
+        if !(0.001..=1e7).contains(&channel) {
+            return Err("channel_khz must be between 0.001 and 10000000".into());
+        }
+        // Physics.resistiveTransfer avoids subtracting nearly equal numbers.
+        let delivered = 4. * self.load_ohm * self.line_ohm / (self.load_ohm + self.line_ohm).powi(2);
+        let mismatch = -db(delivered.min(1.));
+        let eirp = db(self.tx_w * 1000.) + self.tx_dbi - mismatch;
+        let loss = path_loss(r, f);
+        let received = eirp + self.rx_dbi - loss - self.losses_db;
+        let noise = db(K * self.noise_k * bw.0 * 1e3);
+        let snr = received - noise;
+        let eb = snr + db(bw.0 / rate);
+        let flux = ratio(eirp - 30.) / (4. * PI * r.0 * r.0);
+        let bus = self.tx_w * 100. / self.efficiency_pct + self.overhead_w;
+        let wavelength_m = C / f.0;
+        let occupied_khz = self.bitrate_kbps * (1. + self.rolloff);
+        let far_field_m = 2. * self.aperture_m.powi(2) / wavelength_m;
+        let channel_snr = received - db(K * self.noise_k * channel * 1e6);
+        Ok(Budget {
+            wavelength_m,
+            medium_wavelength_m: wavelength_m / self.phase_index,
+            period_s: 1. / f.0,
+            photon_j: 6.62607015e-34 * f.0,
+            wavenumber_rad_m: 2. * PI / wavelength_m,
+            far_field_m,
+            screen_m: far_field_m.max(10. * wavelength_m).max(10. * self.aperture_m),
+            effective_area_m2: ratio(self.rx_dbi) * wavelength_m.powi(2) / (4. * PI),
+            occupied_khz,
+            delay_ms: 1e3 * r.0 / C,
+            doppler_hz: -f.0 * self.radial_kms * 1e3 / C,
+            eirp_dbm: eirp,
+            path_loss_db: loss,
+            received_dbm: received,
+            noise_dbm: noise,
+            snr_db: snr,
+            eb_n0_db: eb,
+            margin_db: eb - self.required_db,
+            capacity_kbps: channel * ratio(channel_snr).ln_1p() / std::f64::consts::LN_2,
+            bpsk_ber: 0.5 * libm::erfc(ratio(eb).sqrt()),
+            vswr: self.load_ohm.max(self.line_ohm) / self.load_ohm.min(self.line_ohm),
+            mismatch_db: mismatch,
+            flux_w_m2: flux,
+            field_v_m: (flux * 376.730313668).sqrt(),
+            current_a: bus / self.voltage_v,
+            bus_w: bus,
+            energy_wh: bus * self.duration_min / 60.,
+            tx_heat_w: bus - self.tx_w,
+            data_mb: rate * self.duration_min * 60. / 8e6,
+            bandwidth_ok: occupied_khz <= channel,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn case() -> Scenario {
+        Scenario {
+            phase_index: 1.,
+            aperture_m: 1.,
+            rolloff: 0.,
+            frequency_mhz: 1000.,
+            range_km: 1.,
+            radial_kms: 0.,
+            tx_w: 1.,
+            tx_dbi: 0.,
+            rx_dbi: 0.,
+            losses_db: 0.,
+            channel_khz: None,
+            bandwidth_khz: 1000.,
+            bitrate_kbps: 100.,
+            noise_k: 290.,
+            required_db: 10.,
+            voltage_v: 5.,
+            efficiency_pct: 50.,
+            overhead_w: 1.,
+            duration_min: 10.,
+            load_ohm: 50.,
+            line_ohm: 50.,
+        }
+    }
+    #[test]
+    fn reference() {
+        let b = case().evaluate().unwrap();
+        assert!((b.path_loss_db - 92.44778).abs() < 1e-5);
+        assert!((b.noise_dbm + 113.9752).abs() < 0.001);
+        assert_eq!(
+            (b.vswr, b.eirp_dbm, b.energy_wh, b.current_a),
+            (1., 30., 0.5, 0.6)
+        );
+        assert_eq!(b.data_mb, 7.5);
+    }
+    #[test]
+    fn scalings() {
+        let mut s = case();
+        let a = s.evaluate().unwrap();
+        s.range_km *= 2.;
+        s.radial_kms = 3.;
+        let b = s.evaluate().unwrap();
+        assert!((a.margin_db - b.margin_db - 6.0206).abs() < 1e-5);
+        assert!(b.doppler_hz < 0.);
+        s.bandwidth_khz *= 2.;
+        assert!((s.evaluate().unwrap().eb_n0_db - b.eb_n0_db).abs() < 1e-10);
+        s.load_ohm = 100.;
+        let c = s.evaluate().unwrap();
+        assert!((c.vswr - 2.).abs() < 1e-10 && (c.mismatch_db - 0.511525).abs() < 1e-5);
+    }
+    #[test]
+    fn independent_channel_and_extreme_load() {
+        let mut s = case();
+        s.channel_khz = Some(125.);
+        s.rolloff = 0.25;
+        s.load_ohm = 1e6;
+        s.line_ohm = 0.01;
+        let a = s.evaluate().unwrap();
+        assert!(a.bandwidth_ok);
+        assert_eq!(a.vswr, 1e8);
+        s.bandwidth_khz *= 2.;
+        s.rolloff = 0.26;
+        let b = s.evaluate().unwrap();
+        assert!(!b.bandwidth_ok);
+        assert_eq!(a.capacity_kbps, b.capacity_kbps);
+        assert!((a.snr_db - b.snr_db - db(2.)).abs() < 1e-10);
+    }
+    #[test]
+    fn invalid() {
+        let mut s = case();
+        s.efficiency_pct = 0.;
+        assert!(s.evaluate().is_err());
+        s = case();
+        s.tx_w = f64::NAN;
+        assert!(s.evaluate().is_err())
+    }
+}

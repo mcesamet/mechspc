@@ -1,0 +1,194 @@
+[
+  {
+    "name": "N-BK7",
+    "density_g_cm3": 2.51,
+    "cte_um_mk": 7.1,
+    "price_usd": null,
+    "composition": [],
+    "source": "SCHOTT · opticalglass 2.0.3 · SCHOTT.xls · sheet 1, row 30",
+    "optics": {
+      "vendor": "SCHOTT",
+      "n_f": 1.52238,
+      "n_d": 1.5168,
+      "n_c": 1.51432
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "N-SF11",
+    "density_g_cm3": 3.224,
+    "cte_um_mk": 8.52,
+    "price_usd": null,
+    "composition": [],
+    "source": "SCHOTT · opticalglass 2.0.3 · SCHOTT.xls · sheet 1, row 78",
+    "optics": {
+      "vendor": "SCHOTT",
+      "n_f": 1.80651,
+      "n_d": 1.78472,
+      "n_c": 1.77596
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "N-FK51A",
+    "density_g_cm3": 3.675,
+    "cte_um_mk": 12.74,
+    "price_usd": null,
+    "composition": [],
+    "source": "SCHOTT · opticalglass 2.0.3 · SCHOTT.xls · sheet 1, row 35",
+    "optics": {
+      "vendor": "SCHOTT",
+      "n_f": 1.49056,
+      "n_d": 1.48656,
+      "n_c": 1.4848
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "N-F2",
+    "density_g_cm3": 2.651,
+    "cte_um_mk": 7.84,
+    "price_usd": null,
+    "composition": [],
+    "source": "SCHOTT · opticalglass 2.0.3 · SCHOTT.xls · sheet 1, row 33",
+    "optics": {
+      "vendor": "SCHOTT",
+      "n_f": 1.63208,
+      "n_d": 1.62005,
+      "n_c": 1.61506
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "N-LAK22",
+    "density_g_cm3": 3.768,
+    "cte_um_mk": 6.6,
+    "price_usd": null,
+    "composition": [],
+    "source": "SCHOTT · opticalglass 2.0.3 · SCHOTT.xls · sheet 1, row 55",
+    "optics": {
+      "vendor": "SCHOTT",
+      "n_f": 1.65925,
+      "n_d": 1.65113,
+      "n_c": 1.6476
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "N-BAK4",
+    "density_g_cm3": 3.046,
+    "cte_um_mk": 6.99,
+    "price_usd": null,
+    "composition": [],
+    "source": "SCHOTT · opticalglass 2.0.3 · SCHOTT.xls · sheet 1, row 23",
+    "optics": {
+      "vendor": "SCHOTT",
+      "n_f": 1.57591,
+      "n_d": 1.56883,
+      "n_c": 1.56575
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "S-FPL51",
+    "density_g_cm3": 3.62,
+    "cte_um_mk": 13.1,
+    "price_usd": null,
+    "composition": [],
+    "source": "OHARA · opticalglass 2.0.3 · OHARA.xlsx · sheet 1, row 3",
+    "optics": {
+      "vendor": "OHARA",
+      "n_f": 1.50123,
+      "n_d": 1.497,
+      "n_c": 1.49514
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "S-FPL53",
+    "density_g_cm3": 3.62,
+    "cte_um_mk": 14.5,
+    "price_usd": null,
+    "composition": [],
+    "source": "OHARA · opticalglass 2.0.3 · OHARA.xlsx · sheet 1, row 4",
+    "optics": {
+      "vendor": "OHARA",
+      "n_f": 1.44195,
+      "n_d": 1.43875,
+      "n_c": 1.43733
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "S-BSL 7",
+    "density_g_cm3": 2.52,
+    "cte_um_mk": 7.2,
+    "price_usd": null,
+    "composition": [],
+    "source": "OHARA · opticalglass 2.0.3 · OHARA.xlsx · sheet 1, row 9",
+    "optics": {
+      "vendor": "OHARA",
+      "n_f": 1.52191,
+      "n_d": 1.51633,
+      "n_c": 1.51386
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "S-BSM10",
+    "density_g_cm3": 3.6,
+    "cte_um_mk": 6.5,
+    "price_usd": null,
+    "composition": [],
+    "source": "OHARA · opticalglass 2.0.3 · OHARA.xlsx · sheet 1, row 11",
+    "optics": {
+      "vendor": "OHARA",
+      "n_f": 1.63041,
+      "n_d": 1.6228,
+      "n_c": 1.61949
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "S-TIM 2",
+    "density_g_cm3": 2.69,
+    "cte_um_mk": 8.1,
+    "price_usd": null,
+    "composition": [],
+    "source": "OHARA · opticalglass 2.0.3 · OHARA.xlsx · sheet 1, row 44",
+    "optics": {
+      "vendor": "OHARA",
+      "n_f": 1.63212,
+      "n_d": 1.62004,
+      "n_c": 1.61502
+    },
+    "min_c": -30,
+    "max_c": 70
+  },
+  {
+    "name": "S-BAL12",
+    "density_g_cm3": 2.75,
+    "cte_um_mk": 8.6,
+    "price_usd": null,
+    "composition": [],
+    "source": "OHARA · opticalglass 2.0.3 · OHARA.xlsx · sheet 1, row 24",
+    "optics": {
+      "vendor": "OHARA",
+      "n_f": 1.54627,
+      "n_d": 1.53996,
+      "n_c": 1.53719
+    },
+    "min_c": -30,
+    "max_c": 70
+  }
+]

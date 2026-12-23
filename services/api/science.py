@@ -1,0 +1,220 @@
+"""Uniform free expansion for an annulus or plane-parallel window. All units are explicit."""
+
+from math import isclose, pi
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Annotated, Literal
+import json
+from pathlib import Path
+
+try:
+    import mechspc_native as native
+except ModuleNotFoundError as exc:
+    if exc.name != "mechspc_native":
+        raise
+    native = None
+
+Positive = Annotated[float, Field(ge=0.000001, le=1e6)]
+Label = Annotated[str, Field(min_length=1, max_length=80)]
+
+
+class Record(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid", strict=True, allow_inf_nan=False, str_strip_whitespace=True
+    )
+
+
+class Component(Record):
+    name: Label
+    mass_pct: float = Field(ge=0, le=100)
+    molar_g_mol: Positive
+
+
+class Optics(Record):
+    vendor: Label
+    n_f: float = Field(gt=1, le=3)
+    n_d: float = Field(gt=1, le=3)
+    n_c: float = Field(gt=1, le=3)
+
+
+class Stock(Record):
+    min_c: float | None = Field(default=None, ge=-273.15, le=10000)
+    max_c: float | None = Field(default=None, ge=-273.15, le=10000)
+    end_cte: float | None = Field(default=None, ge=-10000, le=10000)
+    optics: Optics | None = None
+    name: Label
+    density_g_cm3: Positive
+    cte_um_mk: float | None = Field(ge=-10000, le=10000)
+    price_usd: float | None = Field(ge=0, le=1e7)
+    source: str = Field(max_length=300)
+    composition: list[Component] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def validate_mixture(self):
+        if (self.min_c is None) != (self.max_c is None) or (
+            self.min_c is not None and self.min_c >= self.max_c
+        ):
+            raise ValueError(
+                "Provide an increasing temperature range with both endpoints"
+            )
+        if self.end_cte is not None and (self.min_c is None or self.cte_um_mk is None):
+            raise ValueError("Linear expansion needs a range and both coefficients")
+        if self.optics and self.model_dump(exclude={"price_usd"}) != CATALOG.get(
+            self.name
+        ):
+            raise ValueError("Catalog properties do not match the reference record")
+        if self.composition:
+            unique(self.composition)
+            if not isclose(
+                sum(x.mass_pct for x in self.composition), 100, abs_tol=1e-6, rel_tol=0
+            ):
+                raise ValueError("Mass percentages must add to 100")
+        return self
+
+
+def unique(items):
+    if len({x.name.casefold() for x in items}) != len(items):
+        raise ValueError("Use distinct names")
+
+
+CATALOG = {
+    r["name"]: {**r, "end_cte": None}
+    for r in json.loads(Path(__file__).with_name("glasses.json").read_text())
+}
+for item in CATALOG.values():
+    item.pop("price_usd")
+
+
+class Design(Record):
+    start_c: float = Field(default=20, ge=-273.15, le=10000)
+    shape: Literal["spacer", "window"] = "spacer"
+    name: Label
+    outer_mm: Positive
+    inner_mm: float = Field(ge=0, le=1e6)
+    length_mm: Positive
+    delta_k: float = Field(ge=-2000, le=2000)
+    mass_limit_g: Positive
+    movement_limit_um: Positive
+    budget_usd: Positive
+    shared_usd: float = Field(ge=0, le=1e7)
+    stocks: list[Stock] = Field(min_length=1, max_length=30)
+    selected: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.start_c + self.delta_k < -273.15:
+            raise ValueError("Final temperature is below absolute zero")
+        if self.shape == "window" and self.inner_mm != 0:
+            raise ValueError("A solid window requires zero bore")
+        if self.shape == "spacer" and self.inner_mm <= 0:
+            raise ValueError("A spacer needs a positive bore")
+        if self.inner_mm >= self.outer_mm:
+            raise ValueError("Inner diameter must be less than outer diameter")
+        if self.selected >= len(self.stocks):
+            raise ValueError("Select an available material")
+        unique(self.stocks)
+        return self
+
+
+def expansion(stock: Stock, start: float, end: float):
+    if stock.min_c is not None and (
+        min(start, end) < stock.min_c or max(start, end) > stock.max_c
+    ):
+        return None, "Outside CTE range"
+    if stock.cte_um_mk is None:
+        return None, "Missing CTE"
+    if stock.end_cte is None:
+        return stock.cte_um_mk, None
+    # The interval mean of a linear CTE is its value at the midpoint.
+    ratio = ((start + end) / 2 - stock.min_c) / (stock.max_c - stock.min_c)
+    return stock.cte_um_mk + ratio * (stock.end_cte - stock.cte_um_mk), None
+
+
+def plate(optics: Optics, thickness_mm: float):
+    if native:
+        shifts, spread, reflection, abbe = native.plate(
+            [optics.n_f, optics.n_d, optics.n_c], thickness_mm
+        )
+        return dict(
+            shifts_um=list(shifts),
+            spread_um=spread,
+            reflectance_pct=reflection,
+            abbe=abbe,
+        )
+    shifts = [
+        1000 * thickness_mm * (1 - 1 / n) for n in (optics.n_f, optics.n_d, optics.n_c)
+    ]
+    return dict(
+        shifts_um=shifts,
+        spread_um=max(shifts) - min(shifts),
+        reflectance_pct=100 * ((optics.n_d - 1) / (optics.n_d + 1)) ** 2,
+        abbe=(optics.n_d - 1) / (optics.n_f - optics.n_c),
+    )
+
+
+def compare(design: Design):
+    volume = (
+        native.volume_mm3(design.outer_mm, design.inner_mm, design.length_mm)
+        if native
+        else (
+            pi
+            * (design.outer_mm - design.inner_mm)
+            * (design.outer_mm + design.inner_mm)
+            * design.length_mm
+            / 4
+        )
+    )
+    rows = []
+    for stock in design.stocks:
+        mean_cte, reason = expansion(
+            stock, design.start_c, design.start_c + design.delta_k
+        )
+        if native:
+            mass, movement = native.mass_and_motion(
+                volume, stock.density_g_cm3, design.length_mm, design.delta_k, mean_cte
+            )
+        else:
+            mass = volume / 1000 * stock.density_g_cm3
+            movement = (
+                None
+                if mean_cte is None
+                else design.length_mm * design.delta_k * mean_cte / 1000
+            )
+        optical = (
+            plate(stock.optics, design.length_mm)
+            if stock.optics and design.shape == "window"
+            else None
+        )
+        cost = None if stock.price_usd is None else stock.price_usd + design.shared_usd
+        exceeded, missing = [], []
+        for label, value, limit in [
+            ("Mass", mass, design.mass_limit_g),
+            ("Drift", movement, design.movement_limit_um),
+            ("Cost", cost, design.budget_usd),
+        ]:
+            if value is None:
+                missing.append(label)
+            elif abs(value) > limit:
+                exceeded.append(label)
+        if design.shape == "window" and not optical:
+            missing.append("Optics")
+        moles = {c.name: c.mass_pct / c.molar_g_mol for c in stock.composition}
+        total = sum(moles.values())
+        rows.append(
+            dict(
+                optical=optical,
+                mean_cte=mean_cte,
+                drift_issue=reason,
+                mass_g=mass,
+                movement_um=movement,
+                cost_usd=cost,
+                exceeded=exceeded,
+                missing=missing,
+                atomic_pct={name: 100 * n / total for name, n in moles.items()},
+            )
+        )
+    return dict(
+        engine="rust" if native else "python",
+        solver="axisymmetric-2",
+        volume_mm3=volume,
+        rows=rows,
+    )

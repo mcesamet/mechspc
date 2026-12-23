@@ -1,0 +1,152 @@
+[
+  {
+    "project": "openmdao",
+    "version": "3.46.0",
+    "url": "https://pypi.org/project/openmdao/3.46.0/",
+    "area": "Systems",
+    "name": "Multidisciplinary optimization",
+    "effort": "High",
+    "goal": "Couple power, heat and optical drift. Subsystems exchange state until residuals converge.",
+    "test": "Compare a two-node feedback loop to an analytical solution before adding gradients."
+  },
+  {
+    "project": "SALib",
+    "version": "1.6.0",
+    "url": "https://pypi.org/project/salib/1.6.0/",
+    "area": "Sensitivity",
+    "name": "Sobol indices",
+    "effort": "Medium",
+    "goal": "Separate the share of output variance due to each input from effects involving interactions.",
+    "test": "Define independent input distributions and recover known indices on an additive model."
+  },
+  {
+    "project": "pymoo",
+    "version": "0.6.2",
+    "url": "https://pypi.org/project/pymoo/0.6.2/",
+    "area": "Optimization",
+    "name": "Multi-objective search",
+    "effort": "Medium",
+    "goal": "Search many design variables for non-dominated combinations of mass, motion and cost.",
+    "test": "Benchmark against the exact finite frontier in Feasibility and record seed sensitivity."
+  },
+  {
+    "project": "uncertainties",
+    "version": "3.2.3",
+    "url": "https://pypi.org/project/uncertainties/3.2.3/",
+    "area": "Metrology",
+    "name": "Uncertainty propagation",
+    "effort": "Low",
+    "goal": "Estimate the uncertainty of mass from independent or correlated dimensional errors.",
+    "test": "Check the linear approximation against the exact derivative of annular volume."
+  },
+  {
+    "project": "Pint",
+    "version": "0.26.2",
+    "url": "https://pypi.org/project/pint/0.26.2/",
+    "area": "Data quality",
+    "name": "Dimensional analysis",
+    "effort": "Low",
+    "goal": "Normalize unit-bearing quantities before calculation. Distinguish temperature differences from absolute offsets.",
+    "test": "Check millimeters against meters and reject watts entered as energy."
+  },
+  {
+    "project": "scikit-fem",
+    "version": "12.0.2",
+    "url": "https://pypi.org/project/scikit-fem/12.0.2/",
+    "area": "Mechanics",
+    "name": "Finite element assembly",
+    "effort": "High",
+    "goal": "Discretize a loaded bracket into small elements and solve for displacement under specified boundary conditions.",
+    "test": "Recover axial bar extension and show convergence as element size decreases."
+  },
+  {
+    "project": "rayoptics",
+    "version": "0.9.12",
+    "url": "https://pypi.org/project/rayoptics/0.9.12/",
+    "area": "Optics",
+    "name": "Geometric ray tracing",
+    "effort": "Medium",
+    "goal": "Trace rays through sequential surfaces to predict focal position away from the paraxial limit.",
+    "test": "Approach the window equation at small angles with a known prescription."
+  },
+  {
+    "project": "poppy",
+    "version": "1.2.1",
+    "url": "https://pypi.org/project/poppy/1.2.1/",
+    "area": "Optics",
+    "name": "Point spread function",
+    "effort": "Medium",
+    "goal": "Propagate a wavefront through a pupil to estimate the diffraction pattern of a point source.",
+    "test": "Recover the Airy first minimum and check stability under finer sampling."
+  },
+  {
+    "project": "pyvista",
+    "version": "0.49.3",
+    "url": "https://pypi.org/project/pyvista/0.49.3/",
+    "area": "Visualization",
+    "name": "Mesh post-processing",
+    "effort": "Medium",
+    "goal": "Inspect fields such as displacement on a computational mesh and export reduced results for the browser.",
+    "test": "Verify coordinates and extrema after conversion between mesh and display units."
+  },
+  {
+    "project": "gmsh",
+    "version": "5.0.0",
+    "url": "https://pypi.org/project/gmsh/5.0.0/",
+    "area": "Geometry",
+    "name": "Mesh generation",
+    "effort": "Medium",
+    "goal": "Turn parametric solids into tetrahedra for numerical simulation while preserving named boundaries.",
+    "test": "Compare mesh volume with the analytical spacer and check element quality."
+  },
+  {
+    "project": "sgp4",
+    "version": "2.27",
+    "url": "https://pypi.org/project/sgp4/2.27/",
+    "area": "Orbit",
+    "name": "SGP4 propagation",
+    "effort": "Medium",
+    "goal": "Estimate orbital position from dated orbital elements for a later eclipse model.",
+    "test": "Check reference epochs and frame conventions before converting coordinates."
+  },
+  {
+    "project": "astropy",
+    "version": "8.0.3",
+    "url": "https://pypi.org/project/astropy/8.0.3/",
+    "area": "Astronomy",
+    "name": "Reference frames",
+    "effort": "Medium",
+    "goal": "Translate positions between celestial and Earth-fixed frames with explicit observation times.",
+    "test": "Round-trip a known vector and pin the Earth orientation data."
+  },
+  {
+    "project": "pybamm",
+    "version": "26.12.1.0",
+    "url": "https://pypi.org/project/pybamm/26.12.1.0/",
+    "area": "Electrical",
+    "name": "Electrochemical cell models",
+    "effort": "High",
+    "goal": "Resolve battery voltage and temperature under a camera duty cycle using calibrated cell parameters.",
+    "test": "Match a measured discharge curve before predicting eclipse endurance."
+  },
+  {
+    "project": "cantera",
+    "version": "3.2.0",
+    "url": "https://pypi.org/project/cantera/3.2.0/",
+    "area": "Chemistry",
+    "name": "Chemical equilibrium",
+    "effort": "High",
+    "goal": "Determine the stable species mixture at defined temperature and pressure using a vetted thermodynamic model.",
+    "test": "Verify elemental balance and a published equilibrium case."
+  },
+  {
+    "project": "pycalphad",
+    "version": "0.12.1",
+    "url": "https://pypi.org/project/pycalphad/0.12.1/",
+    "area": "Chemistry",
+    "name": "CALPHAD phase equilibria",
+    "effort": "High",
+    "goal": "Estimate stable phases of a multicomponent alloy by minimizing Gibbs energy.",
+    "test": "Obtain a licensed thermodynamic database and reproduce a known binary phase boundary."
+  }
+]

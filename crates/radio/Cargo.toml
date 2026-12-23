@@ -1,0 +1,11 @@
+[package]
+name = "mechspc-radio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mechspc-core.workspace = true
+axum = "0.8"
+tokio = {version="1", features=["macros","rt-multi-thread","net"]}
+serde_json.workspace = true

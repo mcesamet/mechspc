@@ -1,0 +1,92 @@
+export type Component = { name: string; mass_pct: number; molar_g_mol: number };
+export type Stock = {
+  min_c?: number | null;
+  max_c?: number | null;
+  end_cte?: number | null;
+  optics?: { vendor: string; n_f: number; n_d: number; n_c: number } | null;
+  name: string;
+  density_g_cm3: number;
+  cte_um_mk: number | null;
+  price_usd: number | null;
+  source: string;
+  composition: Component[];
+};
+export const example = {
+  name: "Camera spacer",
+  start_c: 20,
+  shape: "spacer" as "spacer" | "window",
+  outer_mm: 30,
+  inner_mm: 24,
+  length_mm: 20,
+  delta_k: 40,
+  mass_limit_g: 16,
+  movement_limit_um: 25,
+  budget_usd: 50,
+  shared_usd: 24,
+  selected: 0,
+  stocks: [
+    ["Aluminum alloy", 2.7, 23, 12],
+    ["Polymer", 1.18, 70, 5],
+    ["Steel", 7.9, 17, 9],
+  ].map(
+    ([name, density_g_cm3, cte_um_mk, price_usd]) =>
+      ({
+        name,
+        density_g_cm3,
+        cte_um_mk,
+        price_usd,
+        source: "Illustrative stock · Camera reference case",
+        composition: [],
+      }) as Stock,
+  ),
+};
+export type Design = typeof example;
+export type Row = {
+  optical?: {
+    shifts_um: number[];
+    spread_um: number;
+    reflectance_pct: number;
+    abbe: number;
+  } | null;
+  mean_cte?: number | null;
+  drift_issue?: string | null;
+  mass_g: number;
+  movement_um: number | null;
+  cost_usd: number | null;
+  exceeded: string[];
+  missing: string[];
+  atomic_pct: Record<string, number>;
+};
+export type Result = { volume_mm3: number; rows: Row[]; solver: string };
+export type Revision = {
+  id: string;
+  created: string;
+  design: Design;
+  result: Result;
+};
+export async function request(
+  path: string,
+  design?: Design,
+  signal?: AbortSignal,
+) {
+  const res = await fetch("/api/" + path, {
+    cache: "no-store",
+    signal,
+    ...(design
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(design),
+        }
+      : {}),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => null);
+    const issue = error?.detail?.[0];
+    throw Error(
+      issue?.msg?.replace("Value error, ", "") ||
+        "Calculation service unavailable",
+    );
+  }
+  return res.json();
+}

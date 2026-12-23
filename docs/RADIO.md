@@ -1,0 +1,57 @@
+# Radio, signals and spacecraft electronics
+
+Open **Radio & power** to compare a one-way satellite telemetry link. This is an offline analytical model. It does not operate a transmitter. The default example is hypothetical. Radio inputs are independent of mechanical design history. The last valid link is retained in the browser when storage is available. Export the JSON to preserve its inputs, solver identifier, results and 61-point range sweep.
+
+## Reproduce the default case
+
+Use 2,200 MHz, a 1,200 km straight-line path and 3 km/s recession. Set transmitter output to 2 W, gains to 3 and 25 dBi, other losses to 3 dB and both impedances to 50 Ω. Use 290 K system noise temperature, 500 kHz equivalent noise bandwidth, 250 kb/s raw bit rate and a required Eb/N₀ of 10 dB. Set 40% power amplifier efficiency, 1 W auxiliary power, an 8 V bus and an 8 minute contact.
+
+| Quantity | Expected |
+|---|---:|
+| Free-space path loss | 160.88 dB |
+| Received power | −102.87 dBm |
+| Signal-to-noise ratio | 14.12 dB |
+| Link margin | +7.13 dB |
+| Doppler shift | −22.02 kHz |
+| Bus power and current | 6 W and 0.75 A |
+| Energy per contact | 0.8 Wh |
+| Raw data before overhead | 15 MB |
+
+Double the distance. The margin drops by about 6.02 dB. Change only the load to 100 Ω and observe a 2:1 voltage standing wave ratio with 0.512 dB of mismatch loss. Widening the noise bandwidth lowers SNR but preserves Eb/N₀ at a fixed bit rate in the ideal white noise model.
+
+## Model and interfaces
+
+Next.js routes POST /api/radio to Axum. Submit the scenario object from an export. GET /api/radio/health returns ready. The material API schema describes FastAPI routes only. Each field name encodes its unit. Rust rejects unknown fields, missing required inputs and out-of-bounds values. See [the equations and bounds in code](../crates/core/src/radio.rs).
+
+- Convert frequency to hertz and slant range to meters. Wavelength is c/f. Path loss in dB is 20 log₁₀(4πr/λ). One-way delay is r/c. First-order Doppler shift is −fv/c for positive recession speed v.
+- For real resistances, Γ = (load − line)/(load + line). Delivered fraction is 1 − |Γ|². Apply this once to the available forward RF power. The line is lossless and the source matched. Use antenna gain excluding this mismatch.
+- EIRP equals delivered power times transmit gain in linear units. Ideal on-axis incident flux is EIRP/(4πr²). RMS electric field is the square root of flux times free-space impedance. These values precede other path losses.
+- Received power includes receiver gain and aggregate extra losses. Noise power is kTB. SNR is received power divided by noise power. Eb/N₀ is SNR × bandwidth / bit rate. Subtract the user's threshold in dB to obtain margin. The threshold is an input, not a BER-derived specification.
+- Capacity is B log₂(1 + Pᵣ/(kTB)) using channel width B in Hz. Ideal coherent BPSK error probability is ½ erfc(√(Eb/N₀)). Extremely low probabilities may underflow. The model assumes ideal synchronization, raised-cosine shaping and sufficient receiver bandwidth. Disregard the BER when bandwidth is insufficient. The design screen separately checks required bandwidth, capacity and margin.
+- PA input is forward RF output divided by fractional efficiency. Add auxiliary power for bus demand. Divide by voltage for DC current. Multiply by contact duration in hours for Wh. PA loss plus auxiliaries excludes reflected-power dissipation. The raw bit count assumes continuous transmission and excludes error correction, headers, retransmission and downtime.
+
+## Wave physics and signal controls
+
+The free-space-2 solver accepts older scenarios. The four additional inputs below have defaults for replay. Older stored results retain their original solver identifier.
+
+| Field | Range and fallback | Effect |
+|---|---|---|
+| phase_index | 1–100, default 1 | Compare λ₀/n inside a transparent sample at the carrier frequency. This phase index does not change vacuum path loss or predict group delay |
+| aperture_m | 0.001–1,000 m, default 1 | Largest antenna dimension D. Fraunhofer estimate 2D²/λ₀. The UI flags distances below max(2D²/λ₀, 10D, 10λ₀), a conservative screening convention. Check both antennas independently for real installations |
+| rolloff | 0–1, default 0 | Raised-cosine BPSK occupied width in kHz equals bit rate in kb/s times (1 + rolloff) |
+| channel_khz | 0.001–10⁷ kHz, defaults to noise bandwidth | Width available to fit the waveform and compute ideal channel capacity. Equivalent noise bandwidth still controls receiver noise and SNR |
+
+With frequency f in Hz, period is 1/f, vacuum angular wavenumber is 2π/λ₀ and individual photon energy is hf. The matched effective receive area is Gᵣλ₀²/(4π) with dimensionless gain. SI constants use [BIPM definitions](https://www.bipm.org/en/measurement-units/si-defining-constants). At 2.2 GHz the vacuum wavelength is 0.136269299 m. An index of 1.5 gives 0.0908461994 m. A 1 m aperture gives a 14.68 m Fraunhofer distance.
+
+The Rust mismatch calculation uses 4RₗR₀/(Rₗ+R₀)² to avoid subtracting nearly equal values. See the [Lean equivalence proof and test coverage](VERIFICATION.md). Occupied width is a spectral estimate. The current model does not synthesize or filter waveforms.
+
+## Scope
+
+This is a far-field free-space link estimate. It does not establish line of sight, clearances, antenna patterns, noise figure cascades, polarization, interference, fades, packet delivery, actual receiver acquisition, converter transients, thermal equilibrium or spectrum authorization. It is not a full-wave Maxwell solver or a circuit simulator. Use measured component data and independently verify system margins before hardware decisions.
+
+## Further electrical work
+
+1. Add frequency-dependent complex antenna and feedline data with Touchstone import, calibrated S-parameters and reference-plane tracking. Compare cascades against a network analyzer.
+2. Add pulse shaping, receiver filtering, coding and packet overhead. Compare predicted and measured BER curves with confidence intervals.
+3. Link contact timing to an orbit and ground station model. Use the existing [power reference](POWER.md) to validate integrated transmitter energy against generation, converter losses, peak current and storage limits.
+4. Model converter efficiency, current limits, voltage droop and PCB thermal paths with component-level test cases. Keep full-wave simulation and electromagnetic compatibility measurements separate from link feasibility.

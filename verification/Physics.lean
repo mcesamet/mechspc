@@ -1,0 +1,110 @@
+import Std
+
+/- Exact SI reference equations. Inputs with engineering prefixes are converted
+   at the boundary in Vectors. Lean division is total, so cancellation and
+   inverse laws below carry their physical domain assumptions explicitly. -/
+namespace Physics
+
+def light : Rat := 299792458
+def planck : Rat := 662607015 / 10^42
+def boltzmann : Rat := 1380649 / 10^29
+def wave (f : Rat) := light / f
+def sample (f n : Rat) := wave f / n
+def period (f : Rat) := 1 / f
+def photon (f : Rat) := planck * f
+def delay (r : Rat) := r / light
+def shift (f v : Rat) := -(f * v) / light
+def boundary (f d : Rat) := 2 * d^2 / wave f
+def occupied (rate roll : Rat) := rate * (1 + roll)
+def noise (t b : Rat) := boltzmann * t * b
+def bus (p eta aux : Rat) := p / eta + aux
+def chargeEnergy (p minutes : Rat) := p * minutes / 60
+def mass (volume density : Rat) := volume * density / 1000
+def drift (len dt alpha : Rat) := len * dt * alpha / 1000
+def focus (t n : Rat) := 1000 * t * (1 - 1/n)
+
+theorem waveSpeed (f : Rat) (hf : 0 < f) : wave f * f = light := by
+  unfold wave
+  grind
+
+theorem sampleSpeed (f n : Rat) (hf : 0 < f) (hn : 0 < n) :
+    sample f n * n * f = light := by
+  unfold sample wave
+  grind
+
+theorem photonPeriod (f : Rat) (hf : 0 < f) :
+    photon f * period f = planck := by
+  unfold photon period
+  grind
+
+theorem rangeRecovery (r : Rat) : delay r * light = r := by
+  unfold delay light
+  grind
+
+theorem recession (f v : Rat) (hf : 0 < f) :
+    shift f v * wave f = -v := by
+  unfold shift wave light
+  grind
+
+theorem apertureScaling (f d : Rat) : boundary f (2*d) = 4 * boundary f d := by
+  unfold boundary wave light
+  grind
+
+theorem idealBandwidth (rate : Rat) : occupied rate 0 = rate := by
+  unfold occupied
+  grind
+
+theorem noiseScaling (t b : Rat) : noise t (2*b) = 2 * noise t b := by
+  unfold noise
+  grind
+
+theorem paBalance (p eta aux : Rat) (he : 0 < eta) :
+    (bus p eta aux - aux) * eta = p := by
+  unfold bus
+  grind
+
+theorem splitContact (p a b : Rat) :
+    chargeEnergy p (a+b) = chargeEnergy p a + chargeEnergy p b := by
+  unfold chargeEnergy
+  grind
+
+theorem massUnits (v density : Rat) : mass v density * 1000 = v * density := by
+  unfold mass
+  grind
+
+theorem cooling (len dt alpha : Rat) :
+    drift len (-dt) alpha = -drift len dt alpha := by
+  unfold drift
+  grind
+
+theorem focusLaw (t n : Rat) (hn : 0 < n) :
+    focus t n * n = 1000 * t * (n - 1) := by
+  unfold focus
+  grind
+
+end Physics
+
+namespace Physics
+
+-- Scale absorbs EIRP and the fixed geometric coefficient.
+def flux (scale r : Rat) := scale / r^2
+
+theorem inverseSquare (scale r : Rat) (_hr : r > 0) :
+    4 * flux scale (2*r) = flux scale r := by
+  unfold flux
+  grind
+
+theorem resistiveTransfer (load line : Rat) (hl : 0 < load) (hz : 0 < line) :
+    1 - ((load-line)/(load+line))^2 = 4*load*line/(load+line)^2 := by
+  grind
+
+theorem annulus (outer inner len : Rat) :
+    (outer-inner)*(outer+inner)*len/4 = (outer^2-inner^2)*len/4 := by
+  grind
+
+theorem energyPerBit (p t b rate : Rat) (_ht : 0 < t) (hb : 0 < b) (hr : 0 < rate) :
+    p / noise t b * (b/rate) = p / (boltzmann*t*rate) := by
+  unfold noise boltzmann
+  grind
+
+end Physics

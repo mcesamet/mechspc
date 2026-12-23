@@ -1,0 +1,15 @@
+openmdao
+SALib
+pymoo
+uncertainties
+pint
+scikit-fem
+rayoptics
+poppy
+pyvista
+gmsh
+sgp4
+astropy
+pybamm
+cantera
+pycalphad

@@ -1,0 +1,16 @@
+services:
+  scientific:
+    build:
+      secrets: [ca]
+  radio:
+    build:
+      secrets: [ca]
+  api:
+    build:
+      secrets: [ca]
+  web:
+    build:
+      secrets: [ca]
+secrets:
+  ca:
+    file: /etc/ssl/certs/ca-certificates.crt

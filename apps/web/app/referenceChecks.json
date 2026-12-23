@@ -1,0 +1,92 @@
+{
+  "Pint": {
+    "version": "0.26.2",
+    "metric": "Part mass (g)",
+    "value": 13.741326266801755,
+    "reference": 13.741326266801755
+  },
+  "uncertainties": {
+    "version": "3.2.3",
+    "metric": "Mass \u03c3 for 0.01 mm axial \u03c3 (g)",
+    "value": 0.006870663133400879,
+    "reference": 0.006870663133400877
+  },
+  "openmdao": {
+    "version": "3.46.0",
+    "metric": "Part mass (g)",
+    "value": 13.741326266801755,
+    "reference": 13.741326266801755
+  },
+  "gmsh": {
+    "version": "5.0.0",
+    "metric": "CAD volume (mm\u00b3)",
+    "value": 5089.380098815465,
+    "reference": 5089.380098815464
+  },
+  "pyvista": {
+    "version": "0.49.3",
+    "metric": "Faceted volume (mm\u00b3)",
+    "value": 5088.8690983454035,
+    "reference": 5089.380098815464
+  },
+  "poppy": {
+    "version": "1.2.1",
+    "metric": "Ideal clear aperture first minimum (arcsec)",
+    "value": 5.765259815162195,
+    "reference": 5.765259815162195
+  },
+  "rayoptics": {
+    "version": "0.9.12",
+    "metric": "sin refracted angle at 30 degrees",
+    "value": 0.3333333333333333,
+    "reference": 0.3333333333333333
+  },
+  "SALib": {
+    "version": "1.6.0",
+    "metric": "Additive example second Sobol index S1",
+    "value": 0.799297014348268,
+    "reference": 0.8
+  },
+  "pymoo": {
+    "version": "0.6.2",
+    "metric": "Trade-off reference frontier size",
+    "value": 2.0,
+    "reference": 2.0
+  },
+  "scikit-fem": {
+    "version": "12.0.2",
+    "metric": "Unit bar end displacement",
+    "value": 1.0,
+    "reference": 1.0
+  },
+  "sgp4": {
+    "version": "2.27",
+    "metric": "Vallado 00005 epoch TEME x (km)",
+    "value": 7022.465292664064,
+    "reference": 7022.465293
+  },
+  "astropy": {
+    "version": "8.0.3",
+    "metric": "One-way light time at 1000 km (ms)",
+    "value": 3.3356409519815204,
+    "reference": 3.335640952
+  },
+  "pybamm": {
+    "version": "26.12.1.0",
+    "metric": "2 Ah ideal cell after 30 min at 1 A (Ah)",
+    "value": 1.4999999999999998,
+    "reference": 1.5
+  },
+  "cantera": {
+    "version": "3.2.0",
+    "metric": "Standard air at 300 K (kg/m\u00b3)",
+    "value": 1.17681898991727,
+    "reference": 1.177
+  },
+  "pycalphad": {
+    "version": "0.12.1",
+    "metric": "Ideal equimolar mixing \u0394G at 500 K (J/mol)",
+    "value": -2881.5861163828326,
+    "reference": -2881.5861163828326
+  }
+}

@@ -1,0 +1,12 @@
+[package]
+name = "mechspc-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mechspc-core.workspace = true
+pyo3 = {version="0.27", features=["extension-module","abi3-py312"]}
+
+[lib]
+crate-type = ["cdylib"]

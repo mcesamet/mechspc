@@ -1,0 +1,53 @@
+services:
+  scientific:
+    profiles: ["scientific"]
+    build: services/scientific
+    network_mode: none
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mechspc
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-dev}
+    volumes:
+      - designs:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mechspc"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  radio:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+      target: radio
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+      target: api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://mechspc:${DB_PASSWORD:-local-dev}@db/mechspc
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/api/health')"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+  web:
+    build: apps/web
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    depends_on:
+      radio:
+        condition: service_started
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+volumes:
+  designs:

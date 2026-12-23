@@ -1,0 +1,9 @@
+name = "mechspc"
+defaultTargets = ["Physics"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "Physics"
+srcDir = "verification"

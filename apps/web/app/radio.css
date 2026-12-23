@@ -1,0 +1,123 @@
+.rf-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 26%) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.rf-controls details {
+  margin-top: 14px;
+  padding: 16px 0 3px;
+}
+.rf-controls details:first-child {
+  margin: 0;
+  padding-top: 0;
+  border: none;
+}
+.rf-controls summary {
+  font-size: 15px;
+}
+.rf-controls summary svg:last-child {
+  margin-left: auto;
+}
+.rf-controls details[open] summary svg:first-child {
+  transform: none;
+}
+.rf-controls .field {
+  display: flex;
+  margin: 11px 0;
+  font-weight: 450;
+}
+.rf-controls .field span {
+  width: 118px;
+  white-space: nowrap;
+}
+.rf-controls .field input {
+  padding: 9px;
+  border: 0;
+  background: transparent;
+}
+.rf-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.rf-summary strong {
+  display: block;
+  font-weight: 600;
+  font-size: 23px;
+  letter-spacing: -0.6px;
+  margin-top: 4px;
+}
+.rf-curve,
+.rf-results,
+.rf-info {
+  margin-top: 16px;
+}
+.rf-curve svg[role="img"] {
+  display: block;
+  margin: 12px auto;
+  width: 100%;
+  max-height: 240px;
+  font: 12px monospace;
+  fill: var(--secondary);
+}
+.rf-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.rf-results .line {
+  margin-top: 12px;
+}
+.rf-results b {
+  font-size: 13px;
+  font-weight: 550;
+}
+.rf-results h2 svg {
+  color: var(--accent);
+}
+@media (max-width: 1050px) {
+  nav {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 12px 0 8px;
+    gap: 10px 0;
+  }
+  .divider {
+    display: none;
+  }
+  .workspace-nav {
+    order: 3;
+    width: 100%;
+  }
+  .workspace-nav button {
+    flex: 1;
+    padding: 8px 3px;
+  }
+  .rf-layout {
+    grid-template-columns: 1fr;
+  }
+  .rf-controls .field span {
+    width: 40%;
+  }
+}
+@media (max-width: 600px) {
+  .workspace-nav button {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .workspace-nav button svg {
+    width: 14px;
+  }
+  .rf-results {
+    grid-template-columns: 1fr;
+  }
+  .rf-summary strong {
+    font-size: 18px;
+  }
+  .rf-curve svg[role="img"] {
+    font-size: 18px;
+  }
+}

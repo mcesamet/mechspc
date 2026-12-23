@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.venv/
+*.db
+__pycache__/
+.pytest_cache/
+.env
+*.tsbuildinfo
+next-env.d.ts
+/target/
+*.so
+*.so.*
+*.egg-info/
+.ruff_cache/
+.lake/
