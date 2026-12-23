@@ -4,7 +4,6 @@ node_modules/
 *.db
 __pycache__/
 .pytest_cache/
-.env
 *.tsbuildinfo
 next-env.d.ts
 /target/
@@ -13,3 +12,7 @@ next-env.d.ts
 *.egg-info/
 .ruff_cache/
 .lake/
+
+.env
+.env.*
+!.env.example

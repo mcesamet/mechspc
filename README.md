@@ -4,7 +4,7 @@ Open-source space engineering workbench for CubeSat materials, optical design, r
 
 Compare a low-cost camera spacer against a thermal tolerance, inspect a glass window at three wavelengths, or estimate the energy needed to transmit a satellite image. Each study exposes its assumptions so another builder can reproduce the calculation.
 
-[Roadmap](docs/ROADMAP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Apache 2.0](LICENSE)
+[Roadmap](docs/ROADMAP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
 ## Run locally
 
