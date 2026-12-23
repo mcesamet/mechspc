@@ -60,6 +60,8 @@ At 40 K the alloy has 6.6 µm of drift margin. At 60 K its 27.6 µm movement exc
 | `run_sweep` | Supply a design, parameter, low, high and count. Accepts 2–101 points across `delta_k`, `start_c`, `length_mm` or `outer_mm`. |
 | `composition_bounds` | Mass or atomic bands and optional balance. A 1–2% Mg range with Al balance gives 98–99% Al. |
 | `preview_materials` | CSV text and optional existing names. Check all row errors. Nothing is saved. |
+| `search_references` | Search offline identities by `kind` (chemical, polymer or mixture), `q`, `limit` and `offset`. Separate from private stock. |
+| `verify_design` | Recompute selected engineering outputs with Lean. Report skips, disagreement and unavailable checks explicitly. |
 | `glass_catalog` | Empty object. Returns twelve optical grades with source and temperature limits. Prices remain unknown. |
 | `radio_budget` | A radio scenario. Returns the solver, inputs, budget and 61-point range curve. The example uses 0.8 Wh over eight minutes. Check far-field distance and occupied bandwidth before using the margin. |
 | `search_materials` | Optional. Search latest saved stocks with a nonempty `q`. Filters include `status`, `priced`, `max_price`, `offset` and `limit` (1–10). |

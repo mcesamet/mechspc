@@ -216,3 +216,30 @@ def test_startup_on_closed_pipe(monkeypatch):
     monkeypatch.setenv("MECHSPC_PORT", "3000")
     launched = runpy.run_path(b.__file__, run_name="__main__")
     assert launched["TOOLS"]["search_materials"][1] == "materials"
+
+
+def test_live_tools(backend):
+    replies, seen = backend
+    for args in [
+        dict(kind="other"),
+        dict(kind="chemical", limit=26),
+        dict(kind="chemical", offset=-1),
+        dict(kind="chemical", q="a" * 101),
+    ]:
+        error("search_references", args)
+    assert not seen
+    for kind in ("polymer", "chemical"):
+        replies.append(httpx.Response(200, json={"items": [{"kind": kind}]}))
+        assert call("search_references", dict(kind="chemical")).isError == (
+            kind == "polymer"
+        )
+    assert seen[-1].method == "GET"
+    data = dict(
+        checks=[dict(quantity=k, agrees=True) for k in ("mass_g", "volume_mm3")],
+        stock="Alloy",
+        skipped=["movement_um"],
+        status="partial",
+    )
+    for status, invalid in [("partial", False), ("agree", True)]:
+        replies.append(httpx.Response(200, json=dict(data, status=status)))
+        assert call("verify_design", b.SPACER).isError == invalid

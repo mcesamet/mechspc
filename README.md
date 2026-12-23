@@ -4,13 +4,13 @@ Open-source space engineering workbench for CubeSat materials, optical design, r
 
 Compare a low-cost camera spacer against a thermal tolerance, inspect a glass window at three wavelengths, or estimate the energy needed to transmit a satellite image. Each study exposes its assumptions so another builder can reproduce the calculation.
 
-[MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
+[Thermal simulation](docs/SIMULATION.md) · [MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
 ## Run locally with Docker
 
 ### 1. Check the prerequisites
 
-Install [Git](https://git-scm.com/downloads) and [Docker with Compose v2](https://docs.docker.com/compose/install/). Use Linux containers with BuildKit enabled. On Windows, start Docker Desktop with the WSL 2 backend and run the shell examples in WSL. On macOS, start Docker Desktop before opening a terminal. On Linux, verify your account can reach the Docker daemon.
+Install [Git](https://git-scm.com/downloads) and [Docker with Compose v2](https://docs.docker.com/compose/install/). Use Linux x86-64 containers with BuildKit enabled. The API build downloads the pinned Lean distribution to compile the live checker. On Windows, start Docker Desktop with the WSL 2 backend and run the shell examples in WSL. On macOS, start Docker Desktop before opening a terminal. On Linux, verify your account can reach the Docker daemon.
 
 ```sh
 git --version
@@ -129,6 +129,12 @@ For a supplier-backed comparison, choose **Add material** and enable **Include a
 
 Expand **Density evidence** or **Expansion evidence** to record the measurement method, conditions, citation and usage terms. Optional standard uncertainties show how much density and constant expansion uncertainty contribute to mass and drift. A nominal result that crosses a limit at one standard deviation is marked incomplete. See [calculation details and limitations](docs/IMPLEMENTATION.md#material-measurement-evidence-and-uncertainty).
 
+## Live checks and offline simulation
+
+- Expand **Lean** under Analysis. The [compiled checker](docs/VERIFICATION.md#live-lean-calculation-checks) recomputes volume, mass, signed displacement and available thermal diffusivity on edits. Missing quantities stay visible.
+- Open **Material library → Browse chemical references** to search 74,174 chemical identities, 107 polymer entries and 90 mixtures. [Source notes](docs/MATERIALS.md#chemical-references) explain the coverage and how to supply measured properties.
+- Run the optional [FEniCSx and PhysicsNeMo example](docs/SIMULATION.md) on an exported design. It checks a steady conduction problem against an analytical solution and evaluates a neural interpolator on withheld mesh points.
+
 ## Materials and engineering examples
 
 The [camera spacer reference](docs/CAMERA.md) holds geometry and temperature constant so you can isolate the effect of material choice. These are synthetic inputs for a 30 mm outer diameter, 24 mm bore and 20 mm length under a 40 K rise.
@@ -177,7 +183,7 @@ docker compose run --rm -T scientific
 
 Use Node.js 24 with npm, Python 3.12 with [uv](https://docs.astral.sh/uv/), and Rust 1.94 with Cargo. On Linux, install a C compiler and Python development headers for native builds. The following commands use a POSIX shell.
 
-To use the native material engine on Linux, build and copy the extension before starting the API. Repeat after changing the Rust core. Without the extension, the standalone API uses the Python reference implementation.
+For live checks and the API tests, install the pinned Lean toolchain and run `lake build audit` at the repository root. To use the native material engine on Linux, build and copy the extension before starting the API. Repeat after changing the Rust core. Without the extension, the standalone API uses the Python reference implementation.
 
 ```sh
 cargo build --locked --release -p mechspc-native

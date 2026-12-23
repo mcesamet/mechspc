@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from audit import verify
+from identities import identities
 from catalog_import import preview
 from fastapi import FastAPI, HTTPException
 from library import initialize_library, router
@@ -25,6 +27,8 @@ async def lifespan(app):
 app = FastAPI(lifespan=lifespan)
 app.include_router(router)
 app.post("/api/compare")(compare)
+app.post("/api/verify")(verify)
+app.get("/api/identities")(identities)
 app.post("/api/inspect")(inspect_design)
 app.post("/api/studies")(run_study)
 

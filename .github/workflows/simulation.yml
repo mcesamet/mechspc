@@ -1,0 +1,21 @@
+name: Thermal simulation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  coupled:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build isolated CPU workers
+        run: docker compose -f compose.simulation.yaml build
+      - name: Check boundaries and held-out error gate
+        run: |
+          docker compose -f compose.simulation.yaml run --rm -T --entrypoint python3 fenicsx test_thermal.py
+          docker compose -f compose.simulation.yaml run --rm -T --entrypoint python physicsnemo test_surrogate.py
+      - name: Verify mesh convergence and interpolation
+        run: |
+          docker compose -f compose.simulation.yaml run --rm -T fenicsx 1 < services/simulation/example.json > field.json
+          docker compose -f compose.simulation.yaml run --rm -T physicsnemo < field.json > prediction.json
+          python -c 'import json; print(json.load(open("prediction.json"))["max_error_over_peak"])'

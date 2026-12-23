@@ -1,0 +1,107 @@
+PE	Polyethylene	C2H4
+HDPE	High density polyethylene	C2H4
+LDPE	Low density polyethylene	C2H4
+UHMWPE	Ultra-high molecular weight polyethylene	C2H4
+LLDPE	Linear low density polyethylene
+PP	Polypropylene	C3H6
+PB-1	Polybutene-1	C4H8
+PIB	Polyisobutylene	C4H8
+PMP	Polymethylpentene	C6H12
+PS	Polystyrene	C8H8
+EPS	Expanded polystyrene	C8H8
+HIPS	High impact polystyrene
+ABS	Acrylonitrile butadiene styrene
+ASA	Acrylonitrile styrene acrylate
+SAN	Styrene acrylonitrile
+SBS	Styrene butadiene styrene
+SEBS	Styrene ethylene butylene styrene
+SBR	Styrene butadiene rubber
+BR	Polybutadiene	C4H6
+IR	Polyisoprene	C5H8
+CR	Polychloroprene	C4H5Cl
+NBR	Nitrile butadiene rubber
+HNBR	Hydrogenated nitrile rubber
+IIR	Butyl rubber
+EPM	Ethylene propylene rubber
+EPDM	Ethylene propylene diene rubber
+EVA	Ethylene vinyl acetate
+EVOH	Ethylene vinyl alcohol
+PVC	Polyvinyl chloride	C2H3Cl
+CPVC	Chlorinated polyvinyl chloride
+PVDC	Polyvinylidene chloride	C2H2Cl2
+PVA	Polyvinyl alcohol	C2H4O
+PVAc	Polyvinyl acetate	C4H6O2
+PVB	Polyvinyl butyral
+PVP	Polyvinylpyrrolidone	C6H9NO
+PAN	Polyacrylonitrile	C3H3N
+PMMA	Polymethyl methacrylate	C5H8O2
+PMA	Poly methyl acrylate	C4H6O2
+PAA	Polyacrylic acid	C3H4O2
+PAM	Polyacrylamide	C3H5NO
+PTFE	Polytetrafluoroethylene	C2F4
+PCTFE	Polychlorotrifluoroethylene	C2ClF3
+PVDF	Polyvinylidene fluoride	C2H2F2
+PVF	Polyvinyl fluoride	C2H3F
+FEP	Fluorinated ethylene propylene
+PFA	Perfluoroalkoxy alkane
+ETFE	Ethylene tetrafluoroethylene
+ECTFE	Ethylene chlorotrifluoroethylene
+FKM	Fluoroelastomer
+FFKM	Perfluoroelastomer
+PFPE	Perfluoropolyether
+PEEK	Polyether ether ketone	C19H12O3
+PEKK	Polyether ketone ketone	C20H12O3
+PEK	Polyether ketone	C13H8O2
+PAEK	Polyaryletherketone
+PEI	Polyetherimide
+PI	Polyimide
+PMDA-ODA	Aromatic polyimide from PMDA and ODA	C22H10N2O5
+PAI	Polyamide imide
+PBI	Polybenzimidazole
+PPS	Polyphenylene sulfide	C6H4S
+PPSU	Polyphenylsulfone
+PESU	Polyethersulfone	C12H8O3S
+PSU	Bisphenol A polysulfone	C27H22O4S
+PPE	Poly 2,6-dimethyl-1,4-phenylene ether	C8H8O
+POM	Polyoxymethylene	CH2O
+PEO	Polyethylene oxide	C2H4O
+PEG	Polyethylene glycol	C2H4O
+PPG	Polypropylene glycol	C3H6O
+PTMEG	Polytetramethylene ether glycol	C4H8O
+PC	Bisphenol A polycarbonate	C16H14O3
+PET	Polyethylene terephthalate	C10H8O4
+PETG	Glycol modified PET
+PBT	Polybutylene terephthalate	C12H12O4
+PEN	Polyethylene naphthalate	C14H10O4
+PTT	Polytrimethylene terephthalate	C11H10O4
+PLA	Polylactic acid	C3H4O2
+PGA	Polyglycolic acid	C2H2O2
+PCL	Polycaprolactone	C6H10O2
+PBS	Polybutylene succinate	C8H12O4
+PHB	Polyhydroxybutyrate	C4H6O2
+PA6	Nylon 6	C6H11NO
+PA66	Nylon 6,6	C12H22N2O2
+PA46	Nylon 4,6	C10H18N2O2
+PA11	Nylon 11	C11H21NO
+PA12	Nylon 12	C12H23NO
+PA610	Nylon 6,10	C16H30N2O2
+PA612	Nylon 6,12	C18H34N2O2
+PPTA	Para-aramid	C14H10N2O2
+PMIA	Meta-aramid	C14H10N2O2
+PDMS	Polydimethylsiloxane	C2H6OSi
+VMQ	Vinyl methyl silicone rubber
+FVMQ	Fluorosilicone rubber
+PU	Polyurethane
+TPU	Thermoplastic polyurethane
+EP	Epoxy resin
+CE	Cyanate ester resin
+BMI	Bismaleimide resin
+PF	Phenol formaldehyde resin
+MF	Melamine formaldehyde resin
+UF	Urea formaldehyde resin
+LCP	Liquid crystal polymer
+Parylene N	Poly para-xylylene	C8H8
+Parylene C	Polychloro para-xylylene	C8H7Cl
+Parylene D	Polydichloro para-xylylene	C8H6Cl2
+Cellulose	Cellulose	C6H10O5
+Chitin	Chitin	C8H13NO5

@@ -905,3 +905,8 @@ dialog .trace-toggle input {
 @media (max-width:680px) {
   .curve-panel { grid-template-columns:minmax(0,1fr);gap:14px; }
 }
+.lean-check { margin-top: .7rem; overflow-wrap: anywhere; font-size: .82rem; }
+.lean-check summary { color: var(--secondary); cursor: pointer; font-weight: 600; }
+.lean-check p { line-height: 1.5; }
+.stock-library .stock-result { overflow-wrap: anywhere; }
+.stock-library .stock-result button { margin-top: .5rem; }

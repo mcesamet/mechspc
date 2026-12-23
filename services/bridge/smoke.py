@@ -33,7 +33,7 @@ async def verify(library=False):
             for t in tools
         )
         names = {t.name for t in tools}
-        assert len(names) == 8 + library and ("search_materials" in names) == library
+        assert len(names) == 10 + library and ("search_materials" in names) == library
 
         async def call(name, args):
             r = await session.call_tool(name, args)
@@ -70,10 +70,14 @@ async def verify(library=False):
             health["radio_ready"] and health["ready"] and not health["library_enabled"]
         )
         assert health["engine"] == "rust"
+        refs = await call("search_references", {"kind": "polymer", "q": "PEEK"})
+        assert refs["items"][0]["formula"] == "C19H12O3"
         results = {}
         for case in ("spacer", "sweep", "composition", "csv", "radio"):
             sample = await call("example_inputs", {"case": case})
             results[case] = await call(sample["tool"], sample["arguments"])
+        audit = await call("verify_design", results["spacer"]["design"])
+        assert audit["status"] == "partial" and audit["checks"][2]["exact"] == "92/5"
         a, b, c = results["spacer"]["result"]["rows"]
         assert math.isclose(a["mass_g"], 13.74132627, abs_tol=1e-7)
         assert a["movement_um"] == 18.4 and a["cost_usd"] == 36 and not a["missing"]

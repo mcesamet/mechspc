@@ -1,3 +1,4 @@
+import { ReferenceLibrary } from "./ReferenceLibrary";
 import { useState, useEffect, useRef } from "react";
 import { Archive, History, Search } from "lucide-react";
 import { Stock, Design, request } from "./design";
@@ -59,6 +60,7 @@ export function StockLibrary({
   design: Design;
   apply: (d: Design, message: string) => void;
 }) {
+  const [references, setReferences] = useState(false);
   const selected = design.stocks[design.selected];
   const [query, search] = useState("");
   const [status, filter] = useState("");
@@ -188,8 +190,16 @@ export function StockLibrary({
     }
   }
 
-  return (
+  return references ? (
     <div className="material-tools stock-library">
+      <button onClick={() => setReferences(false)}>Saved materials</button>
+      <ReferenceLibrary design={design} apply={apply} />
+    </div>
+  ) : (
+    <div className="material-tools stock-library">
+      <button disabled={busy} onClick={() => setReferences(true)}>
+        Browse chemical references
+      </button>
       {!history && (
         <section className="trace-record">
           <small>Selected in this design</small>

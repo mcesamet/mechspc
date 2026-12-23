@@ -55,6 +55,13 @@ class Search(Record):
     offset: int = Field(default=0, ge=0, le=10_000_000)
 
 
+class ReferenceSearch(Record):
+    kind: Literal["chemical", "polymer", "mixture"]
+    q: str = Field(default="", max_length=100)
+    limit: int = Field(default=8, ge=1, le=25)
+    offset: int = Field(default=0, ge=0, le=100000)
+
+
 class Example(Record):
     case: Literal["spacer", "radio", "sweep", "composition", "csv"]
 
@@ -145,6 +152,16 @@ TOOLS = {
         Record,
         "health",
         "Check database readiness, material engine and radio service availability.",
+    ),
+    "search_references": (
+        ReferenceSearch,
+        "identities",
+        "Look up chemical or polymer identities and mixture fractions. These are not measured stock properties.",
+    ),
+    "verify_design": (
+        Design,
+        "verify",
+        "Check selected volume, mass, movement and available diffusivity using Lean. Report skipped quantities. Does not verify input data or certify designs.",
     ),
     "glass_catalog": (
         Record,
@@ -255,7 +272,7 @@ async def list_tools():
 
 
 async def request(client, route, body):
-    get = route in ("health", "radio/health", "catalog", "materials")
+    get = route in ("health", "radio/health", "catalog", "materials", "identities")
     options = {"params": body} if get else {"json": body}
     async with client.stream("GET" if get else "POST", route, **options) as response:
         if response.status_code != 200:
@@ -325,6 +342,29 @@ async def run(name, arguments):
 
 def check_result(route, obj, result):
     """Reject missing decisions and mismatched inputs before labeling solver results."""
+    if route == "identities":
+        if len(result["items"]) > obj.limit or any(
+            r["kind"] != obj.kind for r in result["items"]
+        ):
+            raise Failure("Unexpected reference records.")
+        return result
+    if route == "verify":
+        checks = result["checks"]
+        labels = {c["quantity"] for c in checks}
+        status = (
+            "mismatch"
+            if any(c["agrees"] is not True for c in checks)
+            else "partial"
+            if result["skipped"]
+            else "agree"
+        )
+        if (
+            not {"mass_g", "volume_mm3"}.issubset(labels)
+            or result["stock"] != obj.stocks[obj.selected].name
+            or result["status"] != status
+        ):
+            raise Failure("Inconsistent verification result.")
+        return result
     if route == "catalog":
         if not isinstance(result, list):
             raise Failure("Invalid catalog.")

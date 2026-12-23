@@ -7,3 +7,8 @@ warningAsError = true
 [[lean_lib]]
 name = "Physics"
 srcDir = "verification"
+
+[[lean_exe]]
+name = "audit"
+root = "Audit"
+srcDir = "verification"

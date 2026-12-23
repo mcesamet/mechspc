@@ -8,3 +8,11 @@
 !services/api/*.py
 !services/api/*.json
 !services/api/requirements.txt
+!lean-toolchain
+!lakefile.toml
+!lake-manifest.json
+!verification/
+!verification/*.lean
+!tools/
+!tools/install-lean.sh
+!services/api/*.gz

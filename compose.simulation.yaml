@@ -1,0 +1,15 @@
+services:
+  fenicsx:
+    build:
+      context: services/simulation
+      target: fenicsx
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  physicsnemo:
+    build:
+      context: services/simulation
+      target: physicsnemo
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

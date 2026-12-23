@@ -93,3 +93,19 @@ This trusted local workflow records a declaration. Names are self-reported. The 
 ## Reproduction
 
 The [API tests](../services/api/test_materials.py) compare bounds with enumeration and test unit conversion, malformed inputs, old revisions and review invalidation. Run `python tests/materials.py` against Compose with Chromium and Python Playwright installed to exercise the mobile workflow. The [proofs](../verification/Physics.lean) cover the projection identity under conservation and the diffusivity product identity for positive density and heat capacity. They do not establish the correctness of the CSV parser, floating-point rounding or a specific measurement.
+
+## Chemical references
+
+Select **Material library → Browse chemical references**. Search by name, formula, CAS number or abbreviation. Exact matches appear first. **Use identity** creates a draft after you provide density and a measurement source. Use a grade-specific name. Edit the stock to add CTE, thermal measurements, purchase evidence and review. Save the version explicitly to share it. Stock with missing expansion or price stays incomplete.
+
+| Collection | Scope |
+|---|---|
+| Chemicals | 74,174 unique CAS identifiers across five input tables, including ions and elements. Formula, reported molar mass and PubChem CID when available. |
+| Mixtures | All 90 rows of the bundled source mixture table. Component CAS numbers and separate mass and mole fractions. These are reference compositions, primarily refrigerants and gases. |
+| Polymers | 107 family and variant records in the [family index](../tools/polymers.tsv). Some share a repeat unit. Copolymer ratios, fillers, crosslinking, additives and molecular weight distributions are grade-specific. |
+
+These are identity references. The catalog does not cover every polymer, compound or proprietary mixture. A repeat unit is distinct from an entire chain. Only select **Use ideal** for a simple formula whose elemental composition is appropriate for the actual sample. The editor uses the bundled elemental masses. Complex formula notation, unavailable elements and mixtures cannot automatically populate an assay. A supplier's certificate and measured conditions take precedence.
+
+The [builder](../tools/identities.py) reads [chemicals 1.5.2](https://pypi.org/project/chemicals/1.5.2/) under its [MIT license](CHEMICALS-LICENSE.txt). It retains the first named record per CAS from the small PubChem, inorganic, large PubChem, anion and cation tables, in that order. Data is stored in a compressed offline snapshot. The mixture records preserve the source table's references and rounding. Regenerate with `uv run --no-project --python 3.12 --with chemicals==1.5.2 python tools/identities.py` from the repository root. Review changes before distributing a new snapshot.
+
+Use `GET /api/identities?kind=polymer&q=PEEK` for paged lookup. Other kinds are `chemical` and `mixture`. The limit ranges from 1 to 25. The response includes per-kind counts and a filtered total.

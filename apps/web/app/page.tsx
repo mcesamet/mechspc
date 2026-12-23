@@ -1,4 +1,5 @@
 "use client";
+import { LeanCheck } from "./LeanCheck";
 import { useEffect, useState, useRef } from "react";
 import {
   History,
@@ -906,6 +907,7 @@ export default function Page() {
                   Calculation details
                   <ChevronRight />
                 </button>
+                {row && <LeanCheck design={d} />}
               </div>
             </section>
             {stock.curve && (

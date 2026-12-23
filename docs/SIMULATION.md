@@ -1,0 +1,36 @@
+# FEniCSx and NVIDIA PhysicsNeMo
+
+These optional offline workers share a temperature field through JSON. They run separately from the interactive API. The CPU example tests the numerical pipeline without requiring a GPU, model weights or a cloud account.
+
+## Run the coupled example
+
+From the repository root on Linux x86-64 with Docker Compose v2, build the two workers. Allow several GB of free space. The workers have no network during execution.
+
+```sh
+docker compose -f compose.simulation.yaml build
+docker compose -f compose.simulation.yaml run --rm -T fenicsx 1 < services/simulation/example.json > field.json
+docker compose -f compose.simulation.yaml run --rm -T physicsnemo < field.json > prediction.json
+```
+
+For a custom case, select a material in Workbench and enter **Add thermal properties** with a positive measured conductivity. Export JSON and replace the input file in the first run. The number after `fenicsx` is the total heat deposited in watts. The worker reads the selected geometry and conductivity and ignores previous solver outputs. It rejects material curves because the benchmark needs a single constant conductivity. The original workload, fixture and temperature validity interval must be checked separately.
+
+## Physical reference
+
+The [DOLFINx worker](../services/simulation/thermal.py) uses continuous piecewise linear elements on an interval. The part has fixed cross-section A, length L and uniform conductivity k. Both ends are held at the same temperature. The sidewall is insulated and heating is uniform. It solves −kT″ = P/(AL) for the rise above the end temperature. The input workbench temperature change is deliberately unused. No thermal contact resistance, lateral radiation, transients or mechanical restraint are modeled.
+
+For a 20 mm spacer with 30 mm outer diameter, 24 mm bore, k = 100 W/(m·K) and P = 1 W, peak rise PL/(8Ak) is about 0.098244 K. The exact spatial mean is two thirds of the peak. The worker checks the parabolic profile at mesh nodes and requires the error in the integrated mean to fall by a factor of four between 8, 16, 32 and 64 cells. A mismatch exits with failure. The output contains 65 rises in kelvin ordered from 0 to L.
+
+## Interpolation experiment
+
+The [PhysicsNeMo worker](../services/simulation/surrogate.py) fits a small fully connected PyTorch network to the 33 even-indexed nodes. Position is scaled to [−1,1]. Targets are scaled by the training peak. The other 32 nodes are reserved for evaluation. It rejects nonfinite data and fails if maximum held-out absolute error exceeds 0.5% of the training peak. The output includes versions, device, error and all predicted rises. This is a reproducibility threshold for this benchmark, with no hardware accuracy claim.
+
+Each run fits a new network. Use the finite element results for the reference. The test does not demonstrate generalization to other parts, a speed advantage or validation against a measured specimen. The supplied image uses CPU PyTorch. A separate compatible CUDA installation can run `python surrogate.py cuda` on a rented GPU. GPU execution has a separate reproducibility requirement.
+
+## Repeat tests
+
+```sh
+docker compose -f compose.simulation.yaml run --rm -T --entrypoint python3 fenicsx test_thermal.py
+docker compose -f compose.simulation.yaml run --rm -T --entrypoint python physicsnemo test_surrogate.py
+```
+
+See [FEniCSx](https://github.com/FEniCS/dolfinx) and [NVIDIA PhysicsNeMo](https://github.com/NVIDIA/physicsnemo) for upstream documentation and licensing. Keep private exports and field data outside Git.

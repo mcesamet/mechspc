@@ -22,3 +22,5 @@ next-env.d.ts
 /docs/ROADMAP.md
 /docs/PROJECT_PLAN.md
 /docs/SPRINT_01.md
+/field.json
+/prediction.json
