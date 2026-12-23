@@ -408,3 +408,23 @@ dialog {
     align-self: stretch;
   }
 }
+.equations {
+  overflow-wrap: anywhere;
+}
+.equations details {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.equations summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.equations details[open] summary {
+  margin-bottom: 12px;
+}
+.equations input {
+  width: min(100%, 32rem);
+}
+.equations a {
+  color: var(--accent);
+}

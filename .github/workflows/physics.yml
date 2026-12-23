@@ -8,6 +8,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Validate equation register and evidence revision
+        run: |
+          python3 tools/equations.py
+          python3 tools/test_equations.py
       - name: Install pinned Lean
         run: |
           bin=$(tools/install-lean.sh "$RUNNER_TEMP")

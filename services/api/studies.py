@@ -62,4 +62,8 @@ def run_study(study: Sweep):
         row = result["rows"][trial.selected]
         row.pop("atomic_pct")
         points.append({"value": value, **row})
-    return {"solver": result["solver"], "points": points}
+    return {
+        "solver": result["solver"],
+        "equation_register": result["equation_register"],
+        "points": points,
+    }

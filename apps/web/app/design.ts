@@ -109,7 +109,12 @@ export type Row = {
   missing: string[];
   atomic_pct: Record<string, number>;
 };
-export type Result = { volume_mm3: number; rows: Row[]; solver: string };
+export type Result = {
+  volume_mm3: number;
+  rows: Row[];
+  solver: string;
+  equation_register?: { revision: string };
+};
 export type Revision = {
   id: string;
   created: string;

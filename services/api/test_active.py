@@ -103,3 +103,15 @@ def test_search():
             dict(kind="mixture", offset=-1),
         ]:
             assert search(**args).status_code == 422
+
+
+def test_equation_trace_survives_save():
+    with TestClient(app) as client:
+        register = client.get("/api/equations").json()
+        assert len(register["equations"]) == 14
+        saved = client.post("/api/revisions", json=example()).json()
+        trace = saved["result"]["equation_register"]
+        assert trace["revision"] == register["revision"]
+        assert trace["fields"]["mass_g"] == {"id": "physics.mass", "version": 1}
+        assert set(trace["fields"]) == {"mass_g", "movement_um", "optical.shifts_um"}
+        assert client.get("/api/revisions").json()[0] == saved

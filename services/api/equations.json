@@ -1,0 +1,518 @@
+{
+  "schema": 1,
+  "revision": "d89e60baba270078b79085fd95b13ea13d1bd8b5bab63c441267c9e041382f2d",
+  "variables": {
+    "f": {
+      "name": "Frequency",
+      "si": "Hz",
+      "unit": "MHz",
+      "to_si": "1e6",
+      "limits": "1 to 100000 MHz"
+    },
+    "n": {
+      "name": "Phase index",
+      "si": "1",
+      "unit": "1",
+      "to_si": "1",
+      "limits": "1 to 100 for radio, positive measured index for optics"
+    },
+    "r": {
+      "name": "Path length",
+      "si": "m",
+      "unit": "km",
+      "to_si": "1000",
+      "limits": "0.001 to 1e9 km"
+    },
+    "v": {
+      "name": "Recession speed",
+      "si": "m/s",
+      "unit": "km/s",
+      "to_si": "1000",
+      "limits": "-100 to 100 km/s"
+    },
+    "D": {
+      "name": "Aperture diameter",
+      "si": "m",
+      "unit": "m",
+      "to_si": "1",
+      "limits": "0.001 to 1000 m"
+    },
+    "R": {
+      "name": "Binary symbol rate",
+      "si": "Hz",
+      "unit": "kbit/s",
+      "to_si": "1000",
+      "limits": "0.001 to 1e7 kbit/s"
+    },
+    "a": {
+      "name": "Roll-off",
+      "si": "1",
+      "unit": "1",
+      "to_si": "1",
+      "limits": "0 to 1"
+    },
+    "T": {
+      "name": "Noise temperature",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "0.1 to 1e6 K"
+    },
+    "B": {
+      "name": "Noise bandwidth",
+      "si": "Hz",
+      "unit": "kHz",
+      "to_si": "1000",
+      "limits": "0.001 to 1e7 kHz"
+    },
+    "P": {
+      "name": "RF power",
+      "si": "W",
+      "unit": "W",
+      "to_si": "1",
+      "limits": "1e-6 to 1e5 W"
+    },
+    "eta": {
+      "name": "Efficiency",
+      "si": "1",
+      "unit": "%",
+      "to_si": "0.01",
+      "limits": "0.01 to 100 %"
+    },
+    "A": {
+      "name": "Auxiliary power",
+      "si": "W",
+      "unit": "W",
+      "to_si": "1",
+      "limits": "0 to 1e5 W"
+    },
+    "t": {
+      "name": "Contact duration",
+      "si": "s",
+      "unit": "min",
+      "to_si": "60",
+      "limits": "0 to 1440 min"
+    },
+    "dT": {
+      "name": "Temperature change",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "signed, within material data"
+    },
+    "V": {
+      "name": "Volume",
+      "si": "m³",
+      "unit": "mm³",
+      "to_si": "1e-9",
+      "limits": "positive"
+    },
+    "rho": {
+      "name": "Density",
+      "si": "kg/m³",
+      "unit": "g/cm³",
+      "to_si": "1000",
+      "limits": "positive"
+    },
+    "L": {
+      "name": "Length",
+      "si": "m",
+      "unit": "mm",
+      "to_si": "0.001",
+      "limits": "positive"
+    },
+    "alpha": {
+      "name": "Mean expansion coefficient",
+      "si": "1/K",
+      "unit": "µm/(m K)",
+      "to_si": "1e-6",
+      "limits": "known over interval"
+    },
+    "z": {
+      "name": "Plate thickness",
+      "si": "m",
+      "unit": "mm",
+      "to_si": "0.001",
+      "limits": "positive"
+    }
+  },
+  "constants": {
+    "c": [
+      "299792458",
+      "m/s"
+    ],
+    "h": [
+      "6.62607015e-34",
+      "J s"
+    ],
+    "k": [
+      "1.380649e-23",
+      "J/K"
+    ]
+  },
+  "source": "https://www.bipm.org/en/measurement-units/si-defining-constants",
+  "evidence": {
+    "formal": "Lean rational identity",
+    "numerical": "Rust binary64 vs Lean rational vectors",
+    "experimental": "No experimental validation claimed",
+    "review": "Engineering review pending",
+    "uncertainty": "Deterministic nominal values. Separate uncertainty estimates where supplied.",
+    "relative_tolerance": 2e-13,
+    "absolute_tolerance": 0,
+    "proof_file": "verification/Physics.lean",
+    "fixture": "crates/core/tests/physics.csv",
+    "test": "crates/core/tests/physics.rs"
+  },
+  "equations": [
+    {
+      "id": "physics.wave",
+      "version": 1,
+      "name": "Vacuum wavelength",
+      "domain": "Waves",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "c/f",
+      "latex": "\\lambda=c/f",
+      "inputs": [
+        "f"
+      ],
+      "output": {
+        "field": "wavelength_m",
+        "si": "m",
+        "unit": "m",
+        "to_si": "1"
+      },
+      "assumptions": "Monochromatic propagation in vacuum",
+      "definition": "wave",
+      "theorem": "waveSpeed",
+      "fixture_column": 15
+    },
+    {
+      "id": "physics.sample",
+      "version": 1,
+      "name": "Medium wavelength",
+      "domain": "Waves",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "c/(f*n)",
+      "latex": "\\lambda_m=c/(fn)",
+      "inputs": [
+        "f",
+        "n"
+      ],
+      "output": {
+        "field": "medium_wavelength_m",
+        "si": "m",
+        "unit": "m",
+        "to_si": "1"
+      },
+      "assumptions": "Homogeneous medium at the specified frequency, no loss model",
+      "definition": "sample",
+      "theorem": "sampleSpeed",
+      "fixture_column": 16
+    },
+    {
+      "id": "physics.period",
+      "version": 1,
+      "name": "Wave period",
+      "domain": "Waves",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "1/f",
+      "latex": "\\tau=1/f",
+      "inputs": [
+        "f"
+      ],
+      "output": {
+        "field": "period_s",
+        "si": "s",
+        "unit": "s",
+        "to_si": "1"
+      },
+      "assumptions": "Periodic carrier with stable frequency",
+      "definition": "period",
+      "theorem": "photonPeriod",
+      "fixture_column": 17
+    },
+    {
+      "id": "physics.photon",
+      "version": 1,
+      "name": "Photon energy",
+      "domain": "Waves",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "h*f",
+      "latex": "E=hf",
+      "inputs": [
+        "f"
+      ],
+      "output": {
+        "field": "photon_j",
+        "si": "J",
+        "unit": "J",
+        "to_si": "1"
+      },
+      "assumptions": "Single photon at carrier frequency",
+      "definition": "photon",
+      "theorem": "photonPeriod",
+      "fixture_column": 18
+    },
+    {
+      "id": "physics.delay",
+      "version": 1,
+      "name": "One-way light time",
+      "domain": "Propagation",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "r/c",
+      "latex": "\\tau=r/c",
+      "inputs": [
+        "r"
+      ],
+      "output": {
+        "field": "delay_ms",
+        "si": "s",
+        "unit": "ms",
+        "to_si": "0.001"
+      },
+      "assumptions": "Fixed vacuum path, no processing delay",
+      "definition": "delay",
+      "theorem": "rangeRecovery",
+      "fixture_column": 19
+    },
+    {
+      "id": "physics.shift",
+      "version": 1,
+      "name": "First-order Doppler shift",
+      "domain": "Propagation",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "-f*v/c",
+      "latex": "\\Delta f=-fv/c",
+      "inputs": [
+        "f",
+        "v"
+      ],
+      "output": {
+        "field": "doppler_hz",
+        "si": "Hz",
+        "unit": "Hz",
+        "to_si": "1"
+      },
+      "assumptions": "Small radial speed compared with c, recession positive",
+      "definition": "shift",
+      "theorem": "recession",
+      "fixture_column": 20
+    },
+    {
+      "id": "physics.boundary",
+      "version": 1,
+      "name": "Fraunhofer distance",
+      "domain": "Propagation",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "2*D*D*f/c",
+      "latex": "r_F=2D^2f/c",
+      "inputs": [
+        "D",
+        "f"
+      ],
+      "output": {
+        "field": "far_field_m",
+        "si": "m",
+        "unit": "m",
+        "to_si": "1"
+      },
+      "assumptions": "Aperture estimate only, additional screening applies",
+      "definition": "boundary",
+      "theorem": "apertureScaling",
+      "fixture_column": 21
+    },
+    {
+      "id": "physics.occupied",
+      "version": 1,
+      "name": "Occupied bandwidth",
+      "domain": "Receiver",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "R*(1+a)",
+      "latex": "B=R(1+a)",
+      "inputs": [
+        "R",
+        "a"
+      ],
+      "output": {
+        "field": "occupied_khz",
+        "si": "Hz",
+        "unit": "kHz",
+        "to_si": "1000"
+      },
+      "assumptions": "Ideal raised cosine, one bit per symbol",
+      "definition": "occupied",
+      "theorem": "idealBandwidth",
+      "fixture_column": 22
+    },
+    {
+      "id": "physics.noise",
+      "version": 1,
+      "name": "Available thermal noise",
+      "domain": "Receiver",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "k*T*B",
+      "latex": "N=kTB",
+      "inputs": [
+        "T",
+        "B"
+      ],
+      "output": {
+        "field": "noise_dbm",
+        "si": "W",
+        "unit": "W",
+        "to_si": "1"
+      },
+      "assumptions": "Matched white thermal noise. Budget reports 10 log10(N/1 mW) in dBm",
+      "definition": "noise",
+      "theorem": "noiseScaling",
+      "fixture_column": 23
+    },
+    {
+      "id": "physics.bus",
+      "version": 1,
+      "name": "DC bus demand",
+      "domain": "Power",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "P/eta+A",
+      "latex": "P_b=P/\\eta+A",
+      "inputs": [
+        "P",
+        "eta",
+        "A"
+      ],
+      "output": {
+        "field": "bus_w",
+        "si": "W",
+        "unit": "W",
+        "to_si": "1"
+      },
+      "assumptions": "Fixed efficiency and constant auxiliary load",
+      "definition": "bus",
+      "theorem": "paBalance",
+      "fixture_column": 24
+    },
+    {
+      "id": "physics.chargeEnergy",
+      "version": 1,
+      "name": "Contact energy",
+      "domain": "Power",
+      "solver": "free-space-2",
+      "implementation": "crates/core/src/radio.rs#evaluate",
+      "reference": "docs/RADIO.md",
+      "expression_si": "(P/eta+A)*t",
+      "latex": "E=(P/\\eta+A)t",
+      "inputs": [
+        "P",
+        "eta",
+        "A",
+        "t"
+      ],
+      "output": {
+        "field": "energy_wh",
+        "si": "J",
+        "unit": "Wh",
+        "to_si": "3600"
+      },
+      "assumptions": "Constant bus demand throughout contact",
+      "definition": "chargeEnergy",
+      "theorem": "splitContact",
+      "fixture_column": 25
+    },
+    {
+      "id": "physics.mass",
+      "version": 1,
+      "name": "Component mass",
+      "domain": "Materials",
+      "solver": "axisymmetric-6",
+      "implementation": "crates/core/src/lib.rs#mass_and_motion",
+      "reference": "docs/CAMERA.md",
+      "expression_si": "V*rho",
+      "latex": "m=V\\rho",
+      "inputs": [
+        "V",
+        "rho"
+      ],
+      "output": {
+        "field": "mass_g",
+        "si": "kg",
+        "unit": "g",
+        "to_si": "0.001"
+      },
+      "assumptions": "Uniform bulk density without void corrections",
+      "definition": "mass",
+      "theorem": "massUnits",
+      "fixture_column": 26
+    },
+    {
+      "id": "physics.drift",
+      "version": 1,
+      "name": "Free axial movement",
+      "domain": "Thermal",
+      "solver": "axisymmetric-6",
+      "implementation": "crates/core/src/lib.rs#mass_and_motion",
+      "reference": "docs/CAMERA.md",
+      "expression_si": "L*dT*alpha",
+      "latex": "\\Delta L=L\\Delta T\\bar{\\alpha}",
+      "inputs": [
+        "L",
+        "dT",
+        "alpha"
+      ],
+      "output": {
+        "field": "movement_um",
+        "si": "m",
+        "unit": "µm",
+        "to_si": "1e-6"
+      },
+      "assumptions": "Uniform temperature and unconstrained small strain. Fixture uses constant CTE",
+      "definition": "drift",
+      "theorem": "cooling",
+      "fixture_column": 27
+    },
+    {
+      "id": "physics.focus",
+      "version": 1,
+      "name": "Plane plate focus shift",
+      "domain": "Optics",
+      "solver": "axisymmetric-6",
+      "implementation": "crates/core/src/lib.rs#plate",
+      "reference": "docs/GLASS.md",
+      "expression_si": "z*(1-1/n)",
+      "latex": "\\Delta z=z(1-1/n)",
+      "inputs": [
+        "z",
+        "n"
+      ],
+      "output": {
+        "field": "optical.shifts_um",
+        "si": "m",
+        "unit": "µm",
+        "to_si": "1e-6"
+      },
+      "assumptions": "Paraxial plane-parallel window in air. Fixture checks the d line only",
+      "definition": "focus",
+      "theorem": "focusLaw",
+      "fixture_column": 28
+    }
+  ]
+}

@@ -30,7 +30,7 @@ def test_tools_and_guides(monkeypatch):
     assert all(t.inputSchema["additionalProperties"] is False for t in tools)
     for resource in asyncio.run(b.list_resources()):
         assert (
-            asyncio.run(b.read_resource(resource.uri))[0].mime_type == "text/markdown"
+            asyncio.run(b.read_resource(resource.uri))[0].mime_type == resource.mimeType
         )
     with pytest.raises(b.Failure):
         asyncio.run(b.read_resource("file:///tmp/example"))

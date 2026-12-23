@@ -83,3 +83,22 @@ Workbench calls `POST /api/verify` on the current valid design after edits. Expa
 Each available quantity is compared with a relative tolerance of 2 × 10⁻¹² and zero absolute tolerance. Unknowns are explicitly skipped. Partial agreement, mismatch and an unavailable checker are distinct. This check is advisory and independent of the feasibility status. It covers the endpoint movement given the solver's mean expansion coefficient and diffusivity given its selected thermal properties. Interpolation, property provenance, uncertainty, peak tracking, optical and RF outputs are outside this live check.
 
 Docker builds the checker with pinned Lean on Linux x86-64. The API image receives the executable alone. For native development, install the pinned toolchain and run `lake build audit` at the repository root. Rebuild after changing Lean sources. The API uses `mechspc-audit` on PATH or the local Lake build. A missing or failed executable returns HTTP 503. The request timeout for the binary is three seconds.
+
+## Equation register
+
+Open Developer → Equations, request `GET /api/equations`, or read [equations.json](../services/api/equations.json). The 14 entries correspond to the 14 output columns in the exact fixture. They cover a subset of the workbench. Each entry links a result field to a versioned equation, a solver, its Rust implementation, an engineering guide and a Lean identity. The shared evidence block describes the regression procedure. A proof about one identity does not establish physical applicability. Review and experimental validation remain separate.
+
+The SI expression uses the variable dictionary and SI constants. Multiply a value in the listed engineering unit by its exact decimal `to_si` factor before evaluation. Fixture columns are one-based. The noise fixture compares watts after converting the budget from dBm. The optical check uses only the middle index. The constant expansion case exercises the movement kernel independently of curve integration.
+
+Comparison, study and radio results carry `equation_register.revision` and field mappings, including in saved comparisons and JSON reports. A mapping describes a solver field even when that field is unavailable for a particular design. Check the actual value and engine. The fixture tests Rust. History flags stale revisions on digest mismatch and labels older snapshots without metadata as unknown. Loading recalculates the design while the original download remains unchanged. To reproduce a report, match its revision to a register from the same checkout. The revision is a content digest, independent of Git commit IDs.
+
+Run these checks from the repository root with Python 3.11 or later.
+
+```sh
+python3 tools/equations.py
+python3 tools/test_equations.py
+```
+
+The checker evaluates a restricted arithmetic grammar using exact fractions, checks SI exponents, verifies referenced symbols and detects stale evidence. Its digest covers register data, the implementation files listed in the checker, proof sources, toolchain pin and regression files. Whole-file changes can invalidate the revision even if behavior is unchanged. CI performs this check. Running services use the register packaged with their build.
+
+Keep IDs stable. Increment the equation version when meaning, units or applicability change. Review the solver version, conversions, reference and theorem alongside the numerical example. After reviewing changes and replaying the proofs and Rust vectors, use `python3 tools/equations.py --refresh` to update the digest. Rerun the checks and rebuild both services. Refreshing the digest alone supplies no evidence of correctness.

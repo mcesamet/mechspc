@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from audit import verify
+from equations import REGISTER
 from identities import identities
 from catalog_import import preview
 from fastapi import FastAPI, HTTPException
@@ -31,6 +32,11 @@ app.post("/api/verify")(verify)
 app.get("/api/identities")(identities)
 app.post("/api/inspect")(inspect_design)
 app.post("/api/studies")(run_study)
+
+
+@app.get("/api/equations")
+def equations():
+    return REGISTER
 
 
 @app.get("/api/schema")

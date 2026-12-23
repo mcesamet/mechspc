@@ -34,6 +34,12 @@ with sync_playwright() as pw:
         click("Report")
     report = json.loads(event.value.path().read_text())
     assert report["result"]["rows"][1]["margins"][1] == -31
+    assert report["result"]["equation_register"]["fields"]["mass_g"]["id"] == "physics.mass"
+    click("Equations")
+    page.get_by_label("Search equations").fill("doppler_hz")
+    expect(page.locator(".equations details")).to_have_count(1)
+    page.locator(".equations summary").click()
+    expect(page.locator(".equations details")).to_contain_text("Physics.recession")
     click("Parameter sweep")
     click("Run sweep")
     expect(page.locator(".plot")).to_contain_text("21 of 33")

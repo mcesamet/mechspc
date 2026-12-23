@@ -233,10 +233,19 @@ GUIDES = {
 }
 
 
+GUIDES["mechspc://guides/equations"] = (
+    Path(__file__).resolve().parents[1] / "api" / "equations.json"
+)
+
+
+def mime(path):
+    return "application/json" if path.suffix == ".json" else "text/markdown"
+
+
 @server.list_resources()
 async def list_resources():
     return [
-        types.Resource(uri=uri, name=path.stem.title(), mimeType="text/markdown")
+        types.Resource(uri=uri, name=path.stem.title(), mimeType=mime(path))
         for uri, path in GUIDES.items()
     ]
 
@@ -248,7 +257,7 @@ async def read_resource(uri):
         raise Failure("Unknown or unavailable guide.")
     return [
         ReadResourceContents(
-            content=path.read_text(encoding="utf-8"), mime_type="text/markdown"
+            content=path.read_text(encoding="utf-8"), mime_type=mime(path)
         )
     ]
 

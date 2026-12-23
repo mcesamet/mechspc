@@ -67,6 +67,7 @@ At 40 K the alloy has 6.6 µm of drift margin. At 60 K its 27.6 µm movement exc
 | `search_materials` | Optional. Search latest saved stocks with a nonempty `q`. Filters include `status`, `priced`, `max_price`, `offset` and `limit` (1–10). |
 
 The resources `mechspc://guides/materials`, `mechspc://guides/temperature`, `mechspc://guides/glass`, `mechspc://guides/radio` and `mechspc://guides/verification` expose fixed Markdown guides. Clients without resource support can use all tools.
+The read-only resource `mechspc://guides/equations` returns the local JSON register. Compare its revision with the revision in calculation results before interpreting a field mapping.
 
 ## Trust and limits
 

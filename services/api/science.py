@@ -1,6 +1,7 @@
 """Uniform free expansion for an annulus or plane-parallel window. All units are explicit."""
 
 from decimal import Decimal
+from equations import trace
 from math import isclose, pi
 from pydantic import AfterValidator, Field, model_validator
 from typing import Annotated, Literal
@@ -427,6 +428,7 @@ def compare(design: Design):
     return dict(
         engine="rust" if native else "python",
         solver="axisymmetric-6",
+        equation_register=trace("axisymmetric-6"),
         volume_mm3=volume,
         rows=rows,
     )

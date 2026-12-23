@@ -2,6 +2,7 @@ FROM rust:1.94-slim-bookworm AS engine
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+COPY services/api/equations.json services/api/
 RUN --mount=type=secret,id=ca --mount=type=cache,target=/usr/local/cargo/registry \
     if [ -f /run/secrets/ca ]; then export CARGO_HTTP_CAINFO=/run/secrets/ca; fi && \
     cargo build --workspace --release --locked -j 3
@@ -29,7 +30,7 @@ FROM python:3.12-slim AS api
 WORKDIR /app
 COPY services/api/requirements.txt .
 RUN --mount=type=secret,id=ca if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi && pip install --no-cache-dir --require-hashes -r requirements.txt
-COPY --chown=10001 services/api/*.py services/api/glasses.json services/api/*.gz ./
+COPY --chown=10001 services/api/*.py services/api/glasses.json services/api/equations.json services/api/*.gz ./
 COPY --from=engine /src/target/release/libmechspc_native.so /app/mechspc_native.so
 COPY --chmod=755 --from=checker /audit /usr/local/bin/mechspc-audit
 RUN python -c "import mechspc_native"

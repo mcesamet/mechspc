@@ -48,9 +48,12 @@ async def verify(library=False):
             assert len(items["items"]) <= 1
             return
         resources = (await session.list_resources()).resources
-        assert len(resources) == 5
+        assert len(resources) == 6
         for resource in resources:
             guide = await session.read_resource(resource.uri)
+            if resource.mimeType == "application/json":
+                assert len(json.loads(guide.contents[0].text)["equations"]) == 14
+                continue
             assert guide.contents[0].text.startswith("#")
         try:
             await session.read_resource("mechspc://guides/unknown")
@@ -95,6 +98,9 @@ async def verify(library=False):
         assert (
             results["csv"]["items"][0]["density_g_cm3"] == 2.7
             and not results["csv"]["errors"]
+        )
+        assert results["radio"]["equation_register"]["revision"] == (
+            results["spacer"]["result"]["equation_register"]["revision"]
         )
         budget = results["radio"]["budget"]
         assert math.isclose(budget["energy_wh"], 0.8) and budget["doppler_hz"] < 0

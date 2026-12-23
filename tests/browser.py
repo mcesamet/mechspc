@@ -35,7 +35,23 @@ with sync_playwright() as pw:
         p.get_by_label("Inner diameter").fill("32")
         expect(panel).to_contain_text("less than")
         expect(p.get_by_text("Save revision")).to_be_disabled()
+        def archived_snapshots(route):
+            response = route.fetch()
+            saved = response.json()[0]
+            legacy = json.loads(json.dumps(saved))
+            legacy["id"] = "legacy"
+            del legacy["result"]["equation_register"]
+            stale = json.loads(json.dumps(saved))
+            stale["id"] = "stale"
+            stale["result"]["equation_register"]["revision"] = "old"
+            route.fulfill(response=response, json=[saved, legacy, stale])
+
+        p.route("**/api/revisions", archived_snapshots)
         p.get_by_text("History").click()
+        expect(p.locator(".revision").first).to_contain_text("Current equation revision")
+        expect(p.locator(".revision").nth(1)).to_contain_text("Equation revision unknown")
+        expect(p.locator(".revision").nth(2)).to_contain_text("Stale equation revision")
+        p.unroute("**/api/revisions", archived_snapshots)
         p.locator(".revision button").first.click()
         expect(panel).to_contain_text("18.4")
         p.get_by_role("radio", name="Polymer").check()

@@ -6,6 +6,8 @@ Compare a low-cost camera spacer against a thermal tolerance, inspect a glass wi
 
 [Thermal simulation](docs/SIMULATION.md) · [MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
+Open **Developer → Equations** to search the [equation register](services/api/equations.json). The first 14 outputs link SI expressions to Rust kernels, Lean identities and exact regression cases. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
+
 ## Run locally with Docker
 
 ### 1. Check the prerequisites

@@ -14,6 +14,7 @@ import {
 import { Design, Row, request } from "./design";
 import { Research } from "./Research";
 import { Study } from "./Study";
+import Equations from "./Equations";
 
 import { Audit, Context, file, fmt, post } from "./studyTools";
 const views = [
@@ -21,6 +22,7 @@ const views = [
   ["Parameter sweep", Activity],
   ["API console", Braces],
   ["Research", BookOpen],
+  ["Equations", Braces],
 ] as const;
 function verdict(row: Row) {
   return row.exceeded.length
@@ -305,6 +307,7 @@ function Console({ design, apply }: Context) {
         </div>
         {[
           "GET /api/health|Service and database health",
+          "GET /api/equations|Equation register and verification references",
           "POST /api/radio|Rust telemetry model (separate service)",
           "GET /api/radio/health|Rust service readiness",
           "GET /api/catalog|Glass reference records",
@@ -395,6 +398,7 @@ export default function Developer({
           </button>
         ))}
       </div>
+      {tab === 4 && <Equations />}
       {tab < 2 && !current?.data && (
         <p role="alert">{error || current?.error || "Checking design…"}</p>
       )}

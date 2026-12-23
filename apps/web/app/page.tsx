@@ -550,6 +550,7 @@ export default function Page() {
     error?: string;
   }>();
   const [modal, open] = useState("");
+  const [registerRevision, setRegisterRevision] = useState<string>();
   const [history, list] = useState<Revision[]>([]);
   const [message, notice] = useState("");
   const [busy, pending] = useState(false);
@@ -596,7 +597,12 @@ export default function Page() {
   }
   async function revisions() {
     try {
-      list(await request("revisions"));
+      const [saved, register] = await Promise.all([
+        request("revisions"),
+        request("equations").catch(() => undefined),
+      ]);
+      setRegisterRevision(register?.revision);
+      list(saved);
       open("Saved revisions");
     } catch {
       notice("Could not retrieve history");
@@ -1319,6 +1325,15 @@ export default function Page() {
                 >
                   {r.design.name} · {r.design.stocks[r.design.selected].name}
                   <small>{new Date(r.created).toLocaleString()}</small>
+                  <small>
+                    {!r.result.equation_register?.revision
+                      ? "Equation revision unknown"
+                      : !registerRevision
+                        ? "Equation register unavailable"
+                        : r.result.equation_register.revision === registerRevision
+                          ? "Current equation revision"
+                          : "Stale equation revision · load to recalculate"}
+                  </small>
                 </button>
                 <button title="Download original" onClick={() => download(r)}>
                   <Download />
