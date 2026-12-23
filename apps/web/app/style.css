@@ -848,3 +848,43 @@ dialog .trace-toggle input {
   font-size: 13px;
   margin-top: 14px;
 }
+
+.stock-library .trace-record {
+  background: var(--tint);
+  padding: 14px;
+}
+.stock-library h3 {
+  margin: 6px 0;
+}
+.stock-library p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+.stock-library .search input {
+  min-width: 0;
+}
+.stock-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 12px;
+}
+.stock-filters label, .stock-filters select {
+  margin: 0;
+}
+.stock-filters :is(input, select) {
+  height: 36px;
+  margin-top: 6px;
+}
+.stock-result {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.stock-title, .stock-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stock-title { justify-content: space-between; }
+.stock-buttons { margin-top: 12px; }
+.stock-library small { color: var(--secondary); }

@@ -29,8 +29,8 @@ The maintainer reviews reports privately, assesses affected versions and impact,
 
 ## Operating the workbench safely
 
-- Run the default Compose stack on a trusted machine. Keep its loopback binding and internal services private. The application assumes trusted users with shared revision history and provides no per-user access control.
+- Run the default Compose stack on a trusted machine. Keep its loopback binding and internal services private. The application assumes trusted users with shared revision history and a shared material library. It provides no per-user access control.
 - Use unique database credentials for new installations. Keep secrets outside Git and build contexts. Changing an environment variable alone does not rotate credentials in an existing PostgreSQL volume.
-- Treat exported designs, database backups and browser storage as sensitive. Review source fields, batch identifiers and quote details before sharing a file.
+- Search terms may appear in HTTP access logs. Treat saved material versions, exported designs, database backups and browser storage as sensitive. Review source fields, batch identifiers and quote details before sharing a file.
 - Use trusted dependencies and pinned toolchains. Run scientific checks on copies of inputs with read-only mounts. Keep the worker isolated from the network and never mount the Docker socket into it.
 - Back up revisions before upgrades. After a security fix, rebuild affected services, check the advisory and revalidate any affected studies against independent references.

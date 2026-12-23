@@ -1,33 +1,21 @@
-import os
-import sqlite3
-from contextlib import asynccontextmanager, contextmanager, closing
-from datetime import datetime, timezone
-from uuid import uuid4
 import json
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from uuid import uuid4
 
-import psycopg
-from fastapi import FastAPI, HTTPException
-from science import Design, compare, CATALOG, Stock, native
-from materials import Decision, Review, Specification, fingerprint
 from catalog_import import preview
+from fastapi import FastAPI, HTTPException
+from library import initialize_library, router
+from materials import Decision, Review, Specification, fingerprint
+from science import CATALOG, Design, Stock, compare, native
+from storage import database
 from studies import inspect_design, run_study
-
-
-@contextmanager
-def database():
-    url = os.getenv("DATABASE_URL")
-    conn = (
-        psycopg.connect(url)
-        if url
-        else sqlite3.connect(os.getenv("DB_PATH", "designs.db"))
-    )
-    with closing(conn), conn:
-        yield conn, "%s" if url else "?"
 
 
 @asynccontextmanager
 async def lifespan(app):
     with database() as (db, _):
+        initialize_library(db)
         db.execute(
             "CREATE TABLE IF NOT EXISTS revisions (id TEXT PRIMARY KEY, created TEXT, snapshot TEXT)"
         )
@@ -35,6 +23,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(router)
 app.post("/api/compare")(compare)
 app.post("/api/inspect")(inspect_design)
 app.post("/api/studies")(run_study)
@@ -54,12 +43,12 @@ def health():
 
 @app.post("/api/revisions", status_code=201)
 def save(design: Design):
-    snapshot = dict(
-        id=str(uuid4()),
-        created=datetime.now(timezone.utc).isoformat(),
-        design=design.model_dump(),
-        result=compare(design),
-    )
+    snapshot = {
+        "id": str(uuid4()),
+        "created": datetime.now(UTC).isoformat(),
+        "design": design.model_dump(),
+        "result": compare(design),
+    }
     with database() as (db, param):
         db.execute(
             f"INSERT INTO revisions VALUES ({param},{param},{param})",
@@ -91,7 +80,7 @@ def record_review(stock: Stock, decision: Decision):
         raise HTTPException(422, "A review requires traceable stock")
     details = {
         **decision.model_dump(),
-        "recorded": datetime.now(timezone.utc).date().isoformat(),
+        "recorded": datetime.now(UTC).date().isoformat(),
     }
     record = Review(**details, snapshot=fingerprint(stock, details))
     return Stock(**{**stock.model_dump(), "review": record})

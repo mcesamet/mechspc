@@ -18,13 +18,15 @@ docker compose up --build -d --wait
 
 Open [localhost:3000](http://localhost:3000). Set `PORT` to change the host port. On Linux behind a trusted TLS proxy, use `docker compose -f compose.yaml -f compose.ca.yaml up --build -d --wait`.
 
-The stack uses loopback and development credentials. Keep it on a trusted machine. Workbench revisions share a PostgreSQL volume. Radio drafts stay in browser storage. Export JSON before switching devices. Stop with `docker compose stop` and resume with `docker compose up -d --wait`.
+The stack uses loopback and development credentials. Keep it on a trusted machine. Workbench revisions and saved materials share a PostgreSQL volume. Everyone on the installation can see the saved data. Radio drafts stay in browser storage. Export JSON before switching devices. Stop with `docker compose stop` and resume with `docker compose up -d --wait`.
 
 ## Try a design decision
 
 1. Open **Workbench** and select the example aluminum spacer. At a 40 K temperature change, the 20 mm spacer moves 18.4 µm and stays within its 25 µm allowance.
 2. Increase the change to 60 K. The predicted movement reaches 27.6 µm. Compare alternatives on mass, cost and movement, then inspect the geometry in 3D.
 3. Open **Developer** to sweep a parameter, compare margins and export the study. Reopen the saved revision to check the assumptions behind the decision.
+
+Use **Material comparison → Material library → Save to library** to reuse the selected stock in another design. Search by grade, supplier, lot or element, filter by review and price, and choose **Versions** to restore an earlier quote. Each design keeps its own copy. See [library storage and versioning](docs/MATERIALS.md#save-and-reuse-materials).
 
 Try **Import CSV → Load example CSV → Preview rows** to compare two illustrative grades. The [materials guide](docs/MATERIALS.md) explains the accepted columns, live balance calculation and review workflow.
 
@@ -67,7 +69,7 @@ cargo run --locked --release -p mechspc-radio
 (cd apps/web && npm ci && npm run dev -- --webpack -p 3001)
 ```
 
-The standalone API defaults to SQLite. Run `(cd services/api && uv run --frozen python -m pytest -q)` for Python tests. With Python Playwright and Chromium installed, run `python tests/browser.py`, `python tests/developer.py` `python tests/materials.py` and `python tests/radio.py` against Compose. Set `WORKBENCH_URL` for another origin. Use a disposable database because browser tests save revisions.
+The standalone API defaults to SQLite. Run `(cd services/api && uv run --frozen python -m pytest -q)` for Python tests. With Python Playwright and Chromium installed, run `python tests/browser.py`, `python tests/developer.py`, `python tests/materials.py`, `python tests/library.py` and `python tests/radio.py` against Compose. Set `WORKBENCH_URL` for another origin. Use a disposable database because browser tests save revisions and illustrative library records.
 
 ## Project direction
 

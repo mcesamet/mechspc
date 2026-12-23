@@ -74,7 +74,13 @@ class Provenance(Record):
         return self
 
 
+class LibraryOrigin(Record):
+    id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    version: int = Field(ge=1)
+
+
 class Stock(Record):
+    library_origin: LibraryOrigin | None = None
     specification: Specification | None = None
     thermal: Thermal | None = None
     review: Review | None = None
@@ -118,9 +124,9 @@ class Stock(Record):
             raise ValueError("Choose exact composition or an interval specification")
         if self.review and not self.provenance:
             raise ValueError("A review requires traceable stock")
-        if self.optics and self.model_dump(exclude={"price_usd"}) != CATALOG.get(
-            self.name
-        ):
+        if self.optics and self.model_dump(
+            exclude={"price_usd", "library_origin"}
+        ) != CATALOG.get(self.name):
             raise ValueError("Catalog properties do not match the reference record")
         if self.composition:
             unique(self.composition)

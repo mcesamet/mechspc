@@ -9,6 +9,7 @@ export type Measurement = {
 };
 type Band = { name: string; low: number; high: number };
 export type Stock = {
+  library_origin?: { id: string; version: number } | null;
   specification?: {
     basis: "mass" | "atomic";
     bands: Band[];

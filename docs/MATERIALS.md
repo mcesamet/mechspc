@@ -12,6 +12,28 @@
 | Composition limits account for the 100% constraint | A feasible interval does not identify the actual composition of a lot | Obtain a measured assay before making a lot-specific claim |
 | Thermal properties can be compared at a reference temperature | A single value gives no evidence for interpolation, phase changes or orbital temperatures | Compare matching conditions and source additional measurements |
 
+## Save and reuse materials
+
+1. In **Workbench**, select a row in **Material comparison**. Open **Material library** and check the selected name. **Save to library** stores one stock including its source, measurements, quote, composition and review. A design revision is a separate action.
+2. In another design, open **Material library** and search by material name, grade, condition, supplier, lot, source, reference, glass vendor or component. Search matches all words as case-insensitive substrings. Select a review state, set a maximum stock price in USD or choose **Only priced materials**. A zero price is included. Missing prices never satisfy a price filter. Shared build costs are separate.
+3. Choose **Add to design**. If the comparison already includes the same name, use **Replace in draft** and confirm. Replacement discards unsaved edits to that row only. The comparison accepts up to 30 stocks. The library can contain more and shows eight matches per page.
+4. To revise a record, edit the draft and save to the library again. A changed record with the same case-insensitive name prompts you to confirm the next version. Use a distinct name to keep two suppliers or lots side by side. Repeating an unchanged save returns the current version.
+5. Search lists only the latest version of each name. **Versions** lists previous snapshots even if a newer quote no longer matches a filter. Check the date, price and review before reusing an older version. Restoring a version into a draft leaves the library and saved designs unchanged.
+
+**Storage and access.** The library is shared across the installation, with PostgreSQL in Compose and SQLite by default for the standalone API. Back up the database before upgrades. Startup creates the material table alongside existing design revisions. Existing designs enter the library only when their stock is explicitly saved. All local users have access to stored versions. Changes append versions and no deletion interface is provided. Avoid entering confidential records on a shared installation.
+
+A design stores the stock values plus the originating library ID and version. This identifies the starting point even after draft edits. Replaying a design never fetches newer material values. A library reference alone does not invalidate a review. Edits to the reviewed data still do. Earlier reviews remain historical declarations, including when a later version is disputed.
+
+### Library API
+
+| Request | Behavior |
+|---|---|
+| `POST /api/materials` | Send `stock` and `expected_version` (default 0). A new version returns 201. Identical current data returns 200. Conflicts return 409 with `detail.latest`. Inspect that snapshot before resubmitting with its version |
+| `GET /api/materials` | Returns `items` and `more`. Optional parameters include `q`, `status`, `priced`, `max_price`, `limit` (1–50) and `offset` |
+| `GET /api/materials?history=<id>` | Supply the ID of any version to retrieve that name’s history, newest first. For the full history omit all filters and page until `more` is false |
+
+[Database tests](../services/api/test_library.py) cover restarts, legacy revisions, review integrity, filtering and simultaneous updates. The [browser test](../tests/library.py) writes two illustrative stock versions. Use a disposable installation.
+
 ## 1. Import a supplier comparison
 
 Open **Workbench → Material comparison → Import CSV**. Choose **Load example CSV**, paste rows or select a UTF-8 file up to 100,000 bytes. The preview sends the data to the configured design API. Use a trusted installation. Click **Preview rows** and check the names, suppliers, prices and units. Correct every error before importing. Import appends to the draft. Save a revision to persist it.

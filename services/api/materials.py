@@ -96,7 +96,7 @@ class Review(Decision):
 
 def fingerprint(stock, review: dict):
     data = {
-        "stock": stock.model_dump(exclude={"review"}),
+        "stock": stock.model_dump(exclude={"review", "library_origin"}),
         "review": review,
     }
     encoded = json.dumps(data, sort_keys=True, separators=(",", ":"))

@@ -28,6 +28,7 @@ import {
   Intervals,
   ThermalFields,
 } from "./Materials";
+import { StockLibrary } from "./StockLibrary";
 import { Library, Spectrum } from "./Library";
 import elements from "./elements.json";
 import { Theme } from "./Theme";
@@ -220,6 +221,7 @@ function Mixture({
               }
             : null,
           review: initial?.review,
+          library_origin: initial?.library_origin,
           specification: ranges ? readSpecification(form) : null,
           name: text("name"),
           density_g_cm3: Number(text("density")),
@@ -849,6 +851,9 @@ export default function Page() {
                   Material comparison
                 </h2>
                 <div className="actions">
+                  <button onClick={() => open("Material library")}>
+                    Material library
+                  </button>
                   <button
                     disabled={d.stocks.length >= 30}
                     onClick={() => open("Import CSV")}
@@ -991,6 +996,16 @@ export default function Page() {
             }}
           />
         )}
+        {modal === "Material library" && (
+          <StockLibrary
+            design={d}
+            apply={(next, message) => {
+              set(next);
+              notice(message);
+              open("");
+            }}
+          />
+        )}
         {modal === "Import CSV" && (
           <ImportStock
             existing={d.stocks.map((s) => s.name)}
@@ -1021,6 +1036,15 @@ export default function Page() {
         {modal === "Material evidence" && (
           <>
             <h3>{stock.name}</h3>
+            {stock.library_origin && (
+              <p>
+                Based on library version {stock.library_origin.version}. Draft
+                edits stay local until saved.
+              </p>
+            )}
+            <button onClick={() => open("Material library")}>
+              Open material library
+            </button>
             <p>{stock.source || "No source supplied"}</p>
             {stock.provenance && (
               <section className="trace-record">
