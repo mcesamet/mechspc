@@ -825,3 +825,26 @@ dialog .trace-toggle input {
 .trace-record legend {
   font-weight: 600;
 }
+
+.material-tools :is(select, textarea) {
+  width: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: 6px 0 12px;
+  padding: 8px;
+}
+.material-tools textarea {
+  font: 13px/1.5 monospace;
+  resize: vertical;
+}
+.material-tools summary { cursor: pointer; }
+.review-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-top: 14px;
+}

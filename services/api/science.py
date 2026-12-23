@@ -1,8 +1,17 @@
 """Uniform free expansion for an annulus or plane-parallel window. All units are explicit."""
 
 from math import isclose, pi
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from typing import Annotated, Literal
+from pydantic import Field, model_validator
+from typing import Literal
+from materials import (
+    Label,
+    Positive,
+    Record,
+    Review,
+    Specification,
+    Thermal,
+    review_status,
+)
 import json
 from datetime import date
 from pathlib import Path
@@ -13,15 +22,6 @@ except ModuleNotFoundError as exc:
     if exc.name != "mechspc_native":
         raise
     native = None
-
-Positive = Annotated[float, Field(ge=0.000001, le=1e6)]
-Label = Annotated[str, Field(min_length=1, max_length=80)]
-
-
-class Record(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid", strict=True, allow_inf_nan=False, str_strip_whitespace=True
-    )
 
 
 class Component(Record):
@@ -58,7 +58,9 @@ class Provenance(Record):
     reference: Label
     supplier: Label | None = None
     lot: Label | None = None
-    quote_date: str | None = Field(default=None, pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    quote_date: str | None = Field(
+        default=None, pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    )
 
     @model_validator(mode="after")
     def check_supplier(self):
@@ -73,6 +75,9 @@ class Provenance(Record):
 
 
 class Stock(Record):
+    specification: Specification | None = None
+    thermal: Thermal | None = None
+    review: Review | None = None
     provenance: Provenance | None = None
     min_c: float | None = Field(default=None, ge=-273.15, le=10000)
     max_c: float | None = Field(default=None, ge=-273.15, le=10000)
@@ -99,12 +104,20 @@ class Stock(Record):
             evidence = self.provenance.expansion
             if evidence and self.cte_um_mk is None:
                 raise ValueError("Expansion evidence needs a CTE value")
-            if evidence and evidence.standard_uncertainty is not None and self.end_cte is not None:
+            if (
+                evidence
+                and evidence.standard_uncertainty is not None
+                and self.end_cte is not None
+            ):
                 raise ValueError("CTE uncertainty requires a constant coefficient")
             if not self.source:
                 raise ValueError("Include a source for the material record")
             if self.provenance.quote_date and self.price_usd is None:
                 raise ValueError("Include the stock price for a dated quote")
+        if self.specification and self.composition:
+            raise ValueError("Choose exact composition or an interval specification")
+        if self.review and not self.provenance:
+            raise ValueError("A review requires traceable stock")
         if self.optics and self.model_dump(exclude={"price_usd"}) != CATALOG.get(
             self.name
         ):
@@ -124,7 +137,14 @@ def unique(items):
 
 
 CATALOG = {
-    r["name"]: {**r, "end_cte": None, "provenance": None}
+    r["name"]: {
+        **r,
+        "end_cte": None,
+        "provenance": None,
+        "specification": None,
+        "thermal": None,
+        "review": None,
+    }
     for r in json.loads(Path(__file__).with_name("glasses.json").read_text())
 }
 for item in CATALOG.values():
@@ -132,6 +152,7 @@ for item in CATALOG.values():
 
 
 class Design(Record):
+    require_review: bool = False
     start_c: float = Field(default=20, ge=-273.15, le=10000)
     shape: Literal["spacer", "window"] = "spacer"
     name: Label
@@ -206,8 +227,17 @@ def uncertainties(stock: Stock, design: Design, volume: float, movement: float |
     mass_u = drift_u = None
     if density and density.standard_uncertainty is not None:
         mass_u = volume / 1000 * density.standard_uncertainty
-    if movement is not None and expansion_record and expansion_record.standard_uncertainty is not None:
-        drift_u = design.length_mm * abs(design.delta_k) * expansion_record.standard_uncertainty / 1000
+    if (
+        movement is not None
+        and expansion_record
+        and expansion_record.standard_uncertainty is not None
+    ):
+        drift_u = (
+            design.length_mm
+            * abs(design.delta_k)
+            * expansion_record.standard_uncertainty
+            / 1000
+        )
     return mass_u, drift_u
 
 
@@ -262,12 +292,34 @@ def compare(design: Design):
             ("Mass", mass, mass_u, design.mass_limit_g),
             ("Drift", movement, drift_u, design.movement_limit_um),
         ]:
-            if uncertainty is not None and abs(value) <= limit < abs(value) + uncertainty:
+            if (
+                uncertainty is not None
+                and abs(value) <= limit < abs(value) + uncertainty
+            ):
                 missing.append(f"{label} margin at 1σ")
+        status = review_status(stock)
+        if status in ("stale", "disputed") or (
+            design.require_review and status != "accepted"
+        ):
+            missing.append(f"Source review ({status})")
+        thermal = stock.thermal
+        diffusivity = (
+            (
+                thermal.conductivity_w_mk
+                / (stock.density_g_cm3 * 1000 * thermal.heat_capacity_j_kgk)
+            )
+            if thermal
+            else None
+        )
         moles = {c.name: c.mass_pct / c.molar_g_mol for c in stock.composition}
         total = sum(moles.values())
         rows.append(
             dict(
+                review_status=status,
+                composition_bounds=stock.specification.bounds()
+                if stock.specification
+                else [],
+                diffusivity_m2_s=diffusivity,
                 optical=optical,
                 mean_cte=mean_cte,
                 drift_issue=reason,
@@ -283,7 +335,7 @@ def compare(design: Design):
         )
     return dict(
         engine="rust" if native else "python",
-        solver="axisymmetric-3",
+        solver="axisymmetric-4",
         volume_mm3=volume,
         rows=rows,
     )

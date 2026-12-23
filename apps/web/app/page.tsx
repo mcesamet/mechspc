@@ -21,6 +21,13 @@ import {
   Wallet,
   ChevronDown,
 } from "lucide-react";
+import {
+  readSpecification,
+  Evidence,
+  ImportStock,
+  Intervals,
+  ThermalFields,
+} from "./Materials";
 import { Library, Spectrum } from "./Library";
 import elements from "./elements.json";
 import { Theme } from "./Theme";
@@ -124,27 +131,41 @@ function MeasurementFields({ initial }: { initial?: Stock }) {
     const value = initial?.provenance?.[key];
     return (
       <details key={key}>
-        <summary>{label} evidence <ChevronDown /></summary>
+        <summary>
+          {label} evidence <ChevronDown />
+        </summary>
         <p>Optional. Supply all starred fields when recording a measurement.</p>
-        {([
-          ["citation", "Source, revision and page *"],
-          ["method", "Measurement method *"],
-          ["conditions", "Test conditions *"],
-          ["license", "License or usage terms *"],
-          ["direction", "Material direction"],
-        ] as const).map(([field, title]) => (
+        {(
+          [
+            ["citation", "Source, revision and page *"],
+            ["method", "Measurement method *"],
+            ["conditions", "Test conditions *"],
+            ["license", "License or usage terms *"],
+            ["direction", "Material direction"],
+          ] as const
+        ).map(([field, title]) => (
           <label key={field}>
             {title}
-            <input name={key + "_" + field} maxLength={80}
-              defaultValue={value?.[field] ?? ""} />
+            <input
+              name={key + "_" + field}
+              maxLength={80}
+              defaultValue={value?.[field] ?? ""}
+            />
           </label>
         ))}
         <label>
           Standard uncertainty ({unit})
-          <input name={key + "_u"} type="number" min="0" step="any"
-            defaultValue={value?.standard_uncertainty ?? ""} />
+          <input
+            name={key + "_u"}
+            type="number"
+            min="0"
+            step="any"
+            defaultValue={value?.standard_uncertainty ?? ""}
+          />
         </label>
-        {key === "expansion" && <p>Uncertainty applies only to constant CTE.</p>}
+        {key === "expansion" && (
+          <p>Uncertainty applies only to constant CTE.</p>
+        )}
       </details>
     );
   });
@@ -159,6 +180,7 @@ function Mixture({
   onAdd: (s: Stock) => void;
   names: string[];
 }) {
+  const [ranges, setRanges] = useState(Boolean(initial?.specification));
   const [record, setRecord] = useState(Boolean(initial?.provenance));
   const [mix, update] = useState<Component[]>(initial?.composition ?? []);
   const [error, setError] = useState("");
@@ -170,7 +192,14 @@ function Mixture({
         const text = (key: string) => String(form.get(key)).trim();
         function measurement(key: string) {
           const get = (field: string) => text(key + "_" + field);
-          const fields = ["citation", "method", "conditions", "license", "direction", "u"];
+          const fields = [
+            "citation",
+            "method",
+            "conditions",
+            "license",
+            "direction",
+            "u",
+          ];
           if (!fields.some(get)) return null;
           return {
             citation: get("citation"),
@@ -181,7 +210,17 @@ function Mixture({
             standard_uncertainty: get("u") ? Number(get("u")) : null,
           };
         }
-        const stock = {
+        const stock: Stock = {
+          thermal: form.has("has_thermal")
+            ? {
+                conductivity_w_mk: Number(text("conductivity")),
+                heat_capacity_j_kgk: Number(text("cp")),
+                temperature_c: Number(text("thermal_c")),
+                reference: text("thermal_ref"),
+              }
+            : null,
+          review: initial?.review,
+          specification: ranges ? readSpecification(form) : null,
           name: text("name"),
           density_g_cm3: Number(text("density")),
           cte_um_mk: text("cte") ? Number(text("cte")) : null,
@@ -190,17 +229,19 @@ function Mixture({
           max_c: text("max") ? Number(text("max")) : null,
           end_cte: text("end") ? Number(text("end")) : null,
           source: text("source"),
-          provenance: record ? {
-            density: measurement("density"),
-            expansion: measurement("expansion"),
-            grade: text("grade"),
-            condition: text("condition"),
-            reference: text("reference"),
-            supplier: text("supplier") || null,
-            lot: text("lot") || null,
-            quote_date: text("quote_date") || null,
-          } : null,
-          composition: mix,
+          provenance: record
+            ? {
+                density: measurement("density"),
+                expansion: measurement("expansion"),
+                grade: text("grade"),
+                condition: text("condition"),
+                reference: text("reference"),
+                supplier: text("supplier") || null,
+                lot: text("lot") || null,
+                quote_date: text("quote_date") || null,
+              }
+            : null,
+          composition: ranges ? [] : mix,
         };
         if (names.some((n) => n.toLowerCase() === stock.name.toLowerCase()))
           return setError("Choose a unique material name");
@@ -300,98 +341,137 @@ function Mixture({
         />
       </label>
       <label className="trace-toggle">
-        <input type="checkbox" checked={record}
-          onChange={(e) => setRecord(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={record}
+          disabled={Boolean(initial?.review)}
+          onChange={(e) => setRecord(e.target.checked)}
+        />
         Include a traceable stock record
       </label>
       {record && (
         <fieldset className="trace-record">
           <legend>Material identity</legend>
-          <p>Enter the source above. A lot needs a supplier. A dated quote also needs a price.</p>
-          {([
-            ["grade", "Commercial grade", true],
-            ["condition", "Treatment or condition", true],
-            ["reference", "Document revision and page", true],
-            ["supplier", "Supplier", false],
-            ["lot", "Batch or lot", false],
-            ["quote_date", "Quote date", false],
-          ] as const).map(([key, title, required]) => (
+          <p>
+            Enter the source above. A lot needs a supplier. A dated quote also
+            needs a price.
+          </p>
+          {(
+            [
+              ["grade", "Commercial grade", true],
+              ["condition", "Treatment or condition", true],
+              ["reference", "Document revision and page", true],
+              ["supplier", "Supplier", false],
+              ["lot", "Batch or lot", false],
+              ["quote_date", "Quote date", false],
+            ] as const
+          ).map(([key, title, required]) => (
             <label key={key}>
-              {title}{required ? " *" : ""}
-              <input name={key} type={key === "quote_date" ? "date" : "text"}
-                required={required} maxLength={80}
-                defaultValue={initial?.provenance?.[key] ?? ""} />
+              {title}
+              {required ? " *" : ""}
+              <input
+                name={key}
+                type={key === "quote_date" ? "date" : "text"}
+                required={required}
+                maxLength={80}
+                defaultValue={initial?.provenance?.[key] ?? ""}
+              />
             </label>
           ))}
           <MeasurementFields initial={initial} />
         </fieldset>
       )}
+      <ThermalFields initial={initial?.thermal} />
       <h3>Composition</h3>
-      <p>
-        Choose an element symbol to fill its standard molar mass. Adjust for
-        your sample if needed.
-      </p>
+      <label className="trace-toggle">
+        <input
+          type="checkbox"
+          checked={ranges}
+          onChange={(e) => setRanges(e.target.checked)}
+        />
+        Use composition ranges
+      </label>
+      {!ranges && (
+        <p>
+          Choose an element symbol to fill its standard molar mass. Adjust for
+          your sample if needed.
+        </p>
+      )}
       <datalist id="elements">
         {Object.keys(elements).map((symbol) => (
           <option key={symbol} value={symbol} />
         ))}
       </datalist>
-      {mix.map((item, i) => (
-        <div className="mix" key={i}>
-          {(["name", "mass_pct", "molar_g_mol"] as const).map((key, k) => (
-            <label key={key}>
-              {["Element", "Mass %", "g/mol"][k]}
-              <input
-                required
-                type={k ? "number" : "text"}
-                step="any"
-                list={k ? undefined : "elements"}
-                value={item[key]}
-                onChange={(e) =>
-                  update(
-                    mix.map((m, j) =>
-                      i === j
-                        ? {
-                            ...m,
-                            ...(!k && Object.hasOwn(elements, e.target.value)
-                              ? {
-                                  molar_g_mol:
-                                    elements[
-                                      e.target.value as keyof typeof elements
-                                    ],
-                                }
-                              : {}),
-                            [key]: k
-                              ? e.target.value === ""
-                                ? ""
-                                : Number(e.target.value)
-                              : e.target.value,
-                          }
-                        : m,
-                    ),
-                  )
-                }
-              />
-            </label>
+      {ranges ? (
+        <Intervals initial={initial?.specification} />
+      ) : (
+        <>
+          {mix.map((item, i) => (
+            <div className="mix" key={i}>
+              {(["name", "mass_pct", "molar_g_mol"] as const).map((key, k) => (
+                <label key={key}>
+                  {["Element", "Mass %", "g/mol"][k]}
+                  <input
+                    required
+                    type={k ? "number" : "text"}
+                    step="any"
+                    list={k ? undefined : "elements"}
+                    value={item[key]}
+                    onChange={(e) =>
+                      update(
+                        mix.map((m, j) =>
+                          i === j
+                            ? {
+                                ...m,
+                                ...(!k &&
+                                Object.hasOwn(elements, e.target.value)
+                                  ? {
+                                      molar_g_mol:
+                                        elements[
+                                          e.target
+                                            .value as keyof typeof elements
+                                        ],
+                                    }
+                                  : {}),
+                                [key]: k
+                                  ? e.target.value === ""
+                                    ? ""
+                                    : Number(e.target.value)
+                                  : e.target.value,
+                              }
+                            : m,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+              ))}
+              <button
+                type="button"
+                title="Remove"
+                onClick={() => update(mix.filter((_, j) => i !== j))}
+              >
+                <X />
+              </button>
+            </div>
           ))}
           <button
             type="button"
-            title="Remove"
-            onClick={() => update(mix.filter((_, j) => i !== j))}
+            onClick={() =>
+              update([...mix, { name: "", mass_pct: 0, molar_g_mol: 0 }])
+            }
           >
-            <X />
+            <Plus />
+            Add element
           </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        onClick={() =>
-          update([...mix, { name: "", mass_pct: 0, molar_g_mol: 0 }])
-        }
-      >
-        <Plus />
-        Add element
-      </button>
+        </>
+      )}
+      {initial?.review && (
+        <p>
+          Editing reviewed values makes the source review stale until checked
+          again.
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       <button className="primary submit">
         {initial ? "Update material" : "Add to comparison"}
@@ -492,7 +572,10 @@ export default function Page() {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
   function field(
-    key: Exclude<keyof Design, "name" | "stocks" | "selected" | "shape">,
+    key: Exclude<
+      keyof Design,
+      "require_review" | "name" | "stocks" | "selected" | "shape"
+    >,
     label: string,
     unit: string,
   ) {
@@ -665,6 +748,16 @@ export default function Page() {
                   {field("movement_limit_um", "Drift limit", "µm")}
                   {field("budget_usd", "Budget", "$")}
                   {field("shared_usd", "Shared costs", "$")}
+                  <label className="review-switch">
+                    <input
+                      type="checkbox"
+                      checked={d.require_review ?? false}
+                      onChange={(e) =>
+                        update({ require_review: e.target.checked })
+                      }
+                    />
+                    Require accepted source review
+                  </label>
                 </details>
               </div>
               <Viewport
@@ -683,11 +776,22 @@ export default function Page() {
                   <b>{stock.name}</b>
                   <Status row={row} />
                 </div>
+                {row?.diffusivity_m2_s != null && (
+                  <small className="gap">
+                    Thermal diffusivity · {row.diffusivity_m2_s.toPrecision(4)}{" "}
+                    m²/s at {stock.thermal?.temperature_c} °C
+                  </small>
+                )}
                 {row && (row.mass_u_g != null || row.movement_u_um != null) && (
                   <small className="gap">
-                    Material uncertainty (1σ) · Mass {row.mass_u_g == null
-                      ? "unknown" : row.mass_u_g.toPrecision(4) + " g"} · Drift {row.movement_u_um == null
-                      ? "unknown" : row.movement_u_um.toPrecision(4) + " µm"}
+                    Material uncertainty (1σ) · Mass{" "}
+                    {row.mass_u_g == null
+                      ? "unknown"
+                      : row.mass_u_g.toPrecision(4) + " g"}{" "}
+                    · Drift{" "}
+                    {row.movement_u_um == null
+                      ? "unknown"
+                      : row.movement_u_um.toPrecision(4) + " µm"}
                   </small>
                 )}
                 {row?.missing.length ? (
@@ -745,6 +849,12 @@ export default function Page() {
                   Material comparison
                 </h2>
                 <div className="actions">
+                  <button
+                    disabled={d.stocks.length >= 30}
+                    onClick={() => open("Import CSV")}
+                  >
+                    Import CSV
+                  </button>
                   <button
                     disabled={d.stocks.length >= 30}
                     onClick={() => open("Glass library")}
@@ -881,6 +991,18 @@ export default function Page() {
             }}
           />
         )}
+        {modal === "Import CSV" && (
+          <ImportStock
+            existing={d.stocks.map((s) => s.name)}
+            add={(items) => {
+              update({
+                stocks: [...d.stocks, ...items],
+                selected: d.stocks.length,
+              });
+              open("");
+            }}
+          />
+        )}
         {modal === "Glass library" && (
           <Library
             names={d.stocks.map((s) => s.name.toLowerCase())}
@@ -903,22 +1025,39 @@ export default function Page() {
             {stock.provenance && (
               <section className="trace-record">
                 <h3>Builder-supplied record</h3>
-                <p>{stock.provenance.grade} · {stock.provenance.condition}</p>
+                <p>
+                  {stock.provenance.grade} · {stock.provenance.condition}
+                </p>
                 <p>Reference · {stock.provenance.reference}</p>
-                {stock.provenance.supplier && <p>Supplier · {stock.provenance.supplier}</p>}
+                {stock.provenance.supplier && (
+                  <p>Supplier · {stock.provenance.supplier}</p>
+                )}
                 {stock.provenance.lot && <p>Lot · {stock.provenance.lot}</p>}
-                {stock.provenance.quote_date && <p>Quote · {stock.provenance.quote_date}</p>}
+                {stock.provenance.quote_date && (
+                  <p>Quote · {stock.provenance.quote_date}</p>
+                )}
                 {properties.map(([key, title, unit]) => {
                   const evidence = stock.provenance?.[key];
-                  return evidence && (
-                    <div key={key}>
-                      <h3>{title} evidence</h3>
-                      <p>{evidence.citation} · {evidence.method}</p>
-                      <p>{evidence.conditions} · {evidence.direction ?? "Direction unspecified"}</p>
-                      <p>Usage · {evidence.license}</p>
-                      <p>Standard uncertainty · {evidence.standard_uncertainty == null
-                        ? "Unknown" : evidence.standard_uncertainty + " " + unit}</p>
-                    </div>
+                  return (
+                    evidence && (
+                      <div key={key}>
+                        <h3>{title} evidence</h3>
+                        <p>
+                          {evidence.citation} · {evidence.method}
+                        </p>
+                        <p>
+                          {evidence.conditions} ·{" "}
+                          {evidence.direction ?? "Direction unspecified"}
+                        </p>
+                        <p>Usage · {evidence.license}</p>
+                        <p>
+                          Standard uncertainty ·{" "}
+                          {evidence.standard_uncertainty == null
+                            ? "Unknown"
+                            : evidence.standard_uncertainty + " " + unit}
+                        </p>
+                      </div>
+                    )
                   );
                 })}
               </section>
@@ -976,8 +1115,34 @@ export default function Page() {
                 </form>
               </>
             )}
+            <Evidence
+              stock={stock}
+              row={row}
+              replace={(item) => {
+                update({
+                  stocks: d.stocks.map((s, i) => (i === d.selected ? item : s)),
+                });
+                open("");
+              }}
+            />
             <h3>Composition</h3>
-            {stock.composition.length ? (
+            {stock.specification ? (
+              <>
+                <p>
+                  Feasible {stock.specification.basis} percentages · total 100%.
+                  Limits are coupled.
+                </p>
+                {row?.composition_bounds?.map((b) => (
+                  <p key={b.name}>
+                    {b.name}
+                    {b.name === stock.specification?.balance
+                      ? " (balance)"
+                      : ""}{" "}
+                    · {b.low}–{b.high}%
+                  </p>
+                ))}
+              </>
+            ) : stock.composition.length ? (
               stock.composition.map((c) => (
                 <p key={c.name}>
                   {c.name} · {c.mass_pct}% mass ·{" "}

@@ -43,6 +43,8 @@ cargo test --locked --release -p mechspc-core
 | DC | Removing auxiliaries and applying efficiency recovers RF output, energy adds across split contacts | Bus demand and energy |
 | Materials and optics | Annular area factorization, mass conversion, reversal of constant-CTE movement and the plane plate focus law | Mass, signed displacement and focus shift |
 
+[Materials](MATERIALS.md) adds two rational proofs for interval projection and the thermal diffusivity formula. Separate Python tests cover the implementation, including 64 combinations of bounds compared with enumeration. The original Rust fixture covers the rows above.
+
 The four rows cover a 2.2 GHz example, low and high parameter extremes and fractional inputs. Some combinations intentionally exceed model applicability to exercise arithmetic. In the Rust test the sample index also supplies a synthetic optical index for a separate plate check. Real optical and radio indices require distinct measurements.
 
 Lean verifies consequences of definitions and assumptions. A wrong physical model can satisfy every identity. The current proofs do not establish SI dimensional typing, correctness of floating-point code for arbitrary inputs, accuracy of logarithms or special functions, real material behavior, or flight safety. Independently check [radio assumptions](RADIO.md), [scientific comparisons](ENGINE.md) and [bench evidence](CAMERA.md).

@@ -6,8 +6,10 @@ from uuid import uuid4
 import json
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from science import Design, compare, CATALOG, Stock, native
+from materials import Decision, Review, Specification, fingerprint
+from catalog_import import preview
 from studies import inspect_design, run_study
 
 
@@ -47,7 +49,7 @@ def schema():
 def health():
     with database() as (db, _):
         db.execute("SELECT 1")
-    return {"ready": True,"engine":"rust" if native else "python"}
+    return {"ready": True, "engine": "rust" if native else "python"}
 
 
 @app.post("/api/revisions", status_code=201)
@@ -78,3 +80,23 @@ def history():
 @app.get("/api/catalog")
 def catalog():
     return [Stock(**record, price_usd=None) for record in CATALOG.values()]
+
+
+app.post("/api/catalog/preview")(preview)
+
+
+@app.post("/api/catalog/review")
+def record_review(stock: Stock, decision: Decision):
+    if stock.provenance is None:
+        raise HTTPException(422, "A review requires traceable stock")
+    details = {
+        **decision.model_dump(),
+        "recorded": datetime.now(timezone.utc).date().isoformat(),
+    }
+    record = Review(**details, snapshot=fingerprint(stock, details))
+    return Stock(**{**stock.model_dump(), "review": record})
+
+
+@app.post("/api/catalog/bounds")
+def bounds(specification: Specification):
+    return specification.bounds()

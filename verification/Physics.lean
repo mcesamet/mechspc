@@ -108,3 +108,23 @@ theorem energyPerBit (p t b rate : Rat) (_ht : 0 < t) (hb : 0 < b) (hr : 0 < rat
   grind
 
 end Physics
+
+namespace Physics
+
+-- The other components jointly occupy an interval [lo, hi].
+-- Conservation clips the component's valid range to [100-hi, 100-lo].
+theorem compositionProjection (part rest a b lo hi : Rat)
+    (total : part + rest = 100) :
+    (a ≤ part ∧ part ≤ b ∧ lo ≤ rest ∧ rest ≤ hi) ↔
+    (max a (100-hi) ≤ part ∧ part ≤ min b (100-lo)) := by
+  grind
+
+-- k in W/(m K), density in g/cm³, specific heat in J/(kg K).
+def diffusivity (k density cp : Rat) := k / (1000 * density * cp)
+
+theorem diffusivityUnits (k density cp : Rat) (hd : density > 0) (hc : cp > 0) :
+    diffusivity k density cp * (1000 * density * cp) = k := by
+  unfold diffusivity
+  exact Rat.div_mul_cancel (Rat.ne_of_gt (Rat.mul_pos (Rat.mul_pos (by decide) hd) hc))
+
+end Physics

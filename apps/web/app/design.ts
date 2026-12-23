@@ -7,7 +7,27 @@ export type Measurement = {
   direction: string | null;
   standard_uncertainty: number | null;
 };
+type Band = { name: string; low: number; high: number };
 export type Stock = {
+  specification?: {
+    basis: "mass" | "atomic";
+    bands: Band[];
+    balance: string | null;
+  } | null;
+  thermal?: {
+    conductivity_w_mk: number;
+    heat_capacity_j_kgk: number;
+    temperature_c: number;
+    reference: string;
+  } | null;
+  review?: {
+    author: string;
+    reviewer: string;
+    decision: "accepted" | "disputed";
+    notes: string;
+    recorded: string;
+    snapshot: string;
+  } | null;
   provenance?: {
     density?: Measurement | null;
     expansion?: Measurement | null;
@@ -30,6 +50,7 @@ export type Stock = {
   composition: Component[];
 };
 export const example = {
+  require_review: false,
   name: "Camera spacer",
   start_c: 20,
   shape: "spacer" as "spacer" | "window",
@@ -60,6 +81,9 @@ export const example = {
 };
 export type Design = typeof example;
 export type Row = {
+  review_status?: "accepted" | "unreviewed" | "disputed" | "stale";
+  composition_bounds?: Band[];
+  diffusivity_m2_s?: number | null;
   optical?: {
     shifts_um: number[];
     spread_um: number;

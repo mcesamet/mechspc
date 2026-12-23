@@ -26,13 +26,15 @@ The stack uses loopback and development credentials. Keep it on a trusted machin
 2. Increase the change to 60 K. The predicted movement reaches 27.6 µm. Compare alternatives on mass, cost and movement, then inspect the geometry in 3D.
 3. Open **Developer** to sweep a parameter, compare margins and export the study. Reopen the saved revision to check the assumptions behind the decision.
 
+Try **Import CSV → Load example CSV → Preview rows** to compare two illustrative grades. The [materials guide](docs/MATERIALS.md) explains the accepted columns, live balance calculation and review workflow.
+
 For a supplier-backed comparison, choose **Add material** and enable **Include a traceable stock record**. Enter the commercial grade, treatment, document revision and source. Add a supplier, batch and dated price when available. Inspect the record through **Material evidence** and save a revision before updating a quote. These are builder-supplied records. The app checks completeness and dates without certifying the source.
 
 Expand **Density evidence** or **Expansion evidence** to record the measurement method, conditions, citation and usage terms. Optional standard uncertainties show how much density and constant expansion uncertainty contribute to mass and drift. A nominal result that crosses a limit at one standard deviation is marked incomplete. See [calculation details and limitations](docs/IMPLEMENTATION.md#material-measurement-evidence-and-uncertainty).
 
 | Workspace | What you can investigate |
 |---|---|
-| [Materials and chemistry](docs/CAMERA.md) | Density, composition, atomic percentages, expansion intervals and stock costs |
+| [Materials and chemistry](docs/MATERIALS.md) | CSV previews, composition ranges, thermal diffusivity, source reviews and uncertainty |
 | [Optical windows](docs/GLASS.md) | Twelve glass grades, chromatic focus shift, reflection and temperature limits |
 | [Radio & power](docs/RADIO.md) | Wavelength, link margin, Doppler, antenna mismatch, bandwidth, current and contact energy |
 | [Developer](docs/DEVELOPER.md) | Feasibility, parameter sweeps, Pareto comparisons, JSON replay and scientific references |
@@ -43,7 +45,7 @@ Expand **Density evidence** or **Expansion evidence** to record the measurement 
 
 Rust supplies the core equations, Axum serves radio studies and PyO3 connects the core to FastAPI. Next.js, TypeScript and Three.js provide the interface. An optional Python worker exercises 15 scientific packages and independently checks radio exports.
 
-Lean proves selected algebraic identities over rational numbers. Rust tests compare production calculations with 56 exact reference values. These checks cover specific assumptions and cases. See [proof coverage and limitations](docs/VERIFICATION.md).
+Lean proves 19 algebraic identities over rational numbers. Rust tests compare production calculations with 56 exact reference values. These checks cover specific assumptions and cases. See [proof coverage and limitations](docs/VERIFICATION.md).
 
 ```sh
 # Linux x86-64 with curl, tar, zstd and Docker
@@ -65,7 +67,7 @@ cargo run --locked --release -p mechspc-radio
 (cd apps/web && npm ci && npm run dev -- --webpack -p 3001)
 ```
 
-The standalone API defaults to SQLite. Run `(cd services/api && uv run --frozen python -m pytest -q)` for Python tests. With Python Playwright and Chromium installed, run `python tests/browser.py`, `python tests/developer.py` and `python tests/radio.py` against Compose. Set `WORKBENCH_URL` for another origin. Use a disposable database because browser tests save revisions.
+The standalone API defaults to SQLite. Run `(cd services/api && uv run --frozen python -m pytest -q)` for Python tests. With Python Playwright and Chromium installed, run `python tests/browser.py`, `python tests/developer.py` `python tests/materials.py` and `python tests/radio.py` against Compose. Set `WORKBENCH_URL` for another origin. Use a disposable database because browser tests save revisions.
 
 ## Project direction
 

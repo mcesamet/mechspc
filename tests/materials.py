@@ -1,0 +1,80 @@
+"""Exercise import, evidence and stale decisions against the running web stack."""
+
+import os
+import shutil
+from playwright.sync_api import sync_playwright, expect
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(
+        executable_path=shutil.which("chromium"), args=["--disable-webgl"]
+    )
+    p = browser.new_page(color_scheme="dark", viewport={"width": 390, "height": 844})
+    p.set_default_timeout(6500)
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(os.getenv("WORKBENCH_URL", "http://127.0.0.1:3000"))
+    analysis = p.locator(".results")
+    dialog = p.locator("dialog")
+    expect(analysis).to_contain_text("13.74")
+
+    def click(text):
+        p.get_by_text(text, exact=True).click()
+
+    def field(name, val):
+        dialog.locator(f'[name="{name}"]').fill(val)
+
+    def inspect():
+        p.get_by_title("Inspect Demo alloy").click()
+
+    click("Import CSV")
+    click("Load example CSV")
+    csv = p.get_by_label("CSV data")
+    original = csv.input_value()
+    csv.fill(original + original.splitlines()[1])
+    click("Preview rows")
+    expect(dialog).to_contain_text("Duplicate material")
+    expect(dialog.get_by_role("button", name="Import 2 materials")).to_be_disabled()
+    csv.fill(original)
+    click("Preview rows")
+    click("Import 2 materials")
+    expect(analysis).to_contain_text("Demo alloy")
+    inspect()
+    click("Edit material")
+    p.get_by_label("Use composition ranges").check()
+    field("component", "Mg")
+    field("low", "1")
+    field("high", "2")
+    field("balance", "Al")
+    expect(dialog).to_contain_text("Al 98–99%")
+    p.get_by_label("Add thermal properties").check()
+    field("conductivity", "135")
+    field("cp", "1000")
+    field("thermal_c", "20")
+    field("thermal_ref", "Demo record")
+    assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth")
+    click("Update material")
+    expect(analysis).to_contain_text("Thermal diffusivity")
+    p.get_by_text("Design limits & costs").click()
+    p.get_by_label("Require accepted source review").check()
+    expect(analysis).to_contain_text("Source review (unreviewed)")
+    inspect()
+    expect(dialog).to_contain_text("Al (balance) · 98–99%")
+    p.get_by_text("Source review · unreviewed").click()
+    field("author", "Builder")
+    field("reviewer", "Builder")
+    field("notes", "Example verification")
+    dialog.locator("select").select_option("accepted")
+    click("Record review")
+    expect(dialog).to_contain_text("Reviewer must differ")
+    field("reviewer", "Reviewer B")
+    click("Record review")
+    expect(analysis).to_contain_text("Within limits")
+    inspect()
+    click("Edit material")
+    field("price", "13")
+    click("Update material")
+    expect(analysis).to_contain_text("Source review (stale)")
+    assert p.evaluate("document.body.scrollWidth") <= 390
+    assert not errors, errors
+    browser.close()
+    print("CSV preview, intervals, thermal properties, review and stale edits passed")
