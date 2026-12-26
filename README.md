@@ -10,8 +10,8 @@ The spacer illustrates the distinction between **feasibility** and **verificatio
 | Interfaces | Local web workbench · HTTP and JSON · Model Context Protocol |
 | Implementation | Rust · Python · TypeScript · Lean 4 |
 | Data storage | PostgreSQL under Compose · SQLite for a standalone API · browser storage for radio drafts |
-| Mathematical coverage | 17 registered outputs · 22 rational identities · 2 numerical reference suites |
-| Reference edition | [Source at b70725e](https://github.com/mcesamet/mechspc/tree/b70725e5fcccc0201375b18efdeaf8270c79aa34) · [Current development](https://github.com/mcesamet/mechspc) · [Apache License 2.0](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/LICENSE) |
+| Mathematical coverage | 19 registered outputs · 27 rational identities and bounds · 3 numerical reference suites |
+| Reference edition | [Source at 578476d](https://github.com/mcesamet/mechspc/tree/578476d6f3919ee40e8fc13907a3e71450d1529e) · [Current development](https://github.com/mcesamet/mechspc) · [Apache License 2.0](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/LICENSE) |
 
 ## Contents
 
@@ -58,13 +58,13 @@ The calculation treats temperature as uniform and the faces as free to move. It 
 
 ### Measurement
 
-A bench test compares the same reference faces at stabilized temperatures. Record stock grade, lot, dimensions, fixture drift, temperature, humidity, instrument calibration and repeated readings. Subtract the fixture contribution only when it has been characterized independently. A measurement interval that crosses a limit leaves the decision inconclusive. Testing the mounted camera separately helps distinguish spacer motion from changes in the supports or optics. [Bench procedure](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/CAMERA.md)
+A bench test compares the same reference faces at stabilized temperatures. Record stock grade, lot, dimensions, fixture drift, temperature, humidity, instrument calibration and repeated readings. Subtract the fixture contribution only when it has been characterized independently. A measurement interval that crosses a limit leaves the decision inconclusive. Testing the mounted camera separately helps distinguish spacer motion from changes in the supports or optics. [Bench procedure](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/CAMERA.md)
 
 ## Materials and procurement
 
 A **chemical identity** describes a substance or constituent. A **stock record** describes the material available for a particular build. Two samples with the same nominal composition can differ in heat treatment, processing, porosity and measured properties. MECHSPC therefore stores density, expansion and other engineering measurements separately from composition. [[2]](#references)
 
-The bundled search covers 74,174 chemical identities, 107 polymer entries and 90 mixtures. The editor suggests molar masses for 81 elements. Search terms include names, chemical formulas, CAS numbers and abbreviations. Using a reference creates a starting point for a record. It supplies no evidence that a specific supplier lot meets a design requirement. [Data notices](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/CHEMICALS-LICENSE.txt)
+The bundled search covers 74,174 chemical identities, 107 polymer entries and 90 mixtures. The editor suggests molar masses for 81 elements. Search terms include names, chemical formulas, CAS numbers and abbreviations. Using a reference creates a starting point for a record. It supplies no evidence that a specific supplier lot meets a design requirement. [Data notices](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/CHEMICALS-LICENSE.txt)
 
 ### Composition
 
@@ -84,7 +84,7 @@ For a specification made of ranges, the fractions must also sum to 100%. A 1–2
 
 In the sample CSV, a purchase on 31 January 2025 falls on the last valid day of the alloy quote. Moving the purchase to 1 February makes the quote expire. An unknown price remains unknown. A US$0 quote is a distinct claim. The total includes shared costs and the candidate price. Pack sizes, shipping, machining and waste require separate evidence when they matter.
 
-CSV preview allows errors to be inspected before records enter a design. Saving a stock in the library and saving a design are separate operations. A design keeps its own copy, so restoring an earlier library version does not rewrite the design. Review status records a decision about supplied data and does not authenticate its author. [Material workflow](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/MATERIALS.md)
+CSV preview allows errors to be inspected before records enter a design. Saving a stock in the library and saving a design are separate operations. A design keeps its own copy, so restoring an earlier library version does not rewrite the design. Review status records a decision about supplied data and does not authenticate its author. [Material workflow](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/MATERIALS.md)
 
 ## Thermal physics
 
@@ -108,7 +108,7 @@ The mean CTE over 20–60 °C is 15 µm/(m·K). The part grows 12 µm. Specific 
 
 For a constant coefficient, a standard uncertainty of 1.5 µm/(m·K) over 40 K contributes 1.2 µm of movement uncertainty to a 20 mm part. With nominal motion of 18.4 µm and a 19 µm allowance, the one-standard-deviation upper value reaches 19.6 µm. The nominal result passes but the evidence is incomplete.
 
-Adjacent segments share a knot. The solver combines its weights before propagating uncertainty. Independent contributions combine in quadrature. Shared errors can add coherently. A missing uncertainty stays unknown. This treatment does not quantify interpolation error, temperature gradients, geometry error or phase changes. [Curve implementation](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/temperature.py)
+Adjacent segments share a knot. The solver combines its weights before propagating uncertainty. Independent contributions combine in quadrature. Shared errors can add coherently. A missing uncertainty stays unknown. This treatment does not quantify interpolation error, temperature gradients, geometry error or phase changes. [Curve implementation](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/temperature.py)
 
 ## Optical windows
 
@@ -164,7 +164,7 @@ The ideal coherent BPSK error probability assumes additive white Gaussian noise.
 
 For a transmitter delivering 2 W at 40% efficiency, the amplifier draws 5 W. With 1 W of auxiliary load, the bus supplies 6 W, or 1.2 A at 5 V. An eight-minute contact consumes 0.8 Wh, equivalent to 2,880 J. Amplifier dissipation alone is 3 W.
 
-A separate [orbital energy worksheet](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/POWER.md) assumes 12 W of generation for 60 minutes and a continuous 6 W load for 90 minutes. Generation supplies 12 Wh and the base load consumes 9 Wh. An extra 8 W payload uses 2 Wh over 15 minutes, leaving 1 Wh. Extending operation to 25 minutes produces a deficit of one third of a watt-hour. The example excludes battery losses, eclipse reserve and charge-rate limits.
+A separate [orbital energy worksheet](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/POWER.md) assumes 12 W of generation for 60 minutes and a continuous 6 W load for 90 minutes. Generation supplies 12 Wh and the base load consumes 9 Wh. An extra 8 W payload uses 2 Wh over 15 minutes, leaving 1 Wh. Extending operation to 25 minutes produces a deficit of one third of a watt-hour. The example excludes battery losses, eclipse reserve and charge-rate limits.
 
 ## Computational architecture
 
@@ -172,14 +172,14 @@ The browser presents a geometric model and edits design inputs. Next.js routes o
 
 | Component | Responsibility | Entry point |
 |---|---|---|
-| Web application | Workbench, radio, developer tools, Three.js and section drawing | [Page](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/apps/web/app/page.tsx) |
-| Engineering service | Validation, comparison, library and snapshots | [FastAPI](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/main.py) |
-| Mechanical and optical kernels | Annular volume, mass, free motion and plate optics | [Rust core](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/lib.rs) |
-| Native extension | Python access to the compiled core | [PyO3 bindings](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/native/src/lib.rs) |
-| Radio service | Link calculations and range sweep | [Axum](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/radio/src/main.rs) · [Radio kernel](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs) |
-| Persistence | Database connection, library versions and design snapshots | [Storage](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/storage.py) · [Library](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/library.py) |
-| Live calculation check | Compare selected results with rational arithmetic | [Python adapter](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/audit.py) · [Lean executable](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Audit.lean) |
-| Scientific workers | Offline comparisons, conduction and field interpolation | [Scientific](https://github.com/mcesamet/mechspc/tree/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/scientific) · [Simulation](https://github.com/mcesamet/mechspc/tree/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/simulation) |
+| Web application | Workbench, radio, developer tools, Three.js and section drawing | [Page](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/apps/web/app/page.tsx) |
+| Engineering service | Validation, comparison, library and snapshots | [FastAPI](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/main.py) |
+| Mechanical and optical kernels | Annular volume, mass, free motion and plate optics | [Rust core](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/lib.rs) |
+| Native extension | Python access to the compiled core | [PyO3 bindings](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/native/src/lib.rs) |
+| Radio service | Link calculations and range sweep | [Axum](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/radio/src/main.rs) · [Radio kernel](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs) |
+| Persistence | Database connection, library versions and design snapshots | [Storage](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/storage.py) · [Library](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/library.py) |
+| Live calculation check | Compare selected results with rational arithmetic | [Python adapter](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/audit.py) · [Lean executable](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Audit.lean) |
+| Scientific workers | Offline comparisons, conduction and field interpolation | [Scientific](https://github.com/mcesamet/mechspc/tree/578476d6f3919ee40e8fc13907a3e71450d1529e/services/scientific) · [Simulation](https://github.com/mcesamet/mechspc/tree/578476d6f3919ee40e8fc13907a3e71450d1529e/services/simulation) |
 
 ### Local installation
 
@@ -188,7 +188,7 @@ The standard installation uses Git, Docker Compose v2, BuildKit and Linux x86-64
 ```sh
 git clone https://github.com/mcesamet/mechspc.git
 cd mechspc
-git switch --detach b70725e5fcccc0201375b18efdeaf8270c79aa34
+git switch --detach 578476d6f3919ee40e8fc13907a3e71450d1529e
 docker compose up --build -d --wait
 docker compose ps
 curl -fsS http://127.0.0.1:3000/api/health
@@ -205,23 +205,23 @@ Open `http://127.0.0.1:3000`. The engineering health response should report `rea
 | Port 3000 is occupied | Set `PORT=3001` in the local `.env` file and update browser, client and test URLs. |
 | The service fails during startup | Inspect `docker compose ps -a` and `docker compose logs --tail=100 web api radio db`. Redact sensitive data before sharing logs. |
 | Build storage runs low | Check `docker system df` and available space. Preserve database volumes. |
-| A trusted organization proxy requires a CA | See the [Linux build override](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/compose.ca.yaml) and the [installation instructions](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/README.md). |
+| A trusted organization proxy requires a CA | See the [Linux build override](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/compose.ca.yaml) and the [installation instructions](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/README.md). |
 | WebGL is unavailable | Use the section drawing. Check browser hardware acceleration for interactive 3D. |
 | A local development database appears empty | Check whether the API is using SQLite or Compose PostgreSQL and confirm the active origin. |
 | A saved result differs after loading | Compare the original snapshot, equation revision, solver, engine and input data before interpreting the new value. |
 
-For native development the documented baseline is Node.js 24, Python 3.12 with uv, Rust 1.94 and the [pinned Lean release](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/lean-toolchain). The development API and radio service normally listen on ports 9000 and 9010. See the [development commands](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/README.md#develop-without-docker).
+For native development the documented baseline is Node.js 24, Python 3.12 with uv, Rust 1.94 and the [pinned Lean release](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/lean-toolchain). The development API and radio service normally listen on ports 9000 and 9010. See the [development commands](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/README.md#develop-without-docker).
 
 </details>
 
 ### Data retention
 
-Compose exposes the web service on loopback. The installation assumes trusted local users and lacks per-user access controls. Supplier documents, prices and lot numbers may be sensitive. Access to the installation can also imply access to saved records. Follow the [security policy](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/SECURITY.md) for private reporting.
+Compose exposes the web service on loopback. The installation assumes trusted local users and lacks per-user access controls. Supplier documents, prices and lot numbers may be sensitive. Access to the installation can also imply access to saved records. Follow the [security policy](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/SECURITY.md) for private reporting.
 
-- **Design revisions** preserve the design and result at save time. History returns up to 50 recent snapshots. Loading one recalculates the inputs. Download the original to inspect the recorded result.
+- **Design revisions** preserve the design and result at save time. History returns up to 50 recent snapshots. Loading one recalculates the inputs. Download the original to inspect the recorded result. New snapshots also record verification status. The [replay utility](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/tools/replay.py) recalculates the design and compares the original result, equation revision and verification evidence with the current installation. See [replay instructions](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/VERIFICATION.md#replay-a-revision) for exit codes and differences between builds.
 - **Library versions** preserve reusable stock records separately from design revisions. A concurrent update can require reconciliation before a new version is saved.
 - **Radio drafts** use browser storage. Export a copy before moving to a different origin or clearing site data.
-- **Database backups** preserve records beyond individual exports. Follow the [backup procedure](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/README.md#5-save-stop-and-resume) before upgrades. Removing the Compose volume deletes its stored records.
+- **Database backups** preserve records beyond individual exports. Follow the [backup procedure](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/README.md#5-save-stop-and-resume) before upgrades. Removing the Compose volume deletes its stored records.
 
 ## Design studies
 
@@ -258,7 +258,7 @@ docker compose -f compose.simulation.yaml run --rm -T physicsnemo < field.json >
 
 The first worker returns 65 nodal temperatures expressed as rises. The second trains a PhysicsNeMo network on 33 even-indexed nodes, reserving 32 nodes for evaluation. It requires the maximum held-out error to stay within 0.5% of the training peak. This experiment measures interpolation within one field. It gives no evidence of generalization to other geometries, measured hardware or an orbital environment.
 
-The [AI evaluation protocol](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/AI_EVALUATION.md) separately describes how to evaluate retrieval and model training. Proposed experiments and acceptance criteria are distinct from measured results.
+The [AI evaluation protocol](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/AI_EVALUATION.md) separately describes how to evaluate retrieval and model training. Proposed experiments and acceptance criteria are distinct from measured results.
 
 </details>
 
@@ -274,11 +274,11 @@ MECHSPC uses several kinds of evidence. Their scopes overlap, but each answers a
 | Source review | Does the supplied record document a property and its conditions? | A recorded decision cannot establish measurement accuracy by itself. |
 | Bench test | Does a specimen respond as expected under controlled conditions? | Results are specific to the specimen and setup. |
 
-The live checker evaluates volume, mass, signed displacement and available diffusivity. It uses a rational approximation of π and receives the mean CTE or endpoint material properties from the primary calculation. It checks agreement at relative tolerance 2 × 10⁻¹², with zero absolute tolerance. Missing inputs, disagreement and an unavailable checker have distinct meanings. Live agreement leaves curve interpolation, peak tracking, uncertainty, optical calculations and radio calculations outside its scope.
+The live checker evaluates volume, mass, signed displacement and available diffusivity, plate shifts and focus spread. Diameters and refractive indices retain exact binary input values when converted to fractions. It uses a rational approximation of π and receives the mean CTE or endpoint material properties from the primary calculation. It checks agreement at relative tolerance 2 × 10⁻¹², with zero absolute tolerance. Missing inputs, disagreement and an unavailable checker have distinct meanings. Live agreement leaves curve interpolation, peak tracking, uncertainty, reflectance, Abbe number and radio calculations outside its scope.
 
 ### Equation register
 
-The [machine-readable register](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/equations.json) ties result fields to stable identifiers, equation versions, solver revisions, SI expressions, source functions and Lean theorems. The digest identifies the registered evidence and selected source files. A digest change flags older snapshots for review. A change elsewhere in a covered file can also change the digest. Historical results without a digest have unknown provenance.
+The [machine-readable register](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/equations.json) ties result fields to stable identifiers, equation versions, solver revisions, SI expressions, source functions and Lean theorems. The digest identifies the registered evidence and selected source files. A digest change flags older snapshots for review. A change elsewhere in a covered file can also change the digest. Historical results without a digest have unknown provenance.
 
 The tables below show SI expressions before conversion to display units. For example, delay is evaluated in seconds and displayed in milliseconds. The radio noise fixture compares watts after a conversion from dBm. The thermal calculations use kelvin differences and density in kg/m³.
 
@@ -287,7 +287,7 @@ The tables below show SI expressions before conversion to display units. For exa
 <details>
 <summary>Waves · Vacuum wavelength — wavelength_m</summary>
 
-**Vacuum wavelength** · `physics.wave` v1 · `free-space-2`
+**Vacuum wavelength** · `physics.wave` v1 · `free-space-3`
 
 SI expression `c/f` in m · Result field `wavelength_m`
 
@@ -295,14 +295,14 @@ SI expression `c/f` in m · Result field `wavelength_m`
 
 Monochromatic propagation in vacuum. The reference column uses m.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · waveSpeed](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L26) · [physics.csv, column 15](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · waveSpeed](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L26) · [physics.csv, column 15](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Waves · Medium wavelength — medium_wavelength_m</summary>
 
-**Medium wavelength** · `physics.sample` v1 · `free-space-2`
+**Medium wavelength** · `physics.sample` v1 · `free-space-3`
 
 SI expression `c/(f*n)` in m · Result field `medium_wavelength_m`
 
@@ -311,14 +311,14 @@ SI expression `c/(f*n)` in m · Result field `medium_wavelength_m`
 
 Homogeneous medium at the specified frequency, no loss model. The reference column uses m.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · sampleSpeed](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L30) · [physics.csv, column 16](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · sampleSpeed](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L30) · [physics.csv, column 16](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Waves · Wave period — period_s</summary>
 
-**Wave period** · `physics.period` v1 · `free-space-2`
+**Wave period** · `physics.period` v1 · `free-space-3`
 
 SI expression `1/f` in s · Result field `period_s`
 
@@ -326,14 +326,14 @@ SI expression `1/f` in s · Result field `period_s`
 
 Periodic carrier with stable frequency. The reference column uses s.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · photonPeriod](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L35) · [physics.csv, column 17](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · photonPeriod](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L35) · [physics.csv, column 17](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Waves · Photon energy — photon_j</summary>
 
-**Photon energy** · `physics.photon` v1 · `free-space-2`
+**Photon energy** · `physics.photon` v1 · `free-space-3`
 
 SI expression `h*f` in J · Result field `photon_j`
 
@@ -341,14 +341,14 @@ SI expression `h*f` in J · Result field `photon_j`
 
 Single photon at carrier frequency. The reference column uses J.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · photonPeriod](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L35) · [physics.csv, column 18](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · photonPeriod](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L35) · [physics.csv, column 18](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Propagation · One-way light time — delay_ms</summary>
 
-**One-way light time** · `physics.delay` v1 · `free-space-2`
+**One-way light time** · `physics.delay` v1 · `free-space-3`
 
 SI expression `r/c` in s · Result field `delay_ms`
 
@@ -356,14 +356,14 @@ SI expression `r/c` in s · Result field `delay_ms`
 
 Fixed vacuum path, no processing delay. The reference column uses ms.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · rangeRecovery](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L40) · [physics.csv, column 19](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · rangeRecovery](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L40) · [physics.csv, column 19](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Propagation · First-order Doppler shift — doppler_hz</summary>
 
-**First-order Doppler shift** · `physics.shift` v1 · `free-space-2`
+**First-order Doppler shift** · `physics.shift` v1 · `free-space-3`
 
 SI expression `-f*v/c` in Hz · Result field `doppler_hz`
 
@@ -372,14 +372,14 @@ SI expression `-f*v/c` in Hz · Result field `doppler_hz`
 
 Small radial speed compared with c, recession positive. The reference column uses Hz.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · recession](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L44) · [physics.csv, column 20](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · recession](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L44) · [physics.csv, column 20](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Propagation · Fraunhofer distance — far_field_m</summary>
 
-**Fraunhofer distance** · `physics.boundary` v1 · `free-space-2`
+**Fraunhofer distance** · `physics.boundary` v1 · `free-space-3`
 
 SI expression `2*D*D*f/c` in m · Result field `far_field_m`
 
@@ -388,14 +388,14 @@ SI expression `2*D*D*f/c` in m · Result field `far_field_m`
 
 Aperture estimate only, additional screening applies. The reference column uses m.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · apertureScaling](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L49) · [physics.csv, column 21](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · apertureScaling](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L49) · [physics.csv, column 21](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Receiver · Occupied bandwidth — occupied_khz</summary>
 
-**Occupied bandwidth** · `physics.occupied` v1 · `free-space-2`
+**Occupied bandwidth** · `physics.occupied` v1 · `free-space-3`
 
 SI expression `R*(1+a)` in Hz · Result field `occupied_khz`
 
@@ -404,14 +404,14 @@ SI expression `R*(1+a)` in Hz · Result field `occupied_khz`
 
 Ideal raised cosine, one bit per symbol. The reference column uses kHz.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · idealBandwidth](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L53) · [physics.csv, column 22](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · idealBandwidth](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L53) · [physics.csv, column 22](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Receiver · Available thermal noise — noise_dbm</summary>
 
-**Available thermal noise** · `physics.noise` v1 · `free-space-2`
+**Available thermal noise** · `physics.noise` v1 · `free-space-3`
 
 SI expression `k*T*B` in W · Result field `noise_dbm`
 
@@ -420,14 +420,14 @@ SI expression `k*T*B` in W · Result field `noise_dbm`
 
 Matched white thermal noise. Budget reports 10 log10(N/1 mW) in dBm. The reference column uses W.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · noiseScaling](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L57) · [physics.csv, column 23](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · noiseScaling](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L57) · [physics.csv, column 23](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Power · DC bus demand — bus_w</summary>
 
-**DC bus demand** · `physics.bus` v1 · `free-space-2`
+**DC bus demand** · `physics.bus` v1 · `free-space-3`
 
 SI expression `P/eta+A` in W · Result field `bus_w`
 
@@ -437,14 +437,14 @@ SI expression `P/eta+A` in W · Result field `bus_w`
 
 Fixed efficiency and constant auxiliary load. The reference column uses W.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · paBalance](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L61) · [physics.csv, column 24](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · paBalance](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L61) · [physics.csv, column 24](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Power · Contact energy — energy_wh</summary>
 
-**Contact energy** · `physics.chargeEnergy` v1 · `free-space-2`
+**Contact energy** · `physics.chargeEnergy` v1 · `free-space-3`
 
 SI expression `(P/eta+A)*t` in J · Result field `energy_wh`
 
@@ -455,14 +455,14 @@ SI expression `(P/eta+A)*t` in J · Result field `energy_wh`
 
 Constant bus demand throughout contact. The reference column uses Wh.
 
-[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs#L94) · [Lean · splitContact](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L66) · [physics.csv, column 25](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · splitContact](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L66) · [physics.csv, column 25](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Materials · Component mass — mass_g</summary>
 
-**Component mass** · `physics.mass` v1 · `axisymmetric-6`
+**Component mass** · `physics.mass` v1 · `axisymmetric-7`
 
 SI expression `V*rho` in kg · Result field `mass_g`
 
@@ -471,14 +471,14 @@ SI expression `V*rho` in kg · Result field `mass_g`
 
 Uniform bulk density without void corrections. The reference column uses g.
 
-[Implementation · mass_and_motion](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/lib.rs#L9) · [Lean · massUnits](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L71) · [physics.csv, column 26](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · mass_and_motion](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/lib.rs#L11) · [Lean · massUnits](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L71) · [physics.csv, column 26](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Thermal · Free axial movement — movement_um</summary>
 
-**Free axial movement** · `physics.drift` v1 · `axisymmetric-6`
+**Free axial movement** · `physics.drift` v1 · `axisymmetric-7`
 
 SI expression `L*dT*alpha` in m · Result field `movement_um`
 
@@ -488,14 +488,14 @@ SI expression `L*dT*alpha` in m · Result field `movement_um`
 
 Uniform temperature and unconstrained small strain. Fixture uses constant CTE. The reference column uses µm.
 
-[Implementation · mass_and_motion](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/lib.rs#L9) · [Lean · cooling](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L75) · [physics.csv, column 27](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · mass_and_motion](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/lib.rs#L11) · [Lean · cooling](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L75) · [physics.csv, column 27](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Optics · Plane plate focus shift — optical.shifts_um</summary>
 
-**Plane plate focus shift** · `physics.focus` v1 · `axisymmetric-6`
+**Plane plate focus shift** · `physics.focus` v1 · `axisymmetric-7`
 
 SI expression `z*(1-1/n)` in m · Result field `optical.shifts_um`
 
@@ -504,14 +504,48 @@ SI expression `z*(1-1/n)` in m · Result field `optical.shifts_um`
 
 Paraxial plane-parallel window in air. Fixture checks the d line only. The reference column uses µm.
 
-[Implementation · plate](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/lib.rs#L22) · [Lean · focusLaw](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L80) · [physics.csv, column 28](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv)
+[Implementation · plate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/lib.rs#L30) · [Lean · focusLaw](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L80) · [physics.csv, column 28](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
+
+</details>
+
+<details>
+<summary>Power · Amplifier loss and auxiliary power — tx_heat_w</summary>
+
+**Amplifier loss and auxiliary power** · `physics.wasteHeat` v1 · `free-space-3`
+
+SI expression `P*(1-eta)/eta+A` in W · Result field `tx_heat_w`
+
+- `P` — RF power (W), 1e-6 to 1e5 W
+- `eta` — Efficiency (1), 0.01 to 100 %
+- `A` — Auxiliary power (W), 0 to 1e5 W
+
+Steady conversion efficiency. All auxiliary consumption is counted as dissipation. The reference column uses W.
+
+[Implementation · evaluate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs#L100) · [Lean · contactBalance](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L163) · [physics.csv, column 29](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
+
+</details>
+
+<details>
+<summary>Optics · F–C focus spread — optical.spread_um</summary>
+
+**F–C focus spread** · `physics.dispersion` v1 · `axisymmetric-7`
+
+SI expression `z*(blue-red)/(blue*red)` in m · Result field `optical.spread_um`
+
+- `z` — Plate thickness (m), positive
+- `blue` — F-line refractive index (1), positive, F greater than C for catalog glasses
+- `red` — C-line refractive index (1), positive, F greater than C for catalog glasses
+
+Paraxial unrestrained plane plate in air with normal dispersion. The exact fixture uses synthetic indices. The reference column uses µm.
+
+[Implementation · plate](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/lib.rs#L30) · [Lean · focusDifference](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L198) · [physics.csv, column 30](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv)
 
 </details>
 
 <details>
 <summary>Thermal · Endpoint expansion coefficient — curve_result.end_cte</summary>
 
-**Endpoint expansion coefficient** · `physics.blend` v1 · `axisymmetric-6`
+**Endpoint expansion coefficient** · `physics.blend` v1 · `axisymmetric-7`
 
 SI expression `alpha0+(alpha1-alpha0)*vEnd` in 1/K · Result field `curve_result.end_cte`
 
@@ -521,14 +555,14 @@ SI expression `alpha0+(alpha1-alpha0)*vEnd` in 1/K · Result field `curve_result
 
 Linear interpolation between adjacent measurements. No extrapolation. The reference column uses µm/(m K).
 
-[Implementation · evaluate_curve](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/temperature.py#L49) · [Lean · splitLinearInterval](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L138) · [thermal.csv, column 14](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/thermal.csv)
+[Implementation · evaluate_curve](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/temperature.py#L49) · [Lean · splitLinearInterval](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L138) · [thermal.csv, column 14](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/thermal.csv)
 
 </details>
 
 <details>
 <summary>Thermal · Thermal diffusivity — diffusivity_m2_s</summary>
 
-**Thermal diffusivity** · `physics.diffusivity` v1 · `axisymmetric-6`
+**Thermal diffusivity** · `physics.diffusivity` v1 · `axisymmetric-7`
 
 SI expression `kEnd/(rho*cpEnd)` in m²/s · Result field `diffusivity_m2_s`
 
@@ -538,14 +572,14 @@ SI expression `kEnd/(rho*cpEnd)` in m²/s · Result field `diffusivity_m2_s`
 
 Isotropic material with constant density and positive specific heat. Curve fixture checks endpoint values. The reference column uses m²/s.
 
-[Implementation · evaluate_curve](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/temperature.py#L49) · [Lean · diffusivityUnits](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L125) · [thermal.csv, column 15](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/thermal.csv)
+[Implementation · evaluate_curve](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/temperature.py#L49) · [Lean · diffusivityUnits](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L125) · [thermal.csv, column 15](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/thermal.csv)
 
 </details>
 
 <details>
 <summary>Thermal · Specific sensible heat change — curve_result.sensible_j_kg</summary>
 
-**Specific sensible heat change** · `physics.trapezoid` v1 · `axisymmetric-6`
+**Specific sensible heat change** · `physics.trapezoid` v1 · `axisymmetric-7`
 
 SI expression `(cpStart+cpEnd)*dT/2` in J/kg · Result field `curve_result.sensible_j_kg`
 
@@ -555,18 +589,22 @@ SI expression `(cpStart+cpEnd)*dT/2` in J/kg · Result field `curve_result.sensi
 
 One linear segment in a single phase. Sum signed contributions across knots. Cooling gives negative heat change. The reference column uses J/kg.
 
-[Implementation · evaluate_curve](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/temperature.py#L49) · [Lean · reverseInterval](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean#L144) · [thermal.csv, column 16](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/thermal.csv)
+[Implementation · evaluate_curve](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/temperature.py#L49) · [Lean · reverseInterval](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean#L144) · [thermal.csv, column 16](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/thermal.csv)
 
 </details>
 
+[Rust unit types](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/units.rs) distinguish temperature intervals from absolute temperatures, gain from power level and elapsed time from frequency. Selected calculations use these types internally. The API accepts numeric fields whose names encode their units. The rational proofs include contact energy accounting, passive transfer bounds and drift monotonicity under nonnegative expansion and heating.
+
 ### Reference cases
 
-The [physics fixture](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/tests/physics.csv) contains four cases with fourteen expected outputs each. The [thermal fixture](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/thermal.csv) contains five paths with three registered outputs each. The combined 71 comparisons cover the listed outputs. Additional tests exercise model boundaries, unavailable data and invalid inputs. The regression tolerance is 2 × 10⁻¹³ relative, exact at zero. This is a software comparison threshold, independent of measurement uncertainty.
+The [physics fixture](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/physics.csv) contains four cases with sixteen expected outputs each. The [thermal fixture](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/thermal.csv) contains five paths with three registered outputs each. The combined 79 comparisons cover the listed outputs. Additional tests exercise model boundaries, unavailable data and invalid inputs. The regression tolerance is 2 × 10⁻¹³ relative, exact at zero. This is a software comparison threshold, independent of measurement uncertainty.
+
+A separate [precision suite](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/tests/precision.csv) compares 50 radio values with [100-digit calculations](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/tools/precision.py). The cases exercise small impedance mismatches, path loss, received power, channel capacity and the tail of the BPSK error probability. A probability can round to zero in binary64. See [numerical conditioning](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/VERIFICATION.md#numerical-conditioning) for tolerances and reproducibility.
 
 <details>
 <summary>Proof replay, regression tests and change control</summary>
 
-Use the pinned toolchain and follow the [verification setup](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/VERIFICATION.md). Run these commands from the source root with Lean, Cargo and Python available.
+Use the pinned toolchain and follow the [verification setup](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/VERIFICATION.md). Run these commands from the source root with Lean, Cargo and Python available.
 
 ```sh
 python3 tools/equations.py
@@ -578,7 +616,7 @@ tools/test-physics-mutations.sh
 
 The checker interprets restricted arithmetic with exact fractions and checks exponents of mass, length, time and temperature. Lean replays the proofs and regenerates the fixture values. The mutation tests deliberately remove the MHz conversion, reverse the Doppler sign and omit a time conversion in disposable copies. Each change must fail at the intended output.
 
-For a formula change, keep a stable ID, review the equation and solver versions, state applicable conditions and update the implementation, reference case and proof together. Review changed reference values before accepting them. Refreshing a digest alone supplies no scientific evidence. [Change procedure](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/VERIFICATION.md#changing-an-equation)
+For a formula change, keep a stable ID, review the equation and solver versions, state applicable conditions and update the implementation, reference case and proof together. Review changed reference values before accepting them. Refreshing a digest alone supplies no scientific evidence. [Change procedure](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/VERIFICATION.md#changing-an-equation)
 
 </details>
 
@@ -633,7 +671,7 @@ Inspect `rows[0]`. Expected values are approximately 13.74 g, 18.4 µm and US$36
 
 ### Field dictionary
 
-The following tables list request fields, accepted types, required keys and schema constraints for this edition. Optional means a key may be omitted. A nullable type permits an explicit JSON null. Additional checks enforce relationships between fields, such as bore and outer diameter, quote dates or strictly ordered temperatures. Radio fields follow the [bridge validation model](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/bridge/bridge.py) and [Rust service](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/core/src/radio.rs).
+The following tables list request fields, accepted types, required keys and schema constraints for this edition. Optional means a key may be omitted. A nullable type permits an explicit JSON null. Additional checks enforce relationships between fields, such as bore and outer diameter, quote dates or strictly ordered temperatures. Radio fields follow the [bridge validation model](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/bridge/bridge.py) and [Rust service](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/core/src/radio.rs).
 
 <details>
 <summary>Band · 3 fields</summary>
@@ -913,7 +951,7 @@ The optional **Model Context Protocol** bridge uses local standard input and out
 | `example_inputs` | Example | Return synthetic tool arguments for a worked example. No network access. |
 | `workbench_health` | Record | Check database readiness, material engine and radio service availability. |
 | `search_references` | ReferenceSearch | Look up chemical or polymer identities and mixture fractions. These are not measured stock properties. |
-| `verify_design` | Design | Check selected volume, mass, movement and available diffusivity using Lean. Report skipped quantities. Does not verify input data or certify designs. |
+| `verify_design` | Design | Check selected volume, mass, movement and available diffusivity and window focus values using Lean. Report skipped quantities. Does not verify input data or certify designs. |
 | `glass_catalog` | Record | List optical stocks with provenance for use in inspect_design. Prices are unknown. |
 | `inspect_design` | Design | Evaluate spacer or window stocks with the workbench. Pass the design object directly. Margins are mass (g), peak drift (µm), cost (USD). Indices are zero-based. Any missing or exceeded items preclude a pass. |
 | `run_sweep` | Sweep | Sweep one design parameter over 2–101 evenly spaced samples including both endpoints. Returns selected stock results. |
@@ -943,16 +981,16 @@ The resources under `mechspc://guides/` include `materials`, `temperature`, `gla
 
 ## References
 
-1. [Camera spacer demonstrator](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/CAMERA.md) · [Example inputs and installation](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/README.md)
-2. [Material library, composition and provenance](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/MATERIALS.md) · [Material data model](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/materials.py)
-3. [Temperature-dependent material properties](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/TEMPERATURE.md) · [Thermal tests](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/test_temperature.py)
-4. [Optical glass sources and limitations](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/GLASS.md) · [Catalog records](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/glasses.json)
-5. [Radio link assumptions](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/RADIO.md) · [Power reference cases](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/POWER.md)
-6. [Implementation and validation gates](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/IMPLEMENTATION.md) · [Compose services](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/compose.yaml)
-7. [Developer workspace](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/DEVELOPER.md) · [Study calculations](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/studies.py)
-8. [Scientific workers](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/ENGINE.md) · [Thermal simulation](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/SIMULATION.md) · [AI evaluation protocol](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/AI_EVALUATION.md)
-9. [Physics verification](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/VERIFICATION.md) · [Lean definitions and identities](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/verification/Physics.lean) · [SI defining constants, BIPM](https://www.bipm.org/en/measurement-units/si-defining-constants)
-10. [Engineering routes](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/main.py) · [Material library routes](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/api/library.py) · [Radio routes](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/crates/radio/src/main.rs)
-11. [MCP bridge and client configuration](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/docs/MCP.md) · [Tool definitions](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/services/bridge/bridge.py)
+1. [Camera spacer demonstrator](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/CAMERA.md) · [Example inputs and installation](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/README.md)
+2. [Material library, composition and provenance](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/MATERIALS.md) · [Material data model](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/materials.py)
+3. [Temperature-dependent material properties](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/TEMPERATURE.md) · [Thermal tests](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/test_temperature.py)
+4. [Optical glass sources and limitations](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/GLASS.md) · [Catalog records](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/glasses.json)
+5. [Radio link assumptions](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/RADIO.md) · [Power reference cases](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/POWER.md)
+6. [Implementation and validation gates](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/IMPLEMENTATION.md) · [Compose services](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/compose.yaml)
+7. [Developer workspace](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/DEVELOPER.md) · [Study calculations](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/studies.py)
+8. [Scientific workers](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/ENGINE.md) · [Thermal simulation](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/SIMULATION.md) · [AI evaluation protocol](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/AI_EVALUATION.md)
+9. [Physics verification](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/VERIFICATION.md) · [Lean definitions and identities](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/verification/Physics.lean) · [SI defining constants, BIPM](https://www.bipm.org/en/measurement-units/si-defining-constants)
+10. [Engineering routes](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/main.py) · [Material library routes](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/api/library.py) · [Radio routes](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/crates/radio/src/main.rs)
+11. [MCP bridge and client configuration](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/docs/MCP.md) · [Tool definitions](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/services/bridge/bridge.py)
 
-[Back to contents](#contents) · [Source history](https://github.com/mcesamet/mechspc/commits/b70725e5fcccc0201375b18efdeaf8270c79aa34/) · [Security policy](https://github.com/mcesamet/mechspc/blob/b70725e5fcccc0201375b18efdeaf8270c79aa34/SECURITY.md)
+[Back to contents](#contents) · [Source history](https://github.com/mcesamet/mechspc/commits/578476d6f3919ee40e8fc13907a3e71450d1529e/) · [Security policy](https://github.com/mcesamet/mechspc/blob/578476d6f3919ee40e8fc13907a3e71450d1529e/SECURITY.md)
