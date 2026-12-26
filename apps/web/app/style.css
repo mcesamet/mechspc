@@ -910,3 +910,9 @@ dialog .trace-toggle input {
 .lean-check p { line-height: 1.5; }
 .stock-library .stock-result { overflow-wrap: anywhere; }
 .stock-library .stock-result button { margin-top: .5rem; }
+
+.exchange { overflow-wrap: anywhere; }
+.exchange-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.exchange details, .exchange section { margin-top: 16px; }
+.exchange-data { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; font-size: .8rem; }
+.intro .actions { flex-wrap: wrap; }

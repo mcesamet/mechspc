@@ -253,7 +253,16 @@ for item in CATALOG.values():
     item.pop("price_usd")
 
 
+class SourceLink(Record):
+    application: Label
+    document: str = Field(min_length=1, max_length=300)
+    revision: Label | None = None
+    sha256: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
+
+
 class Design(Record):
+    last_lab_import: str | None = Field(default=None, min_length=1, max_length=500, exclude_if=lambda v: v is None)
+    source_link: SourceLink | None = Field(default=None, exclude_if=lambda v: v is None)
     purchase_date: CalendarDate | None = None
     require_review: bool = False
     start_c: float = Field(default=20, ge=-273.15, le=10000)

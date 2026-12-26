@@ -10,6 +10,14 @@ Compare a low-cost camera spacer against a thermal tolerance, inspect a glass wi
 
 Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 19 registered outputs link SI expressions to Rust and Python calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
 
+## Connect CAD, materials and AI tools
+
+Keep the original design in your CAD application. In **Workbench → Exchange**, preview an existing study, merge partial inputs, import a DXF profile or fetch a supplier file. The optional STEP converter handles a single supported spacer or window. A [compatibility guide](docs/EXCHANGE.md) covers geometry limits, FreeCAD materials, JSON, CSV and the REST API.
+
+Exchange laboratory and simulation values through JSON or CSV. Transfer mass fractions, density, thermal properties and temperature changes, or check a FEniCSx axial result. Connect a trusted read-only MCP tool and optionally use BYOK to map its output into a validated proposal. Review before applying to the draft.
+
+Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
+
 ## Inside the workbench
 
 ![Camera spacer with a 3D annulus, dimensions, thermal drift and material comparison](docs/screenshots/workbench.png)

@@ -243,3 +243,10 @@ def test_live_tools(backend):
     for status, invalid in [("partial", False), ("agree", True)]:
         replies.append(httpx.Response(200, json=dict(data, status=status)))
         assert call("verify_design", b.SPACER).isError == invalid
+
+
+def test_local_exchange():
+    data = dict(base=b.SPACER, format="patch",
+                text='{"format":"mechspc.patch/1","changes":{"outer_mm":36}}')
+    assert call("preview_exchange", data).structuredContent["changed"] == ["outer_mm"]
+    assert "Invalid exchange" in error("preview_exchange", dict(data, text="private"))

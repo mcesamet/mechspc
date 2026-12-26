@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from audit import check_result, verify, verify_radio
 from equations import REGISTER
+from exchange import Exchange, exchange_preview
 from identities import identities
 from catalog_import import preview
 from fastapi import FastAPI, HTTPException, Header
@@ -124,3 +125,11 @@ def source_history(stock: Stock, authorization: str | None = Header(None)):
 @app.post("/api/catalog/bounds")
 def bounds(specification: Specification):
     return specification.bounds()
+
+
+@app.post("/api/exchange/preview")
+def preview_exchange(request: Exchange):
+    try:
+        return exchange_preview(request)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None

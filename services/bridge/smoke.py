@@ -33,7 +33,7 @@ async def verify(library=False):
             for t in tools
         )
         names = {t.name for t in tools}
-        assert len(names) == 10 + library and ("search_materials" in names) == library
+        assert len(names) == 11 + library and ("search_materials" in names) == library
 
         async def call(name, args):
             r = await session.call_tool(name, args)
@@ -48,7 +48,7 @@ async def verify(library=False):
             assert len(items["items"]) <= 1
             return
         resources = (await session.list_resources()).resources
-        assert len(resources) == 6
+        assert len(resources) == 7
         for resource in resources:
             guide = await session.read_resource(resource.uri)
             if resource.mimeType == "application/json":
@@ -107,6 +107,9 @@ async def verify(library=False):
         stocks = (await call("glass_catalog", {}))["stocks"]
         assert len(stocks) == 12
         design = results["spacer"]["design"]
+        preview = await call("preview_exchange", dict(base=design, format="patch",
+            text=json.dumps({"format":"mechspc.patch/1","changes":{"length_mm":7}})))
+        assert preview["changed"] == ["length_mm"]
         design.update(
             stocks=[next(s for s in stocks if s["name"] == "N-BK7")],
             shape="window",

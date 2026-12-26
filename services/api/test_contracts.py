@@ -8,6 +8,8 @@ from pytest import mark, raises
 from catalog_import import ImportRequest
 from library import SaveMaterial
 from main import app
+from exchange import Exchange
+from science import SourceLink
 from audit import RadioInputs, RadioBudget, RadioReport, Revision
 from materials import Band, Decision, Review, Specification, Thermal
 from science import (
@@ -56,7 +58,12 @@ budget = dict(wavelength_m=299.792458, medium_wavelength_m=149.896229,
               noise_dbm=10*log10(4.141947e-15), bus_w=6, energy_wh=6,
               tx_heat_w=0, current_a=.5, data_mb=3.6, vswr=2)
 revision = dict(revision="a"*64)
+link = dict(application="CAD", document="Part A", revision="A", sha256="c"*64)
+design["source_link"] = link
+design["last_lab_import"] = "Example"
 samples = {
+    SourceLink: link,
+    Exchange: dict(base=design, format="project", text="{}"),
     RadioInputs: scenario,
     RadioBudget: budget,
     Revision: revision,

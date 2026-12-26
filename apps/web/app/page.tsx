@@ -1,4 +1,5 @@
 "use client";
+import { Exchange } from "./Exchange";
 import { TraceFields, traceData } from "./Traceability";
 import { LeanCheck } from "./LeanCheck";
 import { useEffect, useState, useRef } from "react";
@@ -527,7 +528,7 @@ export default function Page() {
   const [view, setView] = useState<"workbench" | "radio" | "developer">(
     "workbench",
   );
-  const [d, set] = useState(example);
+  const [d, set] = useState<Design>(example);
   const dimensions = useRef<
     Partial<Record<Design["shape"], { inner_mm: number; length_mm: number }>>
   >({});
@@ -623,6 +624,8 @@ export default function Page() {
   function field(
     key: Exclude<
       keyof Design,
+      | "source_link"
+      | "last_lab_import"
       | "purchase_date"
       | "require_review"
       | "name"
@@ -741,6 +744,7 @@ export default function Page() {
               </div>
               <div className="actions">
                 <span role="status">{message}</span>
+                <button onClick={() => open("Exchange")}>Exchange</button>
                 <button
                   title="Reset to example"
                   onClick={() => open("Reset design")}
@@ -1056,6 +1060,14 @@ export default function Page() {
             <X />
           </button>
         </div>
+        {modal === "Exchange" && (
+          <Exchange design={d} row={row} apply={next => {
+            dimensions.current = {};
+            set(next);
+            open("");
+            notice("Imported into draft");
+          }} />
+        )}
         {modal === "Add material" && (
           <Mixture
             names={d.stocks.map((s) => s.name)}

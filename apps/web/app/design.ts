@@ -89,7 +89,10 @@ export const example = {
       }) as Stock,
   ),
 };
-export type Design = typeof example;
+export type Design = typeof example & {
+  last_lab_import?: string | null;
+  source_link?: { application: string; document: string; revision?: string | null; sha256?: string | null } | null;
+};
 export type Row = {
   curve_result?: CurveResult | null;
   peak_um: number | null;

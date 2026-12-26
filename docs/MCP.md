@@ -57,6 +57,7 @@ At 40 K the alloy has 6.6 µm of drift margin. At 60 K its 27.6 µm movement exc
 | `workbench_health` | Empty object. Checks the database, material engine and radio service. Reports whether library search is available. |
 | `example_inputs` | Choose `spacer`, `sweep`, `composition`, `csv` or `radio`. Returns the tool name and a complete sample request. |
 | `inspect_design` | A design with 1–30 stocks. Returns normalized inputs, solver, peak drift, optical results where applicable, quote and review status, margins and zero-based dominance indices. |
+| `preview_exchange` | Validate a project, patch, DXF profile, material file, lab run or FEniCSx result using a base design and supplied text. Runs locally with no network or storage access. See [Exchange](EXCHANGE.md). |
 | `run_sweep` | Supply a design, parameter, low, high and count. Accepts 2–101 points across `delta_k`, `start_c`, `length_mm` or `outer_mm`. |
 | `composition_bounds` | Mass or atomic bands and optional balance. A 1–2% Mg range with Al balance gives 98–99% Al. |
 | `preview_materials` | CSV text and optional existing names. Check all row errors. Nothing is saved. |
@@ -66,7 +67,7 @@ At 40 K the alloy has 6.6 µm of drift margin. At 60 K its 27.6 µm movement exc
 | `radio_budget` | A radio scenario. Returns the solver, inputs, budget and 61-point range curve. The example uses 0.8 Wh over eight minutes. Check far-field distance and occupied bandwidth before using the margin. |
 | `search_materials` | Optional. Search latest saved stocks with a nonempty `q`. Filters include `status`, `priced`, `max_price`, `offset` and `limit` (1–10). |
 
-The resources `mechspc://guides/materials`, `mechspc://guides/temperature`, `mechspc://guides/glass`, `mechspc://guides/radio` and `mechspc://guides/verification` expose fixed Markdown guides. Clients without resource support can use all tools.
+The resources `mechspc://guides/exchange`, `mechspc://guides/materials`, `mechspc://guides/temperature`, `mechspc://guides/glass`, `mechspc://guides/radio` and `mechspc://guides/verification` expose fixed Markdown guides. Clients without resource support can use all tools.
 The read-only resource `mechspc://guides/equations` returns the local JSON register. Compare its revision with the revision in calculation results before interpreting a field mapping.
 
 ## Trust and limits
@@ -86,3 +87,5 @@ uv run --frozen coverage run -m pytest -q
 uv run --frozen coverage report
 uv run --frozen python smoke.py --test-library
 ```
+
+The browser also acts as an optional [Streamable HTTP client](EXCHANGE.md#external-mcp-and-guided-mapping). This separate client can pass a reviewed external tool result to the import preview or the BYOK mapping prompt. The stdio server never forwards credentials or makes provider calls.
