@@ -14,6 +14,8 @@ REGISTER = ROOT / "services/api/equations.json"
 PHYSICS = "crates/core/tests/physics.csv"
 THERMAL = "verification/thermal.csv"
 SOURCES = (
+    "crates/core/src/units.rs", "crates/core/tests/precision.csv", "tools/precision.py",
+    "verification/Audit.lean", "services/api/audit.py",
     THERMAL, "verification/ThermalVectors.lean", "services/api/temperature.py",
     "services/api/test_temperature.py",
     "crates/core/src/lib.rs", "crates/core/src/radio.rs", "crates/native/src/lib.rs",
@@ -69,6 +71,7 @@ def inputs(path, row):
         return dict(zip(keys.split(), row[:13], strict=True))
     keys = "f r v n D a T B R P eta A t dT"
     raw = dict(zip(keys.split(), row[:14], strict=True))
+    raw.update(blue=raw["n"] + Fraction(1, 64), red=raw["n"] - Fraction(1, 64))
     raw.update(V=1250, rho=Fraction("2.7"), L=20, alpha=23, z=2)
     return raw
 
@@ -79,8 +82,8 @@ def validate(data):
     assert len(items) == len({e["id"] for e in items})
     assert len({e["output"]["field"] for e in items}) == len(items)
     assert data["evidence"]["fixture"] == PHYSICS
-    fixtures = {PHYSICS: vectors(PHYSICS, 28, 4), THERMAL: vectors(THERMAL, 16, 5)}
-    expected = {(PHYSICS, i) for i in range(15, 29)} | {(THERMAL, i) for i in range(14, 17)}
+    fixtures = {PHYSICS: vectors(PHYSICS, 30, 4), THERMAL: vectors(THERMAL, 16, 5)}
+    expected = {(PHYSICS, i) for i in range(15, 31)} | {(THERMAL, i) for i in range(14, 17)}
     assert len(items) == len(expected)
     assert {(e.get("fixture", PHYSICS), e["fixture_column"]) for e in items} == expected
     for e in items:

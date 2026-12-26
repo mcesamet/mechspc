@@ -4,7 +4,7 @@ The engineering question is whether changing an equation, constant or unit conve
 
 1. [Physics.lean](../verification/Physics.lean) proves algebraic identities over exact rational numbers. Lake treats warnings as errors and leanchecker replays the compiled proofs.
 2. [Vectors.lean](../verification/Vectors.lean) computes fractions directly from those definitions. The check compares its output byte for byte with the [reviewed values](../crates/core/tests/physics.csv).
-3. [Rust integration tests](../crates/core/tests/physics.rs) call the production kernels on the same inputs. Each of 14 outputs per row must match within 2 × 10⁻¹³ relative error, with exact zero for a zero reference. This regression threshold allows rounding including a dBm round trip. It is neither a universal error bound nor an instrument accuracy specification.
+3. [Rust integration tests](../crates/core/tests/physics.rs) call the production kernels on the same inputs. Each of 16 outputs per row must match within 2 × 10⁻¹³ relative error, with exact zero for a zero reference. This regression threshold allows rounding including a dBm round trip. It is neither a universal error bound nor an instrument accuracy specification.
 
 ## Reproduce
 
@@ -49,6 +49,36 @@ The four rows cover a 2.2 GHz example, low and high parameter extremes and fract
 
 Lean verifies consequences of definitions and assumptions. A wrong physical model can satisfy every identity. The current proofs do not establish SI dimensional typing, correctness of floating-point code for arbitrary inputs, accuracy of logarithms or special functions, real material behavior, or flight safety. Independently check [radio assumptions](RADIO.md), [scientific comparisons](ENGINE.md) and [bench evidence](CAMERA.md).
 
+### Units and proof scope
+
+[Unit types](../crates/core/src/units.rs) distinguish absolute temperatures from intervals, power levels from gains and durations from frequencies. They also cover selected mass, expansion, energy, pressure and diffusivity calculations. Compile-fail examples exercise invalid combinations. Raw scalar interfaces still require validation. Pressure conversion alone does not establish structural safety.
+
+Five proofs bring the total to 27. They cover contact energy balance, passive transfer bounds for positive resistances, drift monotonicity for nonnegative temperature change and expansion coefficient, minute conversion and the difference between two plate shifts. The final two physics fixture columns check transmitter heat and focus spread with synthetic indices offset by ±1/64 from the sample index.
+
+Lean’s standard library covers the rational statements. Revisit Mathlib when a proof requires real logarithms, special functions or integration. Measure toolchain compatibility and build time before adoption. No Mathlib benchmark has been run.
+
+### Numerical conditioning
+
+In a clean Python 3.12 environment run these commands from the repository root.
+
+```sh
+python -m pip install --require-hashes --only-binary=:all: -r tools/precision-requirements.txt
+python tools/precision.py
+cargo test --locked --release -p mechspc-core high_precision_reference
+```
+
+The [generator](../tools/precision.py) checks ten cases at 100 decimal digits. Use `--write` only when reviewing a fixture change. Rust compares free-space loss and received level within 2 × 10⁻¹² dB absolute, mismatch and capacity within 2 × 10⁻¹³ relative and BPSK error probability within 10⁻¹⁰ relative. Zero requires equality. The tail cases include subnormal results and underflow to binary64 zero. A rounded zero does not imply a physically impossible event. Near-equal indices use a single difference before scaling to avoid cancellation between shifts.
+
+## Replay a revision
+
+Download a saved design revision as JSON. Build the audit executable and install the API environment described in the [README](../README.md). Run from the repository root.
+
+```sh
+services/api/.venv/bin/python tools/replay.py /path/to/original.json
+```
+
+Replay validates the design, recalculates it and runs the local checker without executing stored arguments or changing the library. It reports the register revision, changed results, checker digest comparison and evidence. Exit 0 means unchanged results and evidence with agreement or partial coverage. Inspect skipped fields even on success. Exit 1 calls for review, including older records without evidence, changed binaries, mismatches and outages. Exit 2 indicates invalid input. Binary hashes can differ across builds or platforms. A digest identifies the executable and does not authenticate the file.
+
 ## Changing an equation
 
 1. Record units, admissible domain, assumptions, source and solver version. Add an invalid case and an independent numerical example before editing the implementation.
@@ -78,15 +108,15 @@ tools/test-physics-mutations.sh
 
 ## Live Lean calculation checks
 
-Workbench calls `POST /api/verify` on the current valid design after edits. Expand **Lean** in Analysis to inspect the selected stock. The API recalculates the design and passes eight rational values to a fixed [compiled program](../verification/Audit.lean). The program uses [Physics.lean](../verification/Physics.lean) for mass, signed expansion and diffusivity. It uses a difference of squares for volume and a rational approximation of π to 20 decimal places. Decimal input strings are converted to exact fractions before evaluation. No user code is evaluated.
+Workbench calls `POST /api/verify` on the current valid design after edits. Expand **Lean** in Analysis to inspect the selected stock. The API recalculates the design and passes eight rational values, plus three indices when optical data are available, to a fixed [compiled program](../verification/Audit.lean). The program uses [Physics.lean](../verification/Physics.lean) for mass, signed expansion and diffusivity. It uses a difference of squares for volume and a rational approximation of π to 20 decimal places. Outer and inner diameters and optical indices use exact fractions of the solver’s binary values to preserve small differences between adjacent inputs. Other arguments use decimal fractions. No user code is evaluated.
 
-Each available quantity is compared with a relative tolerance of 2 × 10⁻¹² and zero absolute tolerance. Unknowns are explicitly skipped. Partial agreement, mismatch and an unavailable checker are distinct. This check is advisory and independent of the feasibility status. It covers the endpoint movement given the solver's mean expansion coefficient and diffusivity given its selected thermal properties. Interpolation, property provenance, uncertainty, peak tracking, optical and RF outputs are outside this live check.
+Each available quantity is compared with a relative tolerance of 2 × 10⁻¹² and zero absolute tolerance. Unknowns are explicitly skipped. Partial agreement, mismatch and an unavailable checker are distinct. This check is advisory and independent of the feasibility status. It covers the endpoint movement given the solver's mean expansion coefficient and diffusivity given its selected thermal properties. For ordered F, d and C indices it also checks each focus shift and the F–C spread. Interpolation, property provenance, uncertainty, peak tracking, reflection, Abbe number and RF outputs are outside this live check.
 
 Docker builds the checker with pinned Lean on Linux x86-64. The API image receives the executable alone. For native development, install the pinned toolchain and run `lake build audit` at the repository root. Rebuild after changing Lean sources. The API uses `mechspc-audit` on PATH or the local Lake build. A missing or failed executable returns HTTP 503. The request timeout for the binary is three seconds.
 
 ## Equation register
 
-Open Developer → Equations, request `GET /api/equations`, or read [equations.json](../services/api/equations.json). The register covers 14 Rust outputs in the physics fixture and three Python outputs in the thermal fixture. They cover a subset of the workbench. Each entry links a result field to a versioned equation, a solver, its implementation, an engineering guide and a Lean identity. The shared evidence block describes the regression procedure. A proof about one identity does not establish physical applicability. Review and experimental validation remain separate.
+Open Developer → Equations, request `GET /api/equations`, or read [equations.json](../services/api/equations.json). The register covers 16 Rust outputs in the physics fixture and three Python outputs in the thermal fixture. They cover a subset of the workbench. Each entry links a result field to a versioned equation, a solver, its implementation, an engineering guide and a Lean identity. The shared evidence block describes the regression procedure. A proof about one identity does not establish physical applicability. Review and experimental validation remain separate.
 
 [ThermalVectors.lean](../verification/ThermalVectors.lean) generates [five synthetic cases](../verification/thermal.csv) on one linear interval from 20 to 60 °C. Columns 1–6 give pairs of expansion coefficients, conductivities and specific heats. Columns 7–9 give density in g/cm³ and the start and end fractions along the interval. Columns 10–13 give interpolated start and end specific heat, final conductivity and signed temperature change. Columns 14–16 give final expansion coefficient, diffusivity and signed specific sensible heat change. The [Python test](../services/api/test_temperature.py) runs the production comparison from the measurements, including a reversed path, a fractional interval, a zero crossing and a stationary case. The solver accumulates knot weights independently of the Lean trapezoid calculation. For example, heating from 20 to 60 °C with specific heat rising from 750 to 850 J/(kg K) gives 800 × 40 = 32,000 J/kg. Cooling gives −32,000 J/kg.
 

@@ -203,9 +203,12 @@ class Design(Record):
     stocks: list[Stock] = Field(min_length=1, max_length=30)
     selected: int = Field(ge=0)
 
+    def end_temperature(self):
+        return float(Decimal(str(self.start_c)) + Decimal(str(self.delta_k)))
+
     @model_validator(mode="after")
     def check(self):
-        if self.start_c + self.delta_k < -273.15:
+        if self.end_temperature() < -273.15:
             raise ValueError("Final temperature is below absolute zero")
         if self.shape == "window" and self.inner_mm != 0:
             raise ValueError("A solid window requires zero bore")
@@ -245,11 +248,11 @@ def plate(optics: Optics, thickness_mm: float):
             abbe=abbe,
         )
     shifts = [
-        1000 * thickness_mm * (1 - 1 / n) for n in (optics.n_f, optics.n_d, optics.n_c)
+        1000 * thickness_mm * (n - 1) / n for n in (optics.n_f, optics.n_d, optics.n_c)
     ]
     return dict(
         shifts_um=shifts,
-        spread_um=max(shifts) - min(shifts),
+        spread_um=1000 * thickness_mm * (optics.n_f - optics.n_c) / (optics.n_f * optics.n_c),
         reflectance_pct=100 * ((optics.n_d - 1) / (optics.n_d + 1)) ** 2,
         abbe=(optics.n_d - 1) / (optics.n_f - optics.n_c),
     )
@@ -307,9 +310,9 @@ def compare(design: Design):
         )
     )
     rows = []
+    end = design.end_temperature()
     for stock in design.stocks:
         curve_result = None
-        end = float(Decimal(str(design.start_c)) + Decimal(str(design.delta_k)))
         if stock.curve:
             evidence = stock.provenance.density if stock.provenance else None
             curve_result = evaluate_curve(
@@ -392,7 +395,10 @@ def compare(design: Design):
         thermal = stock.thermal
         diffusivity = (
             (
-                thermal.conductivity_w_mk
+                native.diffusivity(thermal.conductivity_w_mk, stock.density_g_cm3,
+                                   thermal.heat_capacity_j_kgk)
+                if native
+                else thermal.conductivity_w_mk
                 / (stock.density_g_cm3 * 1000 * thermal.heat_capacity_j_kgk)
             )
             if thermal
@@ -427,8 +433,8 @@ def compare(design: Design):
         )
     return dict(
         engine="rust" if native else "python",
-        solver="axisymmetric-6",
-        equation_register=trace("axisymmetric-6"),
+        solver="axisymmetric-7",
+        equation_register=trace("axisymmetric-7"),
         volume_mm3=volume,
         rows=rows,
     )

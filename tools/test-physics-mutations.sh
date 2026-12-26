@@ -23,4 +23,4 @@ mutate() {
 }
 mutate 'omitted MHz conversion' 's/self.frequency_mhz \* 1e6/self.frequency_mhz/' 0
 mutate 'reversed Doppler sign' 's/doppler_hz: -f.0/doppler_hz: f.0/' 5
-mutate 'omitted minutes to hours conversion' 's/bus \* self.duration_min \/ 60\./bus * self.duration_min/' 10
+mutate 'omitted minutes to hours conversion' 's/Seconds::minutes(self.duration_min)/Seconds(self.duration_min * 3600.)/' 10

@@ -9,7 +9,8 @@ def row (mhz km kms n d roll t bw rate p pct aux minutes dt : Rat) : String :=
   let values := [mhz, km, kms, n, d, roll, t, bw, rate, p, pct, aux, minutes, dt,
     wave f, sample f n, period f, photon f, delay (km*1000)*1000, shift f (kms*1000),
     boundary f d, occupied rate roll, noise t (bw*1000), power, chargeEnergy power minutes,
-    mass 1250 (27/10), drift 20 dt 23, focus 2 n]
+    mass 1250 (27/10), drift 20 dt 23, focus 2 n,
+    wasteHeat p (pct/100) aux, dispersion 2 (n+1/64) (n-1/64)]
   String.intercalate "," (values.map fraction)
 
 def main : IO Unit := do

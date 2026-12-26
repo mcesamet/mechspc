@@ -1325,6 +1325,7 @@ export default function Page() {
                 >
                   {r.design.name} · {r.design.stocks[r.design.selected].name}
                   <small>{new Date(r.created).toLocaleString()}</small>
+                  <small>Saved Lean check · {r.verification?.status ?? "unrecorded"}</small>
                   <small>
                     {!r.result.equation_register?.revision
                       ? "Equation revision unknown"

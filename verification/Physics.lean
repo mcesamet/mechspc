@@ -153,3 +153,51 @@ theorem sharedKnotWeight (a b c left right : Rat) :
   grind
 
 end Physics
+
+namespace Physics
+
+def wasteHeat (p eta aux : Rat) := bus p eta aux - p
+def dispersion (t blue red : Rat) := focus t blue - focus t red
+
+-- RF, amplifier dissipation and auxiliary energy over a single contact.
+theorem contactBalance (p eta aux minutes : Rat) (he : 0 < eta) :
+    chargeEnergy (p + wasteHeat p eta aux) minutes =
+    chargeEnergy p minutes + chargeEnergy (p * (1-eta) / eta) minutes +
+    chargeEnergy aux minutes := by
+  unfold chargeEnergy wasteHeat bus
+  grind
+
+theorem passiveBounds (load line : Rat) (hl : 0 < load) (hz : 0 < line) :
+    0 ≤ 4*load*line/(load+line)^2 ∧ 4*load*line/(load+line)^2 ≤ 1 := by
+  have h : 0 < load + line := by grind
+  have q : 0 ≤ ((load-line)/(load+line))^2 := by
+    rcases Rat.nonneg_total ((load-line)/(load+line)) with hp | hn
+    · exact Rat.pow_nonneg hp
+    · have hs := Rat.pow_nonneg (n := 2) hn
+      grind
+  have hm := Rat.mul_nonneg (Rat.le_of_lt hl) (Rat.le_of_lt hz)
+  have hi := Rat.inv_pos.mpr h
+  have hp := Rat.mul_nonneg hm (Rat.pow_nonneg (n := 2) (Rat.le_of_lt hi))
+  have eq : 4*load*line/(load+line)^2 = 4*(load*line*((load+line)⁻¹)^2) := by grind
+  have ht := resistiveTransfer load line hl hz
+  grind
+
+theorem longerDrift (a b dt alpha : Rat) (hab : a ≤ b)
+    (ht : 0 ≤ dt) (hc : 0 ≤ alpha) :
+    drift a dt alpha ≤ drift b dt alpha := by
+  have hm := Rat.mul_le_mul_of_nonneg_right
+    (Rat.mul_le_mul_of_nonneg_right hab ht) hc
+  unfold drift
+  grind
+
+theorem minutesToSeconds (power minutes : Rat) :
+    chargeEnergy power minutes * 3600 = power * (60 * minutes) := by
+  unfold chargeEnergy
+  grind
+
+theorem focusDifference (t blue red : Rat) (hb : 0 < blue) (hr : 0 < red) :
+    dispersion t blue red = 1000*t*(blue-red)/(blue*red) := by
+  unfold dispersion focus
+  grind
+
+end Physics

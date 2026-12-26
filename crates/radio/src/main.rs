@@ -6,7 +6,7 @@ use axum::{
 use mechspc_core::radio::{Budget, Scenario};
 use serde_json::{Value, json};
 
-const SOLVER: &str = "free-space-2";
+const SOLVER: &str = "free-space-3";
 
 fn equation_trace() -> &'static Value {
     static TRACE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
@@ -55,7 +55,7 @@ async fn main() -> std::io::Result<()> {
 #[test]
 fn register_covers_radio_vectors() {
     let trace = equation_trace();
-    assert_eq!(trace["fields"].as_object().unwrap().len(), 11);
+    assert_eq!(trace["fields"].as_object().unwrap().len(), 12);
     assert_eq!(trace["fields"]["doppler_hz"]["id"], "physics.shift");
     assert_eq!(trace["revision"].as_str().unwrap().len(), 64);
 }

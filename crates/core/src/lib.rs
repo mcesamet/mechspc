@@ -1,6 +1,8 @@
 //! Unit-labelled, deterministic engineering kernels. No I/O or global state.
 #![forbid(unsafe_code)]
 pub mod radio;
+pub mod units;
+use units::*;
 
 pub fn volume_mm3(outer_mm: f64, inner_mm: f64, length_mm: f64) -> f64 {
     std::f64::consts::PI * (outer_mm - inner_mm) * (outer_mm + inner_mm) * length_mm / 4.
@@ -14,17 +16,23 @@ pub fn mass_and_motion(
     cte: Option<f64>,
 ) -> (f64, Option<f64>) {
     (
-        volume_mm3 / 1000. * density_g_cm3,
-        cte.map(|v| length_mm * delta_k * v / 1000.),
+        GramsPerCubicCentimeter(density_g_cm3)
+            .mass(CubicMillimeters(volume_mm3))
+            .0,
+        cte.map(|v| {
+            Millimeters(length_mm)
+                .expansion(DeltaKelvin(delta_k), MicrostrainPerKelvin(v))
+                .0
+        }),
     )
 }
 
 pub fn plate(indices: [f64; 3], thickness_mm: f64) -> ([f64; 3], f64, f64, f64) {
     let [blue, d, red] = indices;
-    let shifts = indices.map(|n| 1000. * thickness_mm * (1. - 1. / n));
+    let shifts = indices.map(|n| 1000. * thickness_mm * (n - 1.) / n);
     (
         shifts,
-        shifts[0] - shifts[2],
+        1000. * thickness_mm * (blue - red) / (blue * red),
         100. * ((d - 1.) / (d + 1.)).powi(2),
         (d - 1.) / (blue - red),
     )

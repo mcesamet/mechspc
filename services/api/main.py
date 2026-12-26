@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from audit import verify
+from audit import check_result, verify
 from equations import REGISTER
 from identities import identities
 from catalog_import import preview
@@ -53,11 +53,19 @@ def health():
 
 @app.post("/api/revisions", status_code=201)
 def save(design: Design):
+    result = compare(design)
+    try:
+        evidence = check_result(design, result)
+    except HTTPException as exc:
+        if exc.status_code != 503:
+            raise
+        evidence = {"status": "unavailable"}
     snapshot = {
         "id": str(uuid4()),
         "created": datetime.now(UTC).isoformat(),
         "design": design.model_dump(),
-        "result": compare(design),
+        "result": result,
+        "verification": evidence,
     }
     with database() as (db, param):
         db.execute(

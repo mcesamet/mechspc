@@ -41,6 +41,7 @@ with sync_playwright() as pw:
             legacy = json.loads(json.dumps(saved))
             legacy["id"] = "legacy"
             del legacy["result"]["equation_register"]
+            del legacy["verification"]
             stale = json.loads(json.dumps(saved))
             stale["id"] = "stale"
             stale["result"]["equation_register"]["revision"] = "old"
@@ -49,6 +50,8 @@ with sync_playwright() as pw:
         p.route("**/api/revisions", archived_snapshots)
         p.get_by_text("History").click()
         expect(p.locator(".revision").first).to_contain_text("Current equation revision")
+        expect(p.locator(".revision").first).to_contain_text("Saved Lean check · partial")
+        expect(p.locator(".revision").nth(1)).to_contain_text("Saved Lean check · unrecorded")
         expect(p.locator(".revision").nth(1)).to_contain_text("Equation revision unknown")
         expect(p.locator(".revision").nth(2)).to_contain_text("Stale equation revision")
         p.unroute("**/api/revisions", archived_snapshots)

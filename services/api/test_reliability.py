@@ -166,3 +166,19 @@ def test_thin_wall_and_multiple_failures():
 def test_bad_design_scalars(field, bad):
     with raises(ValidationError):
         Design(**example(**{field: bad}))
+
+
+def test_adjacent_indices_and_diffusivity(monkeypatch):
+    from fractions import Fraction
+    red = 1.5
+    d = nextafter(red, inf)
+    blue = nextafter(d, inf)
+    indices = science.Optics(vendor="Synthetic", n_f=blue, n_d=d, n_c=red)
+    expected = float(2000 * (1 / Fraction(red) - 1 / Fraction(blue)))
+    stock = example()["stocks"][0]
+    stock.update(thermal=dict(conductivity_w_mk=120, heat_capacity_j_kgk=800,
+                              temperature_c=20, reference="Synthetic"))
+    for engine in (science.native, None):
+        monkeypatch.setattr(science, "native", engine)
+        assert science.plate(indices, 2)["spread_um"] == approx(expected, abs=0, rel=2e-15)
+        assert solve(example(stocks=[stock]))["diffusivity_m2_s"] == approx(1 / 18000)

@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     open_radio()
     first = report()
     b = first["budget"]
-    assert first["solver"] == "free-space-2"
+    assert first["solver"] == "free-space-3"
     assert len(first["curve"]) == 61
     assert math.isclose(b["energy_wh"], 0.8)
     assert math.isclose(b["wavelength_m"], 299792458 / 2.2e9)
@@ -59,6 +59,10 @@ with sync_playwright() as pw:
     page.get_by_label("Pulse roll-off").fill("0.5")
     page.get_by_label("Bit rate").fill("400")
     expect(page.locator(".rf-summary")).to_contain_text("Insufficient bandwidth")
+    page.get_by_label("Slant range", exact=True).fill("1000000000")
+    for issue in ("Insufficient bandwidth", "Above capacity", "Margin deficit"):
+        expect(page.locator(".rf-summary")).to_contain_text(issue)
+    page.get_by_label("Slant range", exact=True).fill("2400")
     page.get_by_label("Channel width").fill("600")
     assert report()["budget"]["bandwidth_ok"]
     page.get_by_text("Electronics", exact=True).click()

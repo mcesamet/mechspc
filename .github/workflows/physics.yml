@@ -12,6 +12,13 @@ jobs:
         run: |
           python3 tools/equations.py
           python3 tools/test_equations.py
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Reproduce high-precision radio references
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r tools/precision-requirements.txt
+          python tools/precision.py
       - name: Install pinned Lean
         run: |
           bin=$(tools/install-lean.sh "$RUNNER_TEMP")

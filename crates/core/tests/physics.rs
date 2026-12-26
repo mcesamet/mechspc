@@ -57,7 +57,10 @@ fn lean_vectors() {
         };
         let b = s.evaluate().unwrap();
         let (mass, drift) = mass_and_motion(1250., 2.7, 20., dt, Some(23.));
-        let (focus, ..) = plate([phase_index + 0.01, phase_index, phase_index - 0.01], 2.);
+        let (focus, spread, ..) = plate(
+            [phase_index + 1. / 64., phase_index, phase_index - 1. / 64.],
+            2.,
+        );
         let actual = [
             b.wavelength_m,
             b.medium_wavelength_m,
@@ -73,6 +76,8 @@ fn lean_vectors() {
             mass,
             drift.unwrap(),
             focus[1],
+            b.tx_heat_w,
+            spread,
         ];
         assert_eq!(actual.len(), expected.len());
         for (j, (x, y)) in actual.iter().zip(expected.iter()).enumerate() {

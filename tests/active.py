@@ -17,6 +17,24 @@ with sync_playwright() as pw:
     page.get_by_label("Temperature change").fill("-40")
     expect(lean).to_contain_text("-92/5")
 
+    def mismatch(route):
+        response = route.fetch()
+        data = response.json()
+        data["checks"][0].update(agrees=False, reference=1)
+        data["status"] = "mismatch"
+        route.fulfill(response=response, json=data)
+
+    page.route("**/api/verify", mismatch, times=1)
+    page.get_by_label("Temperature change").fill("35")
+    expect(lean).to_contain_text("calculation mismatch")
+    expect(lean.locator("[role=alert]")).to_contain_text("Review")
+    page.route("**/api/verify", lambda route: route.fulfill(status=503), times=1)
+    page.get_by_label("Temperature change").fill("39")
+    expect(lean).to_contain_text("unavailable")
+    expect(lean).not_to_contain_text("Mismatch")
+    page.get_by_label("Temperature change").fill("40")
+    expect(lean).to_contain_text("3 checks agree")
+
     def click(name):
         page.get_by_role("button", name=name, exact=True).click()
 

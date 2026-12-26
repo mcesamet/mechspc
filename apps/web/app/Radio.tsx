@@ -276,12 +276,13 @@ export default function Radio() {
   const current = state?.input === draft ? state : null;
   const report = current?.report,
     b = report?.budget;
-  const ok =
-    b &&
-    draft.range_km * 1000 >= b.screen_m &&
-    b.margin_db >= 0 &&
-    b.bandwidth_ok &&
-    draft.bitrate_kbps <= b.capacity_kbps;
+  const issues = b ? [
+    draft.range_km * 1000 < b.screen_m && "Inside far-field boundary",
+    !b.bandwidth_ok && "Insufficient bandwidth",
+    draft.bitrate_kbps > b.capacity_kbps && "Above capacity",
+    b.margin_db < 0 && "Margin deficit",
+  ].filter(Boolean) : [];
+  const ok = issues.length === 0;
   return (
     <div className="dev rf">
       <div className="intro">
@@ -372,15 +373,7 @@ export default function Radio() {
                   <strong>{fmt(b.bus_w)} W</strong>
                 </div>
                 <span className={"status " + (ok ? "" : "over")}>
-                  {draft.range_km * 1000 < b.screen_m
-                    ? "Inside far-field boundary"
-                    : !b.bandwidth_ok
-                    ? "Insufficient bandwidth"
-                    : draft.bitrate_kbps > b.capacity_kbps
-                      ? "Above capacity"
-                      : ok
-                        ? "Meets model limits"
-                        : "Margin deficit"}
+                  {ok ? "Meets model limits" : issues.join(" · ")}
                 </span>
               </div>
               {draft.range_km * 250 < b.screen_m && (
@@ -439,7 +432,7 @@ export default function Radio() {
           ten wavelengths and ten antenna dimensions. This is a heuristic.
         </p>
         <small>
-          Rust · free-space-2 · Illustrative inputs only. This model does not
+          Rust · {report?.solver ?? "radio"} · Illustrative inputs only. This model does not
           establish spectrum authorization, pointing, ground visibility, or
           hardware suitability.
         </small>

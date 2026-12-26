@@ -161,7 +161,7 @@ TOOLS = {
     "verify_design": (
         Design,
         "verify",
-        "Check selected volume, mass, movement and available diffusivity using Lean. Report skipped quantities. Does not verify input data or certify designs.",
+        "Check selected volume, mass, movement and available diffusivity and window focus values using Lean. Report skipped quantities. Does not verify input data or certify designs.",
     ),
     "glass_catalog": (
         Record,

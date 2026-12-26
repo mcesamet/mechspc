@@ -5,19 +5,25 @@ use std::f64::consts::PI;
 const C: f64 = 299_792_458.;
 const K: f64 = 1.380649e-23;
 
-#[derive(Clone, Copy)]
-struct Hertz(f64);
-#[derive(Clone, Copy)]
-struct Meters(f64);
+use crate::units::*;
 
-fn db(ratio: f64) -> f64 {
-    10. * ratio.log10()
+fn path_loss(distance: Meters, carrier: Hertz) -> Decibels {
+    Decibels(20. * (4. * PI * distance.0 * carrier.0 / C).log10())
 }
-fn ratio(db: f64) -> f64 {
-    10f64.powf(db / 10.)
+
+fn noise_level(temperature: Kelvin, bandwidth: Hertz) -> Dbm {
+    Watts(K * temperature.0 * bandwidth.0).level()
 }
-fn path_loss(distance: Meters, carrier: Hertz) -> f64 {
-    2. * db(4. * PI * distance.0 * carrier.0 / C)
+
+// The reflection form preserves tiny losses near a match. At extreme
+// impedance ratios, use the product form to avoid subtracting almost 1.
+fn mismatch_loss(load: f64, line: f64) -> Decibels {
+    let reflection = (load - line) / (load + line);
+    if reflection.abs() < 0.5 {
+        Decibels(-10. * (-reflection.powi(2)).ln_1p() / std::f64::consts::LN_10)
+    } else {
+        Decibels(-Decibels::from_ratio(4. * load * line / (load + line).powi(2)).0)
+    }
 }
 
 fn vacuum() -> f64 {
@@ -133,21 +139,29 @@ impl Scenario {
         if !(0.001..=1e7).contains(&channel) {
             return Err("channel_khz must be between 0.001 and 10000000".into());
         }
-        // Physics.resistiveTransfer avoids subtracting nearly equal numbers.
-        let delivered = 4. * self.load_ohm * self.line_ohm / (self.load_ohm + self.line_ohm).powi(2);
-        let mismatch = -db(delivered.min(1.));
-        let eirp = db(self.tx_w * 1000.) + self.tx_dbi - mismatch;
+        let mismatch = mismatch_loss(self.load_ohm, self.line_ohm);
+        let eirp = Watts(self.tx_w)
+            .level()
+            .gain(Decibels(self.tx_dbi))
+            .loss(mismatch);
         let loss = path_loss(r, f);
-        let received = eirp + self.rx_dbi - loss - self.losses_db;
-        let noise = db(K * self.noise_k * bw.0 * 1e3);
-        let snr = received - noise;
-        let eb = snr + db(bw.0 / rate);
-        let flux = ratio(eirp - 30.) / (4. * PI * r.0 * r.0);
-        let bus = self.tx_w * 100. / self.efficiency_pct + self.overhead_w;
+        let received = eirp
+            .gain(Decibels(self.rx_dbi))
+            .loss(loss)
+            .loss(Decibels(self.losses_db));
+        let temperature = Kelvin(self.noise_k);
+        let noise = noise_level(temperature, bw);
+        let snr = received.relative_to(noise);
+        let eb = Decibels(snr.0 + Decibels::from_ratio(bw.0 / rate).0);
+        let flux = eirp.watts().0 / (4. * PI * r.0 * r.0);
+        let duration = Seconds::minutes(self.duration_min);
+        let heat =
+            self.tx_w * ((100. - self.efficiency_pct) / self.efficiency_pct) + self.overhead_w;
+        let bus = Watts(self.tx_w + heat);
         let wavelength_m = C / f.0;
         let occupied_khz = self.bitrate_kbps * (1. + self.rolloff);
         let far_field_m = 2. * self.aperture_m.powi(2) / wavelength_m;
-        let channel_snr = received - db(K * self.noise_k * channel * 1e6);
+        let channel_snr = received.relative_to(noise_level(temperature, Hertz(channel * 1e3)));
         Ok(Budget {
             wavelength_m,
             medium_wavelength_m: wavelength_m / self.phase_index,
@@ -155,29 +169,31 @@ impl Scenario {
             photon_j: 6.62607015e-34 * f.0,
             wavenumber_rad_m: 2. * PI / wavelength_m,
             far_field_m,
-            screen_m: far_field_m.max(10. * wavelength_m).max(10. * self.aperture_m),
-            effective_area_m2: ratio(self.rx_dbi) * wavelength_m.powi(2) / (4. * PI),
+            screen_m: far_field_m
+                .max(10. * wavelength_m)
+                .max(10. * self.aperture_m),
+            effective_area_m2: Decibels(self.rx_dbi).ratio() * wavelength_m.powi(2) / (4. * PI),
             occupied_khz,
             delay_ms: 1e3 * r.0 / C,
             doppler_hz: -f.0 * self.radial_kms * 1e3 / C,
-            eirp_dbm: eirp,
-            path_loss_db: loss,
-            received_dbm: received,
-            noise_dbm: noise,
-            snr_db: snr,
-            eb_n0_db: eb,
-            margin_db: eb - self.required_db,
-            capacity_kbps: channel * ratio(channel_snr).ln_1p() / std::f64::consts::LN_2,
-            bpsk_ber: 0.5 * libm::erfc(ratio(eb).sqrt()),
+            eirp_dbm: eirp.0,
+            path_loss_db: loss.0,
+            received_dbm: received.0,
+            noise_dbm: noise.0,
+            snr_db: snr.0,
+            eb_n0_db: eb.0,
+            margin_db: eb.0 - self.required_db,
+            capacity_kbps: channel * channel_snr.ratio().ln_1p() / std::f64::consts::LN_2,
+            bpsk_ber: 0.5 * libm::erfc(eb.ratio().sqrt()),
             vswr: self.load_ohm.max(self.line_ohm) / self.load_ohm.min(self.line_ohm),
-            mismatch_db: mismatch,
+            mismatch_db: mismatch.0,
             flux_w_m2: flux,
             field_v_m: (flux * 376.730313668).sqrt(),
-            current_a: bus / self.voltage_v,
-            bus_w: bus,
-            energy_wh: bus * self.duration_min / 60.,
-            tx_heat_w: bus - self.tx_w,
-            data_mb: rate * self.duration_min * 60. / 8e6,
+            current_a: bus.0 / self.voltage_v,
+            bus_w: bus.0,
+            energy_wh: bus.energy(duration).0,
+            tx_heat_w: heat,
+            data_mb: rate * duration.0 / 8e6,
             bandwidth_ok: occupied_khz <= channel,
         })
     }
@@ -252,7 +268,7 @@ mod tests {
         let b = s.evaluate().unwrap();
         assert!(!b.bandwidth_ok);
         assert_eq!(a.capacity_kbps, b.capacity_kbps);
-        assert!((a.snr_db - b.snr_db - db(2.)).abs() < 1e-10);
+        assert!((a.snr_db - b.snr_db - Decibels::from_ratio(2.).0).abs() < 1e-10);
     }
     #[test]
     fn invalid() {
@@ -269,11 +285,23 @@ mod tests {
         macro_rules! probe {
             ($field:ident, $lo:expr, $hi:expr, $wrap:expr) => {{
                 let (lo, hi): (f64, f64) = ($lo, $hi);
-                for value in [lo, hi, lo.next_down(), hi.next_up(), f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                for value in [
+                    lo,
+                    hi,
+                    lo.next_down(),
+                    hi.next_up(),
+                    f64::NAN,
+                    f64::INFINITY,
+                    f64::NEG_INFINITY,
+                ] {
                     let mut s = case();
                     s.$field = $wrap(value);
-                    assert_eq!(s.evaluate().is_ok(), (lo..=hi).contains(&value),
-                        "{} = {value}", stringify!($field));
+                    assert_eq!(
+                        s.evaluate().is_ok(),
+                        (lo..=hi).contains(&value),
+                        "{} = {value}",
+                        stringify!($field)
+                    );
                 }
             }};
         }
@@ -311,5 +339,52 @@ mod tests {
         let received_w = s.tx_w * (b.wavelength_m / (4. * PI * 1e12)).powi(2) * 1e-30;
         let expected = received_w / (K * s.noise_k * 1000. * std::f64::consts::LN_2);
         assert!((b.capacity_kbps / expected - 1.).abs() < 1e-12);
+    }
+    #[test]
+    fn high_precision_reference() {
+        for (i, row) in include_str!("../tests/precision.csv").lines().enumerate() {
+            let values: Vec<f64> = row.split(',').map(|x| x.parse().unwrap()).collect();
+            assert_eq!(values.len(), 13);
+            let s = Scenario {
+                frequency_mhz: values[0],
+                range_km: values[1],
+                load_ohm: values[2],
+                tx_w: values[3],
+                losses_db: values[4],
+                noise_k: values[5],
+                bandwidth_khz: values[6],
+                bitrate_kbps: values[7],
+                ..case()
+            };
+            let b = s.evaluate().unwrap();
+            let results = [
+                b.mismatch_db,
+                b.path_loss_db,
+                b.received_dbm,
+                b.capacity_kbps,
+                b.bpsk_ber,
+            ];
+            for (j, (x, y)) in results.into_iter().zip(&values[8..]).enumerate() {
+                // Absolute dB error near 0, relative for capacity and tiny losses.
+                // erfc in the tail is sensitive to small errors in Eb/N0.
+                let tol = match j {
+                    1 | 2 => 2e-12,
+                    4 => 1e-10 * y.abs(),
+                    _ => 2e-13 * y.abs(),
+                };
+                assert!((x - y).abs() <= tol, "case {i}, output {j}: {x:e} vs {y:e}");
+            }
+        }
+    }
+
+    #[test]
+    fn tiny_auxiliary_loss_survives_rounding() {
+        let s = Scenario {
+            tx_w: 1e5,
+            efficiency_pct: 100.,
+            overhead_w: 1e-15,
+            ..case()
+        };
+        assert_eq!(s.evaluate().unwrap().tx_heat_w, s.overhead_w);
     }
 }

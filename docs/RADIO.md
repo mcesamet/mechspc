@@ -32,7 +32,9 @@ Next.js routes POST /api/radio to Axum. Submit the scenario object from an expor
 
 ## Wave physics and signal controls
 
-The free-space-2 solver accepts older scenarios. The four additional inputs below have defaults for replay. Older stored results retain their original solver identifier.
+The free-space-3 solver accepts older scenarios. The four additional inputs below have defaults for replay. Older stored results retain their original solver identifier.
+
+Near a matched load, the solver uses log1p of the negative squared reflection coefficient to preserve tiny losses. For reflection magnitude at least 0.5 it evaluates the transferred power fraction directly. Transmitter heat adds amplifier loss and auxiliary demand separately so even a small auxiliary load survives at ideal efficiency. The workbench lists all simultaneous failures. See the [precision tests](VERIFICATION.md#numerical-conditioning).
 
 | Field | Range and fallback | Effect |
 |---|---|---|

@@ -116,6 +116,7 @@ export type Result = {
   equation_register?: { revision: string };
 };
 export type Revision = {
+  verification?: { status: "agree" | "partial" | "mismatch" | "unavailable" };
   id: string;
   created: string;
   design: Design;

@@ -19,6 +19,13 @@ mod mechspc_native {
         corelib::mass_and_motion(volume, rho, length, delta, cte)
     }
     #[pyfunction]
+    fn diffusivity(k: f64, density: f64, cp: f64) -> f64 {
+        use corelib::units::{Conductivity, GramsPerCubicCentimeter, SpecificHeat};
+        GramsPerCubicCentimeter(density)
+            .diffusivity(Conductivity(k), SpecificHeat(cp))
+            .0
+    }
+    #[pyfunction]
     fn plate(indices: [f64; 3], thickness: f64) -> ([f64; 3], f64, f64, f64) {
         corelib::plate(indices, thickness)
     }
