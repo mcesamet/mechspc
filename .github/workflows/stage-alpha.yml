@@ -1,0 +1,45 @@
+name: Stage alpha downloads
+on:
+  push:
+    tags: ['v0.1.0-alpha.1']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    if: github.ref == 'refs/tags/v0.1.0-alpha.1' && github.repository == 'mcesamet/mechspc'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Build and verify all four archives from the alpha tag
+        run: |
+          (cd tools/launcher && go test ./...)
+          python tools/launcher/package.py dist
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          test "$(find . -name '*.zip' | wc -l)" -eq 4
+          for archive in *.zip; do
+            unzip -tq "$archive"
+            test "$(unzip -p "$archive" '*/SOURCE.txt')" = "$GITHUB_SHA"
+          done
+      - name: Attach files only to the matching unpublished prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,targetCommitish |
+            jq -e '.isDraft and .isPrerelease and .targetCommitish == env.GITHUB_SHA'
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt
