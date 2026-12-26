@@ -9,6 +9,9 @@ from shutil import which
 import subprocess
 from fastapi import HTTPException
 
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
+from equations import REGISTER
 from science import Design, compare
 
 BINARY = Path(
@@ -63,7 +66,78 @@ def check_result(design, result):
         for line, shift in zip("FdC", row["optical"]["shifts_um"], strict=True):
             actual[f"focus_{line}_um"] = shift
         actual["spread_um"] = row["optical"]["spread_um"]
-    fractions = [f"{x.numerator}/{x.denominator}" for x in inputs]
+    return check_values(inputs, actual, result["solver"], result["engine"], stock.name)
+
+
+class NumericFields(BaseModel):
+    model_config = ConfigDict(strict=True, allow_inf_nan=False)
+
+
+class RadioInputs(NumericFields):
+    frequency_mhz: float = Field(ge=1, le=100000)
+    range_km: float = Field(ge=.001, le=1e9)
+    radial_kms: float = Field(ge=-100, le=100)
+    phase_index: float = Field(ge=1, le=100)
+    aperture_m: float = Field(ge=.001, le=1000)
+    bitrate_kbps: float = Field(ge=.001, le=1e7)
+    rolloff: float = Field(ge=0, le=1)
+    noise_k: float = Field(ge=.1, le=1e6)
+    bandwidth_khz: float = Field(ge=.001, le=1e7)
+    tx_w: float = Field(ge=1e-6, le=1e5)
+    efficiency_pct: float = Field(ge=.01, le=100)
+    overhead_w: float = Field(ge=0, le=1e5)
+    duration_min: float = Field(ge=0, le=1440)
+    voltage_v: float = Field(ge=.01, le=1000)
+    load_ohm: float = Field(ge=.01, le=1e6)
+    line_ohm: float = Field(ge=.01, le=1e6)
+
+
+class RadioBudget(NumericFields):
+    wavelength_m: float
+    medium_wavelength_m: float
+    period_s: float
+    photon_j: float
+    delay_ms: float
+    doppler_hz: float
+    far_field_m: float
+    occupied_khz: float
+    noise_dbm: float = Field(ge=-500, le=500)
+    bus_w: float
+    energy_wh: float
+    tx_heat_w: float
+    current_a: float
+    data_mb: float
+    vswr: float
+
+
+class Revision(BaseModel):
+    revision: str
+
+
+class RadioReport(BaseModel):
+    solver: Literal["free-space-3"]
+    equation_register: Revision
+    scenario: RadioInputs
+    budget: RadioBudget
+
+
+def verify_radio(report: RadioReport):
+    if report.equation_register.revision != REGISTER["revision"]:
+        raise HTTPException(409, "Radio and checker equation revisions differ")
+    # Model order is the fixed protocol in Audit.lean. Preserve binary64 values,
+    # especially efficiency immediately below 100 percent.
+    inputs = list(map(Fraction, report.scenario.model_dump().values()))
+    actual = report.budget.model_dump()
+    actual = {
+        ("noise_w" if k == "noise_dbm" else k):
+        (10 ** ((v - 30) / 10) if k == "noise_dbm" else v)
+        for k, v in actual.items()
+    }
+    return check_values(inputs, actual, report.solver, "submitted radio budget", None, ("radio",))
+
+
+def check_values(inputs, actual, solver, engine, stock, prefix=()):
+    fractions = list(prefix) + [f"{x.numerator}/{x.denominator}" for x in inputs]
     try:
         binary = Path(BINARY)
         stat = binary.stat()
@@ -104,11 +178,11 @@ def check_result(design, result):
         checker_sha256=digest,
         relative_tolerance=RELATIVE,
         absolute_tolerance=0,
-        register_revision=result["equation_register"]["revision"],
+        register_revision=REGISTER["revision"],
         checker_arguments=fractions,
-        solver=result["solver"],
-        engine=result["engine"],
-        stock=stock.name,
+        solver=solver,
+        engine=engine,
+        stock=stock,
         status="mismatch"
         if any(not c["agrees"] for c in checks)
         else "partial"

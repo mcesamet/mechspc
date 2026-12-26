@@ -13,6 +13,7 @@ import {
   Zap,
 } from "lucide-react";
 import { file, fmt } from "./studyTools";
+import { LeanCheck } from "./LeanCheck";
 import "./radio.css";
 
 const initial = {
@@ -382,6 +383,7 @@ export default function Radio() {
                   outside the separation estimate. Treat those values as extrapolations.
                 </p>
               )}
+              <LeanCheck radio={report} />
               <Curve curve={report.curve} />
               <div className="rf-results">
                 {metrics.map(([name, Icon, entries]) => (

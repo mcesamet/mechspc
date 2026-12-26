@@ -124,7 +124,7 @@ export type Revision = {
 };
 export async function request(
   path: string,
-  design?: Design,
+  design?: object,
   signal?: AbortSignal,
 ) {
   const res = await fetch("/api/" + path, {
@@ -140,6 +140,7 @@ export async function request(
   });
   if (!res.ok) {
     const error = await res.json().catch(() => null);
+    if (res.status === 409) throw Error("Equation revision conflict");
     const issue = error?.detail?.[0];
     throw Error(
       issue?.msg?.replace("Value error, ", "") ||

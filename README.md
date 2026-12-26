@@ -4,7 +4,7 @@ Open-source space engineering workbench for CubeSat materials, optical design, r
 
 Compare a low-cost camera spacer against a thermal tolerance, inspect a glass window at three wavelengths, or estimate the energy needed to transmit a satellite image. Each study exposes its assumptions so another builder can reproduce the calculation.
 
-**[MECHSPC engineering encyclopedia](https://github.com/mcesamet/mechspc/blob/wiki/README.md)** · [Worked comparison](https://github.com/mcesamet/mechspc/blob/wiki/README.md#worked-comparison) · [Equation register](https://github.com/mcesamet/mechspc/blob/wiki/README.md#equation-register) · [API reference](https://github.com/mcesamet/mechspc/blob/wiki/README.md#interface-reference)
+**[MECHSPC engineering encyclopedia](https://github.com/mcesamet/mechspc/wiki/Home)** · [Worked comparison](https://github.com/mcesamet/mechspc/wiki/Home#worked-comparison) · [Equation register](https://github.com/mcesamet/mechspc/wiki/Home#equation-register) · [API reference](https://github.com/mcesamet/mechspc/wiki/Home#interface-reference)
 
 [Thermal simulation](docs/SIMULATION.md) · [MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
@@ -135,6 +135,7 @@ Expand **Density evidence** or **Expansion evidence** to record the measurement 
 
 ## Live checks and offline simulation
 
+- In **Radio & power**, expand **Lean** to compare 15 submitted quantities, including current, heat, contact energy and data volume. Save up to 20 checks in the browser or download a JSON report. See [radio verification and limitations](docs/VERIFICATION.md#radio-and-power-dashboard).
 - Expand **Lean** under Analysis. The [compiled checker](docs/VERIFICATION.md#live-lean-calculation-checks) recomputes volume, mass, signed displacement and available thermal diffusivity, optical shifts and focus spread on edits. New design revisions record the check for [offline replay](docs/VERIFICATION.md#replay-a-revision). Missing quantities stay visible.
 - Open **Material library → Browse chemical references** to search 74,174 chemical identities, 107 polymer entries and 90 mixtures. [Source notes](docs/MATERIALS.md#chemical-references) explain the coverage and how to supply measured properties.
 - Run the optional [FEniCSx and PhysicsNeMo example](docs/SIMULATION.md) on an exported design. It checks a steady conduction problem against an analytical solution and evaluates a neural interpolator on withheld mesh points.
@@ -171,7 +172,7 @@ The cheapest option moves more than twice the allowed 25 µm. Steel moves the le
 
 Rust supplies the core equations, Axum serves radio studies and PyO3 connects the core to FastAPI. Next.js, TypeScript and Three.js provide the interface. An optional Python worker exercises 15 scientific packages and independently checks radio exports.
 
-Lean proves 27 identities and bounds over rational numbers. Rust tests compare production calculations with 64 exact reference values and 50 high-precision radio references. Python checks 15 thermal results. These checks cover specific assumptions and cases. See [proof coverage and limitations](docs/VERIFICATION.md).
+Lean proves 30 identities and bounds over rational numbers. Rust tests compare production calculations with 64 exact reference values and 50 high-precision radio references. Python checks 15 thermal results. These checks cover specific assumptions and cases. See [proof coverage and limitations](docs/VERIFICATION.md).
 
 ```sh
 # Linux x86-64 with curl, tar, zstd and Docker

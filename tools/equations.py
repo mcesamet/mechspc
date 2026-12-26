@@ -87,6 +87,10 @@ def validate(data):
     assert len(items) == len(expected)
     assert {(e.get("fixture", PHYSICS), e["fixture_column"]) for e in items} == expected
     for e in items:
+        assert e["owner_role"].strip()
+        assert (e["reviewer"] is None) == (e["review_record"] is None)
+        if e["reviewer"] is not None:
+            assert e["reviewer"].strip() and e["review_record"].strip()
         assert e["version"] > 0 and e["latex"] and e["assumptions"]
         assert e["reference"] in ("docs/RADIO.md", "docs/GLASS.md", "docs/CAMERA.md", "docs/TEMPERATURE.md")
         assert (ROOT / e["reference"]).is_file()

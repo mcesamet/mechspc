@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { request, type Design } from "./design";
 
+import { file } from "./studyTools";
+
 type Audit = {
+  solver: string;
+  checker_sha256: string;
   register_revision: string;
   relative_tolerance: number;
   status: "agree" | "partial" | "mismatch";
@@ -14,35 +18,83 @@ type Audit = {
   }[];
   skipped: string[];
 };
-export function LeanCheck({ design }: { design: Design }) {
-  const [response, set] = useState<{ design: Design; audit?: Audit }>();
-  const current = response?.design === design ? response : undefined;
-  const audit = current?.audit;
+type Input = { design: Design; radio?: never } | { radio: object; design?: never };
+type Snapshot = { created: string; input: object; verification: Audit };
+const storageKey = "mechspc.radio.verification.v1";
+
+function download(record: Snapshot) {
+  const errors = record.verification.checks.map(({ quantity, actual, reference }) => ({
+    quantity,
+    absolute: Math.abs(actual - reference),
+    relative: reference === 0 ? null : Math.abs((actual - reference) / reference),
+  }));
+  file("mechspc-verification.json", JSON.stringify({
+    ...record, errors, experimental_validation: "unverified",
+  }, null, 2), "application/json");
+}
+
+function RadioHistory({ record }: { record: Snapshot }) {
+  const [history, update] = useState<Snapshot[]>([]);
+  const [error, fail] = useState(false);
+  useEffect(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+      if (!Array.isArray(data) || !data.every(item =>
+        typeof item?.created === "string" && typeof item?.verification?.status === "string" &&
+        typeof item.verification.register_revision === "string" &&
+        Array.isArray(item.verification.checks) && item.verification.checks.every((c: Audit["checks"][number]) =>
+          typeof c?.quantity === "string" && Number.isFinite(c.actual) && Number.isFinite(c.reference)) && item.input
+      )) throw Error();
+      update(data);
+    } catch { fail(true); }
+  }, []);
+  function save() {
+    try {
+      const next = [record, ...history].slice(0, 20);
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      update(next);
+    } catch { fail(true); }
+  }
+  return <>
+    <button disabled={error || history[0]?.created === record.created} onClick={save}>Save radio check</button>
+    <p>{error ? "Browser history unavailable. Download a copy instead." :
+      "The last 20 saved radio checks stay in this browser."}</p>
+    {history.map(item => <p key={item.created}>
+      <button onClick={() => download(item)}>Download {item.created}</button>{" "}
+      {item.verification.status}
+      {item.verification.register_revision !== record.verification.register_revision && " · older register"}
+    </p>)}
+  </>;
+}
+
+export function LeanCheck({ design, radio }: Input) {
+  const input = design ?? radio;
+  const [response, set] = useState<{ input: object; record?: Snapshot; conflict?: boolean }>();
+  const current = response?.input === input ? response : undefined;
+  const record = current?.record;
+  const audit = record?.verification;
   const failed = current && !audit;
   useEffect(() => {
     const ctrl = new AbortController();
-    const timer = setTimeout(
-      () =>
-        request("verify", design, ctrl.signal)
-          .then((data) => {
-            if (!ctrl.signal.aborted) set({ design, audit: data });
-          })
-          .catch(() => {
-            if (!ctrl.signal.aborted) set({ design });
-          }),
-      250,
-    );
-    return () => {
-      clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [design]);
+    const timer = setTimeout(() => {
+      request(radio ? "verify-radio" : "verify", input, ctrl.signal)
+        .then((data: Audit) => {
+          if (!ctrl.signal.aborted) set({ input, record: {
+            created: new Date().toISOString(), input, verification: data,
+          } });
+        })
+        .catch((error) => {
+          if (!ctrl.signal.aborted) set({ input, conflict: error.message === "Equation revision conflict" });
+        });
+    }, 250);
+    return () => { clearTimeout(timer); ctrl.abort(); };
+  }, [input, radio]);
   return (
-    <details className="lean-check">
+    <details className={radio ? "lean-check panel" : "lean-check"}>
       <summary>
         Lean ·{" "}
         {failed
-          ? "unavailable"
+          ? current.conflict ? "revision conflict" : "unavailable"
           : !audit
             ? "checking…"
             : audit.status === "mismatch"
@@ -51,6 +103,14 @@ export function LeanCheck({ design }: { design: Design }) {
                 " checks agree" +
                 (audit.skipped.length ? " · partial" : "")}
       </summary>
+      {record && audit && <>
+        <p><strong>Verification dashboard · {audit.solver}</strong><br />
+          {audit.checks.filter(c => c.agrees).length} agree · {audit.checks.filter(c => !c.agrees).length} differ · {audit.skipped.length} skipped
+        </p>
+        <p>Lean checks arithmetic under model assumptions. Unlisted quantities are unchecked. Experimental validation is pending.</p>
+        <button onClick={() => download(record)}>Download verification</button>{" "}
+        {radio && <RadioHistory record={record} />}
+      </>}
       {audit && (
         <p>
           Register {audit.register_revision.slice(0, 12)} · Relative tolerance {audit.relative_tolerance}
@@ -64,8 +124,8 @@ export function LeanCheck({ design }: { design: Design }) {
       )}
       {failed ? (
         <p>
-          Check the compiled Lean executable and API. No verification result is
-          available.
+          {current.conflict ? "Radio and checker revisions differ. Update both services and recalculate." :
+            "Check the compiled Lean executable and API. No verification result is available."}
         </p>
       ) : (
         audit?.checks.map((c) => (
@@ -74,7 +134,9 @@ export function LeanCheck({ design }: { design: Design }) {
               {c.agrees ? "Agrees" : "Mismatch"} · {c.quantity}
             </strong>
             <br />
-            Solver {c.actual.toPrecision(9)} · Lean {c.reference.toPrecision(9)}
+            Solver {c.actual} · Lean {c.reference}
+            <br />
+            Absolute error {Math.abs(c.actual - c.reference).toExponential(4)} · Relative error {c.reference === 0 ? "undefined at zero" : Math.abs((c.actual - c.reference) / c.reference).toExponential(4)}
             <br />
             <small>{c.exact}</small>
           </p>
@@ -83,11 +145,11 @@ export function LeanCheck({ design }: { design: Design }) {
       {audit?.skipped.length ? (
         <p>Skipped · {audit.skipped.join(", ")}</p>
       ) : null}
-      <p>
+      {radio ? <p>Submitted radio values are compared with rational calculations. Noise is converted from dBm to watts. Link margin, capacity and bit error rate remain unchecked.</p> : <p>
         Checks use a rational approximation of π, the interval mean CTE and
         endpoint thermal properties. Catalog windows also include three focus shifts and their F–C spread. These checks exclude source data,
         interpolation or peak drift.
-      </p>
+      </p>}
     </details>
   );
 }

@@ -1,6 +1,6 @@
 """One explicit sample for each declared API input field, with negative controls."""
 
-from math import inf, nan
+from math import inf, nan, log10
 
 from pydantic import ValidationError
 from pytest import mark, raises
@@ -8,6 +8,7 @@ from pytest import mark, raises
 from catalog_import import ImportRequest
 from library import SaveMaterial
 from main import app
+from audit import RadioInputs, RadioBudget, RadioReport, Revision
 from materials import Band, Decision, Review, Specification, Thermal
 from science import (
     Component,
@@ -38,7 +39,22 @@ band = dict(name="Mg", low=1, high=2)
 thermal = dict(
     conductivity_w_mk=120, heat_capacity_j_kgk=800, temperature_c=40, reference="Sample"
 )
+# One light-second at 1 MHz, 100% efficient, no auxiliary power.
+scenario = dict(frequency_mhz=1, range_km=299792.458, radial_kms=0,
+                phase_index=2, aperture_m=1, bitrate_kbps=8, rolloff=.25,
+                noise_k=300, bandwidth_khz=1, tx_w=6, efficiency_pct=100,
+                overhead_w=0, duration_min=60, voltage_v=12, load_ohm=25, line_ohm=50)
+budget = dict(wavelength_m=299.792458, medium_wavelength_m=149.896229,
+              period_s=1e-6, photon_j=6.62607015e-28, delay_ms=1000, doppler_hz=0,
+              far_field_m=2/299.792458, occupied_khz=10,
+              noise_dbm=10*log10(4.141947e-15), bus_w=6, energy_wh=6,
+              tx_heat_w=0, current_a=.5, data_mb=3.6, vswr=2)
+revision = dict(revision="a"*64)
 samples = {
+    RadioInputs: scenario,
+    RadioBudget: budget,
+    Revision: revision,
+    RadioReport: dict(solver="free-space-3", equation_register=revision, scenario=scenario, budget=budget),
     Band: band,
     Component: dict(name="Al", mass_pct=100, molar_g_mol=26.98),
     Decision: decision,

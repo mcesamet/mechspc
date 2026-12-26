@@ -18,6 +18,15 @@
 //! Pascals::from_force(Newtons(1.), Meters(1.));
 //! ```
 
+//! ```compile_fail
+//! use mechspc_core::units::*;
+//! Watts(6.).current(Ohms(8.));
+//! ```
+//! ```compile_fail
+//! use mechspc_core::units::*;
+//! BitsPerSecond(1000.).payload(Hertz(2.));
+//! ```
+
 macro_rules! quantities {
     ($($name:ident),+) => {$(
         #[derive(Debug, Clone, Copy, PartialEq)]
@@ -27,6 +36,12 @@ macro_rules! quantities {
 }
 
 quantities!(
+    Volts,
+    Amperes,
+    Ohms,
+    BitsPerSecond,
+    Megabytes,
+    RefractiveIndex,
     Meters,
     Millimeters,
     Micrometers,
@@ -51,6 +66,17 @@ quantities!(
 );
 
 impl Millimeters {
+    pub fn annulus(self, bore: Self, length: Self) -> CubicMillimeters {
+        CubicMillimeters(
+            std::f64::consts::PI * (self.0 - bore.0) * (self.0 + bore.0) * length.0 / 4.,
+        )
+    }
+    pub fn focus(self, index: RefractiveIndex) -> Micrometers {
+        Micrometers(1000. * self.0 * (index.0 - 1.) / index.0)
+    }
+    pub fn spread(self, blue: RefractiveIndex, red: RefractiveIndex) -> Micrometers {
+        Micrometers(1000. * self.0 * (blue.0 - red.0) / (blue.0 * red.0))
+    }
     pub fn expansion(self, change: DeltaKelvin, cte: MicrostrainPerKelvin) -> Micrometers {
         Micrometers(self.0 * change.0 * cte.0 / 1000.)
     }
@@ -75,7 +101,15 @@ impl Seconds {
         Self(value * 60.)
     }
 }
+impl BitsPerSecond {
+    pub fn payload(self, duration: Seconds) -> Megabytes {
+        Megabytes(self.0 * duration.0 / 8e6)
+    }
+}
 impl Watts {
+    pub fn current(self, voltage: Volts) -> Amperes {
+        Amperes(self.0 / voltage.0)
+    }
     pub fn energy(self, duration: Seconds) -> WattHours {
         WattHours(self.0 * duration.0 / 3600.)
     }

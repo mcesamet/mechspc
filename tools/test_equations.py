@@ -11,6 +11,11 @@ class RegisterTests(unittest.TestCase):
     def setUp(self):
         self.data = json.loads(REGISTER.read_text())
 
+    def test_incomplete_review(self):
+        self.data["equations"][0]["reviewer"] = "Reviewer"
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
     def test_stale_metadata(self):
         self.data["equations"][0]["version"] += 1
         self.assertNotEqual(revision(self.data), self.data["revision"])

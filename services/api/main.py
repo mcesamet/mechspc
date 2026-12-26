@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from audit import check_result, verify
+from audit import check_result, verify, verify_radio
 from equations import REGISTER
 from identities import identities
 from catalog_import import preview
@@ -29,6 +29,7 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(router)
 app.post("/api/compare")(compare)
 app.post("/api/verify")(verify)
+app.post("/api/verify-radio")(verify_radio)
 app.get("/api/identities")(identities)
 app.post("/api/inspect")(inspect_design)
 app.post("/api/studies")(run_study)

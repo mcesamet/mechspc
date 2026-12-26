@@ -17,7 +17,7 @@ fn noise_level(temperature: Kelvin, bandwidth: Hertz) -> Dbm {
 
 // The reflection form preserves tiny losses near a match. At extreme
 // impedance ratios, use the product form to avoid subtracting almost 1.
-fn mismatch_loss(load: f64, line: f64) -> Decibels {
+fn mismatch_loss(Ohms(load): Ohms, Ohms(line): Ohms) -> Decibels {
     let reflection = (load - line) / (load + line);
     if reflection.abs() < 0.5 {
         Decibels(-10. * (-reflection.powi(2)).ln_1p() / std::f64::consts::LN_10)
@@ -134,12 +134,12 @@ impl Scenario {
         let f = Hertz(self.frequency_mhz * 1e6);
         let r = Meters(self.range_km * 1e3);
         let bw = Hertz(self.bandwidth_khz * 1e3);
-        let rate = self.bitrate_kbps * 1e3;
+        let rate = BitsPerSecond(self.bitrate_kbps * 1e3);
         let channel = self.channel_khz.unwrap_or(self.bandwidth_khz);
         if !(0.001..=1e7).contains(&channel) {
             return Err("channel_khz must be between 0.001 and 10000000".into());
         }
-        let mismatch = mismatch_loss(self.load_ohm, self.line_ohm);
+        let mismatch = mismatch_loss(Ohms(self.load_ohm), Ohms(self.line_ohm));
         let eirp = Watts(self.tx_w)
             .level()
             .gain(Decibels(self.tx_dbi))
@@ -152,7 +152,7 @@ impl Scenario {
         let temperature = Kelvin(self.noise_k);
         let noise = noise_level(temperature, bw);
         let snr = received.relative_to(noise);
-        let eb = Decibels(snr.0 + Decibels::from_ratio(bw.0 / rate).0);
+        let eb = Decibels(snr.0 + Decibels::from_ratio(bw.0 / rate.0).0);
         let flux = eirp.watts().0 / (4. * PI * r.0 * r.0);
         let duration = Seconds::minutes(self.duration_min);
         let heat =
@@ -189,11 +189,11 @@ impl Scenario {
             mismatch_db: mismatch.0,
             flux_w_m2: flux,
             field_v_m: (flux * 376.730313668).sqrt(),
-            current_a: bus.0 / self.voltage_v,
+            current_a: bus.current(Volts(self.voltage_v)).0,
             bus_w: bus.0,
             energy_wh: bus.energy(duration).0,
             tx_heat_w: heat,
-            data_mb: rate * duration.0 / 8e6,
+            data_mb: rate.payload(duration).0,
             bandwidth_ok: occupied_khz <= channel,
         })
     }

@@ -183,3 +183,38 @@ def test_replay_preserves_original(tmp_path):
         assert answer["verification"]["checks"][0]["agrees"]
         assert ("rows" in answer["changed_result_fields"]) == (state != "current")
         assert path.read_text() == text
+
+
+def test_radio_reference_and_discrepancies(tmp_path):
+    import json
+    from pathlib import Path
+    import sys
+    from equations import REGISTER
+
+    from test_contracts import samples
+    scenario = samples[audit.RadioInputs].copy()
+    budget = samples[audit.RadioBudget].copy()
+    report = dict(solver="free-space-3", scenario=scenario, budget=budget,
+                  equation_register=dict(revision=REGISTER["revision"]))
+    path = tmp_path / "report.json"
+    command = [sys.executable, str(Path(__file__).resolve().parents[2] / "tools/replay.py"), str(path)]
+    with TestClient(app) as client:
+        def post():
+            return client.post("/api/verify-radio", json=report)
+        response = post()
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data["status"] == "agree" and len(data["checks"]) == 15, data
+        for code in [0, 1]:
+            path.write_text(json.dumps(dict(input=report, verification=data)))
+            assert subprocess.run(command, capture_output=True).returncode == code
+            budget.update(tx_heat_w=1e-25, data_mb=36, doppler_hz=-1)
+        checks = post().json()["checks"]
+        assert {c["quantity"] for c in checks if not c["agrees"]} == {
+            "tx_heat_w", "data_mb", "doppler_hz"}
+        scenario["voltage_v"] = 0
+        assert post().status_code == 422
+        scenario["voltage_v"] = 12
+        report["equation_register"]["revision"] = "old"
+        assert post().status_code == 409
+        assert subprocess.run([str(audit.BINARY), "radio", "1/1"]).returncode == 2

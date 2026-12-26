@@ -6,12 +6,39 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services/api"))
-from audit import check_result
+from audit import RadioReport, check_result, verify_radio, verify
 from fastapi import HTTPException
 from science import Design, compare
+from equations import REGISTER
+
+
+def dashboard(snapshot):
+    data = snapshot["input"]
+    previous = snapshot["verification"]
+    revision = previous["register_revision"]
+    current = REGISTER["revision"]
+    radio = "budget" in data
+    try:
+        evidence = (verify_radio(RadioReport.model_validate(data))
+                    if radio else verify(Design.model_validate(data)))
+    except HTTPException as exc:
+        if exc.status_code not in (409, 503):
+            raise
+        evidence = {"status": "stale" if exc.status_code == 409 else "unavailable"}
+    return {
+        "scope": "submitted radio values" if radio else "selected design checks",
+        "register": "current" if revision == current else "stale",
+        "saved_revision": revision,
+        "current_revision": current,
+        "changed_result_fields": [] if previous == evidence else ["verification"],
+        "same_evidence": previous == evidence,
+        "verification": evidence,
+    }
 
 
 def replay(snapshot):
+    if "input" in snapshot:
+        return dashboard(snapshot)
     design = Design.model_validate(snapshot["design"])
     saved = snapshot["result"]
     result = compare(design)
@@ -50,7 +77,7 @@ if __name__ == "__main__":
     try:
         report = replay(json.loads(args.snapshot.read_text(encoding="utf-8")))
     except (ValueError, OSError, KeyError, TypeError, AttributeError):
-        parser.error("Expected a readable revision JSON with a valid design and saved result")
+        parser.error("Expected a design revision or verification download")
     print(json.dumps(report, indent=2, allow_nan=False))
     if (report["changed_result_fields"] or not report["same_evidence"]
             or report["verification"]["status"] not in ("agree", "partial")):

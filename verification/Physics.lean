@@ -200,4 +200,22 @@ theorem focusDifference (t blue red : Rat) (hb : 0 < blue) (hr : 0 < red) :
   unfold dispersion focus
   grind
 
+def current (power voltage : Rat) := power / voltage
+def payload (kbps minutes : Rat) := kbps * 60 * minutes / 8000
+
+theorem currentPower (power voltage : Rat) (hv : 0 < voltage) :
+    current power voltage * voltage = power := by
+  unfold current
+  grind
+
+theorem payloadBits (kbps minutes : Rat) :
+    payload kbps minutes * 8000000 = kbps * 1000 * (60 * minutes) := by
+  unfold payload
+  grind
+
+theorem splitPayload (kbps a b : Rat) :
+    payload kbps (a+b) = payload kbps a + payload kbps b := by
+  unfold payload
+  grind
+
 end Physics

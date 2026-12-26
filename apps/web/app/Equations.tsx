@@ -11,6 +11,9 @@ type Register = {
     name: string;
     version: number;
     domain: string;
+    owner_role: string;
+    reviewer: string | null;
+    review_record: string | null;
     expression_si: string;
     inputs: string[];
     output: { field: string; unit: string; si: string };
@@ -66,6 +69,9 @@ export default function Equations() {
           <code>{e.id} v{e.version} · {e.solver}</code>
           <p><strong>{e.expression_si}</strong> [{e.output.si}] → {e.output.field} (fixture in {e.output.unit})</p>
           <p>{e.assumptions}</p>
+          <p>Owner role · {e.owner_role}<br />
+            Independent review · {e.reviewer ? e.reviewer + " · " + e.review_record : "Unassigned"}
+          </p>
           <ul>{e.inputs.map((key) => {
             const v = data.variables[key];
             return <li key={key}><code>{key}</code> · {v.name} [{v.si}] · {v.limits}</li>;

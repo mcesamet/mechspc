@@ -30,6 +30,31 @@ with sync_playwright() as pw:
         return json.loads(event.value.path().read_text())
 
     open_radio()
+    lean = page.locator(".rf .lean-check")
+    expect(lean).to_contain_text("15 checks agree")
+    lean.locator("summary").click()
+    expect(lean).to_contain_text("Absolute error")
+    expect(lean).to_contain_text("current_a")
+    lean.get_by_text("Save radio check").click()
+    with page.expect_download() as saved:
+        lean.get_by_text("Download verification").click()
+    snapshot = json.loads(saved.value.path().read_text())
+    assert snapshot["verification"]["status"] == "agree"
+    assert len(snapshot["errors"]) == 15 and snapshot["experimental_validation"] == "unverified"
+    assert snapshot["input"]["budget"]["current_a"] == .75
+    page.reload()
+    open_radio()
+    expect(lean).to_contain_text("15 checks agree")
+    lean.locator("summary").click()
+    expect(lean).to_contain_text(snapshot["created"])
+    page.route("**/api/verify-radio", lambda r: r.fulfill(status=409, json={}))
+    page.get_by_label("Slant range", exact=True).fill("1201")
+    expect(lean).to_contain_text("revision conflict")
+    expect(lean).not_to_contain_text("15 checks agree")
+    page.unroute("**/api/verify-radio")
+    page.get_by_label("Slant range", exact=True).fill("1200")
+    expect(lean).to_contain_text("15 checks agree")
+    lean.locator("summary").click()
     first = report()
     b = first["budget"]
     assert first["solver"] == "free-space-3"
@@ -82,6 +107,16 @@ with sync_playwright() as pw:
     for width in (320, 375, 768, 1051, 1280):
         page.set_viewport_size({"width": width, "height": 850})
         assert page.evaluate("document.body.scrollWidth") <= width, width
+    for changes in [
+        dict(tx_w=1e5, overhead_w=1e-15, efficiency_pct=100, duration_min=0),
+        dict(tx_w=1e-6, efficiency_pct=math.nextafter(100, 0), overhead_w=0),
+        dict(range_km=1e9, frequency_mhz=1e5, radial_kms=-100, voltage_v=.01,
+             efficiency_pct=.01, load_ohm=.01, line_ohm=1e6, duration_min=1440),
+    ]:
+        variant = {**first["scenario"], **changes}
+        actual = page.request.post(url + "/api/radio", data=variant).json()
+        evidence = page.request.post(url + "/api/verify-radio", data=actual).json()
+        assert evidence["status"] == "agree", evidence
     for field, value in [("tx_w", 0), ("noise_k", -1), ("phase_index", 0), ("aperture_m", -1), ("channel_khz", 0), ("rolloff", 2), ("unknown", 0)]:
         bad = {**first["scenario"], field: value}
         assert page.request.post(url + "/api/radio", data=bad).status == 422

@@ -57,3 +57,7 @@ This is a far-field free-space link estimate. It does not establish line of sigh
 2. Add pulse shaping, receiver filtering, coding and packet overhead. Compare predicted and measured BER curves with confidence intervals.
 3. Link contact timing to an orbit and ground station model. Use the existing [power reference](POWER.md) to validate integrated transmitter energy against generation, converter losses, peak current and storage limits.
 4. Model converter efficiency, current limits, voltage droop and PCB thermal paths with component-level test cases. Keep full-wave simulation and electromagnetic compatibility measurements separate from link feasibility.
+
+## Independent calculations
+
+Expand **Lean** in Radio & power to inspect 15 rational checks, save a snapshot locally or download verification evidence. The [verification guide](VERIFICATION.md#radio-and-power-dashboard) gives the supported quantities and replay procedure. A negative margin can coexist with complete arithmetic agreement.

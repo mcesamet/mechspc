@@ -5,7 +5,9 @@ pub mod units;
 use units::*;
 
 pub fn volume_mm3(outer_mm: f64, inner_mm: f64, length_mm: f64) -> f64 {
-    std::f64::consts::PI * (outer_mm - inner_mm) * (outer_mm + inner_mm) * length_mm / 4.
+    Millimeters(outer_mm)
+        .annulus(Millimeters(inner_mm), Millimeters(length_mm))
+        .0
 }
 
 pub fn mass_and_motion(
@@ -29,10 +31,13 @@ pub fn mass_and_motion(
 
 pub fn plate(indices: [f64; 3], thickness_mm: f64) -> ([f64; 3], f64, f64, f64) {
     let [blue, d, red] = indices;
-    let shifts = indices.map(|n| 1000. * thickness_mm * (n - 1.) / n);
+    let thickness = Millimeters(thickness_mm);
+    let shifts = indices.map(|n| thickness.focus(RefractiveIndex(n)).0);
     (
         shifts,
-        1000. * thickness_mm * (blue - red) / (blue * red),
+        thickness
+            .spread(RefractiveIndex(blue), RefractiveIndex(red))
+            .0,
         100. * ((d - 1.) / (d + 1.)).powi(2),
         (d - 1.) / (blue - red),
     )

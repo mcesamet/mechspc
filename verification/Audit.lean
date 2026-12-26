@@ -8,6 +8,20 @@ def parseValue (s : String) : Option Rat := do
   guard (den > 0)
   return (← n.toInt? : Int) / (den : Rat)
 
+-- Convert the scenario's display units here, independently of the Rust solver.
+def radioAudit (args : List String) : Option (List Rat) := do
+  let [mhz, km, speed, n, aperture, rate, roll, temp, bw, p, pct, aux,
+       minutes, volts, load, line] ← args.mapM parseValue | none
+  guard (mhz > 0 && km > 0 && n ≥ 1 && aperture > 0 && rate > 0 && roll ≥ 0 &&
+    temp > 0 && bw > 0 && p > 0 && pct > 0 && pct ≤ 100 && aux ≥ 0 &&
+    minutes ≥ 0 && volts > 0 && load > 0 && line > 0)
+  let f := mhz * 1000000
+  let power := bus p (pct/100) aux
+  return [wave f, sample f n, period f, photon f, delay (km*1000)*1000,
+    shift f (speed*1000), boundary f aperture, occupied rate roll, noise temp (bw*1000),
+    power, chargeEnergy power minutes, wasteHeat p (pct/100) aux,
+    current power volts, payload rate minutes, max load line / min load line]
+
 def audit (args : List String) : Option (List Rat) := do
   let outer :: inner :: len :: density :: delta :: alpha :: k :: cp :: extra ←
     args.mapM parseValue | none
@@ -23,7 +37,10 @@ def audit (args : List String) : Option (List Rat) := do
   | _ => none
 
 def main (args : List String) : IO UInt32 := do
-  match audit args with
+  let result := match args with
+    | "radio" :: rest => radioAudit rest
+    | _ => audit args
+  match result with
   | none => return 2
   | some values =>
     for x in values do IO.println s!"{x.num}/{x.den}"

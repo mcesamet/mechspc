@@ -53,7 +53,7 @@ Lean verifies consequences of definitions and assumptions. A wrong physical mode
 
 [Unit types](../crates/core/src/units.rs) distinguish absolute temperatures from intervals, power levels from gains and durations from frequencies. They also cover selected mass, expansion, energy, pressure and diffusivity calculations. Compile-fail examples exercise invalid combinations. Raw scalar interfaces still require validation. Pressure conversion alone does not establish structural safety.
 
-Five proofs bring the total to 27. They cover contact energy balance, passive transfer bounds for positive resistances, drift monotonicity for nonnegative temperature change and expansion coefficient, minute conversion and the difference between two plate shifts. The final two physics fixture columns check transmitter heat and focus spread with synthetic indices offset by ±1/64 from the sample index.
+The 30 rational proofs include current times voltage, payload conversion to bits and payload addition across split contacts. Five earlier proofs cover contact energy balance, passive transfer bounds for positive resistances, drift monotonicity for nonnegative temperature change and expansion coefficient, minute conversion and the difference between two plate shifts. The final two physics fixture columns check transmitter heat and focus spread with synthetic indices offset by ±1/64 from the sample index.
 
 Lean’s standard library covers the rational statements. Revisit Mathlib when a proof requires real logarithms, special functions or integration. Measure toolchain compatibility and build time before adoption. No Mathlib benchmark has been run.
 
@@ -113,6 +113,25 @@ Workbench calls `POST /api/verify` on the current valid design after edits. Expa
 Each available quantity is compared with a relative tolerance of 2 × 10⁻¹² and zero absolute tolerance. Unknowns are explicitly skipped. Partial agreement, mismatch and an unavailable checker are distinct. This check is advisory and independent of the feasibility status. It covers the endpoint movement given the solver's mean expansion coefficient and diffusivity given its selected thermal properties. For ordered F, d and C indices it also checks each focus shift and the F–C spread. Interpolation, property provenance, uncertainty, peak tracking, reflection, Abbe number and RF outputs are outside this live check.
 
 Docker builds the checker with pinned Lean on Linux x86-64. The API image receives the executable alone. For native development, install the pinned toolchain and run `lake build audit` at the repository root. Rebuild after changing Lean sources. The API uses `mechspc-audit` on PATH or the local Lake build. A missing or failed executable returns HTTP 503. The request timeout for the binary is three seconds.
+
+## Radio and power dashboard
+
+Open **Radio & power → Lean**. After each successful Rust calculation, the browser posts the report to `POST /api/verify-radio`. The endpoint compares submitted values with an independent rational evaluation of the submitted scenario. It cannot attest who generated a report. A different register revision returns HTTP 409, invalid checked fields return 422 and checker failures return 503. Editing clears old results. The link budget remains usable during a checker outage.
+
+| Group | Quantities compared |
+|---|---|
+| Waves | Vacuum and sample wavelength, period, photon energy |
+| Propagation | Delay in milliseconds, signed Doppler shift, Fraunhofer distance |
+| Receiver | Occupied bandwidth, noise in watts converted from dBm, resistive VSWR |
+| Electrical and data | Bus power, contact energy, transmitter heat, current, decimal megabytes |
+
+The checker consumes exact binary64 fractions in the order defined by `RadioInputs`. It converts MHz, km, km/s, kHz, minutes and percent inside Lean. The relative tolerance is 2 × 10⁻¹² with exact zero required. The dashboard shows absolute error and relative error against the reference. Relative error is undefined for a zero reference and exported as null. Unlisted fields, including capacity, margin, BER and the range sweep, are outside the live check. Even complete agreement leaves assumptions and experimental validation open.
+
+Both dashboards offer **Download verification**. The JSON contains the input, check time, actual and reference values, rational results, discrepancies, checker digest and register revision. Run the [replay command](#replay-a-revision) on the download. It recomputes selected design checks or checks the submitted radio values again. It does not rerun the radio solver or authenticate an archive. **Save radio check** stores up to 20 snapshots per browser origin. Download them before clearing site data. Design revisions retain their separate server history.
+
+## Equation review procedure
+
+Each entry has an owner role. An actual maintainer must accept responsibility before sign-off. The maintainer documents units, source edition, domain, numerical limits and a reproducible independent case. A different engineer checks the source, derives a reference, exercises a boundary and a negative control, and records findings against the equation ID, version and source commit. Resolve discrepancies before recording the reviewer and review record together. Clear both when a change invalidates that review. Refresh the register and inspect the resulting diff. The validator checks metadata consistency only. It cannot authenticate a reviewer. Physical validation requires separate calibration records, measurements and uncertainty analysis.
 
 ## Equation register
 
