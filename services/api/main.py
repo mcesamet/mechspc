@@ -7,7 +7,8 @@ from audit import check_result, verify, verify_radio
 from equations import REGISTER
 from identities import identities
 from catalog_import import preview
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
+from review_log import append_review, authenticate, history as review_history, initialize_reviews
 from library import initialize_library, router
 from materials import Decision, Review, Specification, fingerprint
 from science import CATALOG, Design, Stock, compare, native
@@ -17,8 +18,9 @@ from studies import inspect_design, run_study
 
 @asynccontextmanager
 async def lifespan(app):
-    with database() as (db, _):
+    with database() as (db, param):
         initialize_library(db)
+        initialize_reviews(db, param)
         db.execute(
             "CREATE TABLE IF NOT EXISTS revisions (id TEXT PRIMARY KEY, created TEXT, snapshot TEXT)"
         )
@@ -94,15 +96,29 @@ app.post("/api/catalog/preview")(preview)
 
 
 @app.post("/api/catalog/review")
-def record_review(stock: Stock, decision: Decision):
+def record_review(stock: Stock, decision: Decision, authorization: str | None = Header(None)):
+    reviewer = authenticate(authorization)
+    if reviewer and reviewer != decision.reviewer:
+        raise HTTPException(403, "Reviewer must match the token owner")
     if stock.provenance is None:
         raise HTTPException(422, "A review requires traceable stock")
     details = {
         **decision.model_dump(),
         "recorded": datetime.now(UTC).date().isoformat(),
     }
+    if reviewer:
+        details["event_id"] = uuid4().hex
     record = Review(**details, snapshot=fingerprint(stock, details))
+    if reviewer:
+        append_review(fingerprint(stock, {}), record)
     return Stock(**{**stock.model_dump(), "review": record})
+
+
+@app.post("/api/catalog/reviews")
+def source_history(stock: Stock, authorization: str | None = Header(None)):
+    if not authenticate(authorization):
+        raise HTTPException(401, "Configure reviewer tokens to access the review log")
+    return review_history(fingerprint(stock, {}))
 
 
 @app.post("/api/catalog/bounds")

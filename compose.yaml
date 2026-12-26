@@ -29,6 +29,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      MECHSPC_REVIEWERS: ${MECHSPC_REVIEWERS:-}
       DATABASE_URL: postgresql://mechspc:${DB_PASSWORD:-local-dev}@db/mechspc
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/api/health')"]

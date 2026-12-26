@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import type { Stock, Row } from "./design";
+import { TraceSummary } from "./Traceability";
 import { post } from "./studyTools";
 
 const template = `name,density_g_cm3,cte_um_mk,price_usd,source,grade,condition,reference,supplier,lot,quote_date,quote_valid_until
@@ -339,6 +340,13 @@ export function Evidence({
 }) {
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
+  const token = useRef<HTMLInputElement>(null);
+  const [log, showLog] = useState<{created: string; review: NonNullable<Stock["review"]>}[]>();
+  function takeToken() {
+    const value = token.current?.value.trim();
+    if (token.current) token.current.value = "";
+    return value;
+  }
   const t = stock.thermal;
   return (
     <div className="material-tools">
@@ -354,6 +362,7 @@ export function Evidence({
           <p>{t.reference}</p>
         </section>
       )}
+      <TraceSummary stock={stock} row={row} />
       {stock.provenance && (
         <details>
           <summary>Source review · {row?.review_status ?? "pending"}</summary>
@@ -361,13 +370,32 @@ export function Evidence({
             <p>
               Recorded {stock.review.recorded} · {stock.review.author} reviewed
               by {stock.review.reviewer} · {stock.review.decision} ·{" "}
-              {stock.review.notes}
+              {stock.review.notes}<br />
+              {row?.review_authenticated ? "Authenticated reviewer" :
+                stock.review.event_id ? "Authentication no longer current" : "Self-reported reviewer"}
             </p>
           )}
           <p>
-            Record an independent check of the source and values. Names are
-            self-reported. Save a revision to retain this decision.
+            With reviewer authentication configured, enter your reviewer ID and token.
+            Otherwise leave the token blank for a self-reported decision.
+            Save a version to retain the reviewed stock.
           </p>
+          <label>Reviewer token
+            <input ref={token} type="password" autoComplete="off" />
+          </label>
+          <button type="button" disabled={busy} onClick={async () => {
+            lock(true);
+            warn("");
+            showLog(undefined);
+            try {
+              showLog(await post<NonNullable<typeof log>>("catalog/reviews", stock, undefined, takeToken()));
+            } catch (err) { warn(String(err)); } finally { lock(false); }
+          }}>Load authenticated history</button>
+          {log && <p>{log.length} decisions for these exact stock values · latest 50</p>}
+          {log?.map(item => <p key={item.review.event_id}>
+            {item.created} · {item.review.author} reviewed by {item.review.reviewer}
+            {" · "}{item.review.decision} · {item.review.notes}
+          </p>)}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -377,7 +405,7 @@ export function Evidence({
               lock(true);
               try {
                 replace(
-                  await post<Stock>("catalog/review", { stock, decision }),
+                  await post<Stock>("catalog/review", { stock, decision }, undefined, takeToken()),
                 );
               } catch (err) {
                 warn(String(err));

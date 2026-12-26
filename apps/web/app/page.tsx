@@ -1,4 +1,5 @@
 "use client";
+import { TraceFields, traceData } from "./Traceability";
 import { LeanCheck } from "./LeanCheck";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -255,6 +256,7 @@ function Mixture({
           source: text("source"),
           provenance: record
             ? {
+                ...traceData(form),
                 density: measurement("density"),
                 expansion: measurement("expansion"),
                 grade: text("grade"),
@@ -418,6 +420,7 @@ function Mixture({
               />
             </label>
           ))}
+          <TraceFields source={initial?.provenance} />
           <MeasurementFields initial={initial} curved={curved} />
         </fieldset>
       )}

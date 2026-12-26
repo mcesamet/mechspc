@@ -88,7 +88,39 @@ This is a scalar point estimate. Match direction for anisotropic material and ve
 3. Enable **Design limits & costs → Require accepted source review**. Unreviewed stock, including built-in examples and catalog glass, becomes incomplete. The reviewer workflow currently covers traceable custom stock. The setting applies to comparisons, Developer studies and Pareto eligibility.
 4. Change a reviewed input. The decision becomes stale. Stale and disputed records stay ineligible even with the setting off. Inspect the revised source, record a new decision and save again. An already exceeded limit remains a failure.
 
-This trusted local workflow records a declaration. Names are self-reported. The fingerprint detects changes in ordinary editing and replay, and provides no authentication, signature or protection against deliberate forgery. Separate users, enforced permissions and external evidence verification remain future work. Acceptance alone does not establish flight readiness.
+### Manufacturing history and certificates
+
+Under **Add material** or **Edit material**, enable **Include a traceable stock record** and enter the supplier and exact batch or lot. A grade describes a specification. The lot identifies the stock for which the documents apply.
+
+1. Use **Add process step** to enter the date, operation, facility and record locator. List up to 32 steps in chronological order. For a heat treatment, enter temperature in °C and duration in minutes together. Give separate holds separate rows. Cite the original furnace record for ramps or cooling conditions.
+2. Use **Add certificate** to record the issuer, document number, issue date, matching lot, property and a page or document reference. For a certificate covering several properties, add one row per property. Up to 32 entries are supported. A SHA-256 digest is optional. Store the document in your own controlled archive. The app neither retrieves the document nor verifies its issuer or digest.
+3. Inspect **Property evidence**. The assessment lists missing values, values alone, property references, measurement records and reported uncertainty. A certificate can be listed even when the numerical value is missing. These labels describe the evidence available for review. They imply no accuracy rating. Check the applicable conditions, direction, test method and uncertainty against the intended use.
+4. Save a library version before and after a change. Search for the facility, process record, issuer or certificate number. **Versions** preserves the earlier stock. CSV remains a flat import format. Use the editor or JSON for nested history.
+
+For example, an aging record may specify 160 °C for 120 minutes. If the supplier corrects the duration to 150 minutes, save the correction as a new version. Check whether the material properties still apply. The earlier decision becomes stale on the edited stock.
+
+### Reviewer authentication
+
+By default a trusted local installation records self-reported decisions. A matching fingerprint alone provides no proof of identity. Set the API environment variable `MECHSPC_REVIEWERS` to a JSON object mapping independent reviewer IDs to SHA-256 digests of random bearer tokens. Compose passes it through to the API. IDs are case-sensitive and use up to 80 ASCII letters, digits, underscores, dots or hyphens. Use unique IDs and a different random token per reviewer.
+
+An administrator can generate a credential locally in a private terminal with Python 3. Keep the first line in a password manager and give it only to the assigned reviewer through a secure channel. The second line is the configuration entry. Replace the example ID and combine entries into a single JSON object for multiple reviewers.
+
+```sh
+python3 - <<'PY'
+import hashlib, json, secrets
+token = secrets.token_urlsafe(32)
+print(token)
+print(json.dumps({"reviewer-01": hashlib.sha256(token.encode()).hexdigest()}))
+PY
+```
+
+Supply the JSON through the deployment environment or a protected, ignored local .env file. For Compose, recreate the API with `docker compose up -d --force-recreate api`. Keep the service on loopback or use a protected HTTPS deployment. Never commit a token or include it in notes, JSON reports or tickets. To revoke a credential remove or replace its digest and recreate the API. Removing the entire setting restores self-reporting. An empty JSON object rejects review submissions.
+
+In **Source review** enter the reviewer ID, a different data author, decision, notes and token. The browser sends the token only in the Authorization header and clears the token field. Enter it again for **Load authenticated history**. The log returns the most recent 50 decisions for the identical stock, newest first. **Require accepted source review** enforces acceptance in the design. Configured installations treat earlier self-reports as stale. Saved library badges describe the decision at save time. Recalculate to check current standing.
+
+The server checks the credential owner and appends an event to the local database. Only the latest matching event applies. An earlier acceptance cannot override a later dispute. The server checks the event ID and fingerprint against that database when evaluating reviewed stock. Restore the review database with design backups. A copied report alone cannot establish authenticated status elsewhere.
+
+This feature authenticates possession of the reviewer credential. The data author remains self-declared. There is no general account system, independent accreditation check, electronic signature or protection against database administrators changing the log. Restrict access to the workbench, database and backups. Acceptance alone does not establish flight readiness.
 
 ## Reproduction
 

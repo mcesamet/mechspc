@@ -127,6 +127,8 @@ Try **Add material → Use temperature curve → Load example curve** to see how
 
 Use **Material comparison → Material library → Save to library** to reuse the selected stock in another design. Search by grade, supplier, lot or element, filter by review and price, and choose **Versions** to restore an earlier quote. Each design keeps its own copy. See [library storage and versioning](docs/MATERIALS.md#save-and-reuse-materials).
 
+For a traceable lot, [record manufacturing steps and certificates](docs/MATERIALS.md#manufacturing-history-and-certificates) in the material editor. Inspect property evidence and save versions before changing a batch record. [Reviewer authentication](docs/MATERIALS.md#reviewer-authentication) is opt-in. Without configured credentials, reviews are self-reported.
+
 Try **Import CSV → Load example CSV → Preview rows** to compare two illustrative grades. The [materials guide](docs/MATERIALS.md) explains the accepted columns, live balance calculation and review workflow.
 
 For a supplier-backed comparison, choose **Add material** and enable **Include a traceable stock record**. Enter the commercial grade, treatment, document revision and source. Add a supplier, batch and dated price when available. Inspect the record through **Material evidence** and save a revision before updating a quote. These are builder-supplied records. The app checks completeness and dates without certifying the source.

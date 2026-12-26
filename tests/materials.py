@@ -51,6 +51,15 @@ with sync_playwright() as pw:
     field("cp", "1000")
     field("thermal_c", "20")
     field("thermal_ref", "Demo record")
+    click("Add process step")
+    for name, value in dict(operation="Age", performed="2024-01-01", facility="Mill",
+                            process_record="Furnace 1", treatment_c="160", treatment_min="120").items():
+        field(name, value)
+    click("Add certificate")
+    for name, value in dict(cert_number="Cert-01", issuer="Lab", issued="2024-01-02",
+                            cert_lot="A1", cert_reference="Lab p. 1", cert_digest="a"*64).items():
+        field(name, value)
+    dialog.locator('[name="cert_property"]').select_option("density")
     assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth")
     click("Update material")
     expect(analysis).to_contain_text("Thermal diffusivity")
@@ -69,6 +78,9 @@ with sync_playwright() as pw:
     expect(analysis).to_contain_text("Source review (unreviewed)")
     inspect()
     expect(dialog).to_contain_text("Al (balance) · 98–99%")
+    expect(dialog).to_contain_text("160 °C for 120 min")
+    expect(dialog).to_contain_text("certificate referenced")
+    expect(dialog).to_contain_text("Cert-01")
     p.get_by_text("Source review · unreviewed").click()
     field("author", "Builder")
     field("reviewer", "Builder")
@@ -76,11 +88,26 @@ with sync_playwright() as pw:
     dialog.locator("select").select_option("accepted")
     click("Record review")
     expect(dialog).to_contain_text("Reviewer must differ")
-    field("reviewer", "Reviewer B")
+    field("reviewer", "ReviewerB")
+    token = os.getenv("TEST_REVIEW_TOKEN")
+    if token:
+        p.get_by_label("Reviewer token").fill(token)
     click("Record review")
     expect(analysis).to_contain_text("Within limits")
     inspect()
+    p.get_by_text("Source review · accepted").click()
+    if token:
+        expect(dialog).to_contain_text("Authenticated reviewer")
+        p.get_by_label("Reviewer token").fill(token)
+        click("Load authenticated history")
+        expect(dialog).to_contain_text("decisions for these exact stock values")
+        expect(p.get_by_label("Reviewer token")).to_have_value("")
+        assert token not in p.evaluate("JSON.stringify(localStorage)")
+    else:
+        expect(dialog).to_contain_text("Self-reported reviewer")
     click("Edit material")
+    expect(dialog.locator('[name="cert_number"]')).to_have_value("Cert-01")
+    expect(dialog.locator('[name="treatment_c"]')).to_have_value("160")
     expect(dialog.locator('[name="quote_valid_until"]')).to_have_value("2025-01-31")
     field("quote_valid_until", "2025-01-30")
     click("Update material")

@@ -13,15 +13,18 @@ export async function post<T>(
   path: string,
   data: unknown,
   signal?: AbortSignal,
+  token?: string,
 ): Promise<T> {
   const response = await fetch("/api/" + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
     body: JSON.stringify(data),
     signal,
   });
   if (!response.ok) {
-    const detail = (await response.json().catch(() => null))?.detail?.[0];
+    const problem = (await response.json().catch(() => null))?.detail;
+    if (typeof problem === "string") throw Error(problem);
+    const detail = problem?.[0];
     throw Error(
       detail
         ? detail.loc.slice(1).join(".") +

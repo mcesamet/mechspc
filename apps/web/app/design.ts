@@ -24,6 +24,7 @@ export type Stock = {
     reference: string;
   } | null;
   review?: {
+    event_id?: string;
     author: string;
     reviewer: string;
     decision: "accepted" | "disputed";
@@ -32,6 +33,10 @@ export type Stock = {
     snapshot: string;
   } | null;
   provenance?: {
+    processes?: { performed: string; operation: string; facility: string; record: string;
+      temperature_c: number | null; duration_min: number | null }[];
+    certificates?: { number: string; issuer: string; issued: string; lot: string;
+      property: string; reference: string; sha256: string | null }[];
     density?: Measurement | null;
     expansion?: Measurement | null;
     grade: string;
@@ -88,6 +93,8 @@ export type Design = typeof example;
 export type Row = {
   curve_result?: CurveResult | null;
   peak_um: number | null;
+  evidence_profile?: Record<string, {basis: string; certificates: string[]}>;
+  review_authenticated?: boolean;
   review_status?: "accepted" | "unreviewed" | "disputed" | "stale";
   composition_bounds?: Band[];
   diffusivity_m2_s?: number | null;

@@ -11,6 +11,7 @@ from main import app
 from audit import RadioInputs, RadioBudget, RadioReport, Revision
 from materials import Band, Decision, Review, Specification, Thermal
 from science import (
+    ProcessStep, Certificate,
     Component,
     Design,
     LibraryOrigin,
@@ -32,9 +33,14 @@ design = dict(
     start_c=20,
 )
 stock = design["stocks"][0]
-identity = dict(stock["provenance"], quote_valid_until="2024-04-01")
+step = dict(performed="2024-01-01", operation="Age", facility="Mill",
+            record="Furnace 1", temperature_c=160, duration_min=120)
+certificate = dict(issued="2024-01-02", issuer="Mill", number="C-01", lot="AA-1",
+                   property="density", reference="Page 3", sha256="1"*64)
+identity = dict(stock["provenance"], quote_valid_until="2024-04-01",
+                processes=[step], certificates=[certificate])
 decision = dict(author="A", reviewer="B", decision="accepted", notes="Sample")
-review = dict(decision, recorded="2024-02-29", snapshot="a" * 64)
+review = dict(decision, event_id="a"*32, recorded="2024-02-29", snapshot="a" * 64)
 band = dict(name="Mg", low=1, high=2)
 thermal = dict(
     conductivity_w_mk=120, heat_capacity_j_kgk=800, temperature_c=40, reference="Sample"
@@ -63,6 +69,8 @@ samples = {
     LibraryOrigin: dict(id="b" * 32, version=1),
     Measurement: identity["density"],
     Optics: dict(vendor="Lab", n_f=1.52, n_d=1.51, n_c=1.50),
+    ProcessStep: step,
+    Certificate: certificate,
     Provenance: identity,
     Review: review,
     Sample: stock["curve"]["points"][0],

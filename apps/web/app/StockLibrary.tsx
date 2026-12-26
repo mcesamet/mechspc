@@ -18,7 +18,7 @@ function Summary({ entry }: { entry: Entry }) {
       <div className="stock-title">
         <strong>{s.name}</strong>
         <small>
-          v{s.library_origin.version} · {entry.status}
+          v{s.library_origin.version} · {entry.status} at save
         </small>
       </div>
       <p>
@@ -37,6 +37,8 @@ function Summary({ entry }: { entry: Entry }) {
             s.provenance.condition,
             s.provenance.supplier,
             s.provenance.lot,
+            ...s.provenance.processes?.map(step => step.operation) ?? [],
+            ...s.provenance.certificates?.map(c => c.number) ?? [],
             s.provenance.quote_date,
             s.provenance.quote_valid_until &&
               "valid through " + s.provenance.quote_valid_until,

@@ -85,6 +85,8 @@ class Decision(Record):
 
 
 class Review(Decision):
+    event_id: str | None = Field(default=None, pattern="^[0-9a-f]{32}$",
+                                 exclude_if=lambda value: value is None)
     recorded: str
     snapshot: str = Field(pattern="^[0-9a-f]{64}$")
 
@@ -112,5 +114,14 @@ def review_status(stock):
     if stock.review.snapshot != fingerprint(
         stock, stock.review.model_dump(exclude={"snapshot"})
     ):
+        return "stale"
+    # The MCP client imports these models and runs unreviewed reference cases
+    # without the API or database dependencies.
+    from review_log import current_review, reviewers
+
+    if stock.review.event_id:
+        if not current_review(fingerprint(stock, {}), stock.review):
+            return "stale"
+    elif reviewers():
         return "stale"
     return stock.review.decision

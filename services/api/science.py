@@ -61,9 +61,38 @@ CalendarDate = Annotated[
 ]
 
 
+class ProcessStep(Record):
+    performed: CalendarDate
+    operation: Label
+    facility: Label
+    record: Label
+    temperature_c: float | None = Field(default=None, ge=-273.15, le=10000)
+    duration_min: float | None = Field(default=None, gt=0, le=1e8)
+
+    @model_validator(mode="after")
+    def thermal_pair(self):
+        if (self.temperature_c is None) != (self.duration_min is None):
+            raise ValueError("Provide both treatment temperature and duration")
+        return self
+
+
+class Certificate(Record):
+    number: Label
+    issuer: Label
+    issued: CalendarDate
+    lot: Label
+    property: Literal["identity", "density", "expansion", "thermal", "optics", "composition"]
+    reference: str = Field(min_length=1, max_length=300)
+    sha256: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
+
+
 class Provenance(Record):
     """Identity and citation supplied by the builder for one stock revision."""
 
+    processes: list[ProcessStep] = Field(default_factory=list, max_length=32,
+                                         exclude_if=lambda value: not value)
+    certificates: list[Certificate] = Field(default_factory=list, max_length=32,
+                                             exclude_if=lambda value: not value)
     density: Measurement | None = None
     expansion: Measurement | None = None
     grade: Label
@@ -79,6 +108,15 @@ class Provenance(Record):
 
     @model_validator(mode="after")
     def check_supplier(self):
+        if (self.processes or self.certificates) and not self.lot:
+            raise ValueError("Manufacturing and certificate records require a supplier lot")
+        if any(a.performed > b.performed for a, b in zip(self.processes, self.processes[1:])):
+            raise ValueError("List manufacturing steps in chronological order")
+        if any(c.lot != self.lot for c in self.certificates):
+            raise ValueError("Certificate lot must match the stock lot")
+        if len({(c.issuer.casefold(), c.number.casefold(), c.property)
+                for c in self.certificates}) != len(self.certificates):
+            raise ValueError("Duplicate certificate for the same property")
         if self.quote_valid_until and (
             not self.quote_date or self.quote_valid_until < self.quote_date
         ):
@@ -164,6 +202,35 @@ class Stock(Record):
             ):
                 raise ValueError("Mass percentages must add to 100")
         return self
+
+
+def evidence_profile(stock):
+    source = stock.provenance
+    result = {}
+    for key in ("density", "expansion", "thermal", "optics", "composition"):
+        measurement = getattr(source, key, None)
+        available = {
+            "density": True,
+            "expansion": stock.cte_um_mk is not None or stock.curve is not None,
+            "thermal": stock.thermal is not None or bool(stock.curve and stock.curve.points[0].conductivity_w_mk is not None),
+            "optics": stock.optics is not None,
+            "composition": bool(stock.composition or stock.specification),
+        }[key]
+        certificates = [c.number for c in source.certificates if c.property == key] if source else []
+        basis = ("missing" if not available else
+                 "measurement with uncertainty" if measurement and measurement.standard_uncertainty is not None else
+                 "measurement" if measurement else
+                 "certificate referenced" if certificates else
+                 "curve reference" if stock.curve and key in ("expansion", "thermal") else
+                 "thermal reference" if key == "thermal" else "value only")
+        result[key] = dict(
+            basis=basis,
+            available=available,
+            measurement=bool(measurement),
+            uncertainty=bool(measurement and measurement.standard_uncertainty is not None),
+            certificates=certificates,
+        )
+    return result
 
 
 def unique(items):
@@ -409,6 +476,8 @@ def compare(design: Design):
         rows.append(
             dict(
                 review_status=status,
+                review_authenticated=bool(stock.review and stock.review.event_id and status != "stale"),
+                evidence_profile=evidence_profile(stock),
                 composition_bounds=stock.specification.bounds()
                 if stock.specification
                 else [],

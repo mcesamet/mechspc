@@ -42,6 +42,10 @@ def search_terms(stock):
     if stock.provenance:
         p = stock.provenance
         terms.extend([p.grade, p.condition, p.reference, p.supplier, p.lot])
+        for step in p.processes:
+            terms.extend([step.operation, step.facility, step.record])
+        for cert in p.certificates:
+            terms.extend([cert.number, cert.issuer, cert.reference])
     if stock.optics:
         terms.append(stock.optics.vendor)
     terms.extend(c.name for c in stock.composition)
