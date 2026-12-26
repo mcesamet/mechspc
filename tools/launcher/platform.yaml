@@ -1,0 +1,10 @@
+# The pinned Lean distribution targets Linux x86-64 on every host.
+services:
+  db:
+    platform: linux/amd64
+  web:
+    platform: linux/amd64
+  api:
+    platform: linux/amd64
+  radio:
+    platform: linux/amd64

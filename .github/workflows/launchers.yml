@@ -1,0 +1,72 @@
+name: Development launchers
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/launcher/**'
+      - '.github/workflows/launchers.yml'
+      - 'compose.yaml'
+      - 'services/api/Dockerfile'
+      - 'apps/web/Dockerfile'
+  pull_request:
+    paths:
+      - 'tools/launcher/**'
+      - '.github/workflows/launchers.yml'
+      - 'compose.yaml'
+      - 'services/api/Dockerfile'
+      - 'apps/web/Dockerfile'
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux-x64
+          - os: windows-2025
+            target: windows-x64
+          - os: macos-15
+            target: macos-apple-silicon
+          - os: macos-15-intel
+            target: macos-intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - run: go test ./...
+        working-directory: tools/launcher
+      - run: python tools/launcher/package.py dist --target ${{ matrix.target }}
+      - name: Verify and run the extracted executable
+        shell: python
+        run: |
+          import hashlib, os, pathlib, subprocess, zipfile
+          folder = pathlib.Path("dist")
+          archive = next(folder.glob("*.zip"))
+          expected = (folder / "SHA256SUMS.txt").read_text().split()[0]
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(folder)
+          exe = folder / archive.stem / ("mechspc.exe" if os.name == "nt" else "mechspc")
+          exe.chmod(0o755)
+          version = subprocess.check_output([str(exe.resolve()), "--version"], text=True)
+          print(version)
+          assert os.environ["GITHUB_SHA"] in version
+      - name: Build and exercise the packaged Linux stack
+        if: runner.os == 'Linux'
+        run: |
+          cd dist/mechspc-*/
+          ./mechspc check
+          ./mechspc start
+          ./mechspc status
+          curl -fsS http://127.0.0.1:3810/api/health | grep -F rust
+          curl -fsS http://127.0.0.1:3810/api/radio/health | grep -F ready
+          ./mechspc stop

@@ -17,7 +17,7 @@ FROM python:3.12-slim AS checker
 WORKDIR /src
 COPY lean-toolchain lakefile.toml lake-manifest.json ./
 COPY verification ./verification
-COPY tools/install-lean.sh tools/
+COPY --chmod=755 tools/install-lean.sh tools/
 RUN --mount=type=secret,id=ca set -eu; \
     if [ -f /run/secrets/ca ]; then export CURL_CA_BUNDLE=/run/secrets/ca; fi; \
     sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources; \

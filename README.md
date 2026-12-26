@@ -10,6 +10,45 @@ Compare a low-cost camera spacer against a thermal tolerance, inspect a glass wi
 
 Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 19 registered outputs link SI expressions to Rust and Python calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
 
+## Inside the workbench
+
+![Camera spacer with a 3D annulus, dimensions, thermal drift and material comparison](docs/screenshots/workbench.png)
+
+The example aluminum spacer drifts **18.4 µm** over a 40 K change. The polymer exceeds the drift limit and the steel exceeds the mass limit.
+
+<details>
+<summary>Optics · Compare focus at three wavelengths</summary>
+
+![N-BK7 window with three wavelength traces, focus spread and reflection estimates](docs/screenshots/optics.png)
+
+The 2 mm N-BK7 window has a predicted F–C focus spread of 6.99 µm. The price is illustrative.
+
+</details>
+
+<details>
+<summary>Radio and power · Inspect link margin and bus demand</summary>
+
+![Telemetry link with margin versus distance, a 6 W bus demand and 15 agreeing Lean checks](docs/screenshots/radio.png)
+
+The example link has 7.13 dB of margin at 1,200 km. The chart shows how that margin changes with distance.
+
+</details>
+
+<details>
+<summary>Developer · Sweep temperature against a drift limit</summary>
+
+![Engineering console plotting signed axial drift against temperature with two tolerance boundaries](docs/screenshots/sweep.png)
+
+Of the 33 sampled temperature changes, 21 keep the spacer inside the specified limits.
+
+</details>
+
+## Development downloads
+
+[Download the v0.1.0-alpha.1 launchers](https://github.com/mcesamet/mechspc/releases/tag/v0.1.0-alpha.1) for Windows x64, Linux x64, Intel macOS or Apple silicon. **Docker with Compose v2 is required.** These unsigned evaluation packages include the executable and the core workbench source. The first launch builds Linux x86-64 containers. Apple silicon requires emulation.
+
+Extract the entire ZIP and follow [the launcher guide](tools/launcher/START-HERE.md). The launcher uses [port 3810](http://127.0.0.1:3810) and saves data separately from the default source setup below. Use example data while the software is in alpha.
+
 ## Run locally with Docker
 
 ### 1. Check the prerequisites
