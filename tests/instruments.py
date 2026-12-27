@@ -78,7 +78,7 @@ with sync_playwright() as pw:
 
     # Only the OS file picker is simulated. Exercise growing Blob snapshots.
     page.evaluate("""packets => {
-      const header = JSON.stringify({format: "mechspc.stream/1", run: "f".repeat(32)}) + "\\n";
+      const header = JSON.stringify({format: "mechspc.stream/1", run: "f".repeat(32), expected_channels: 6}) + "\\n";
       window.current = header + packets.slice(0, 6).map(p => JSON.stringify(p) + "\\n").join("");
       window.nextPart = packets.slice(6).map(p => JSON.stringify(p) + "\\n").join("");
       Object.defineProperty(window, "showOpenFilePicker", {
@@ -97,12 +97,22 @@ with sync_playwright() as pw:
     expect(panel.get_by_role("status")).to_have_text("Gateway complete")
     with page.expect_download() as event:
         click("Export capture")
-    assert json.loads(event.value.path().read_bytes())["packets"] == packets
+    followed = json.loads(event.value.path().read_bytes())
+    assert followed["packets"] == packets and followed["expected_channels"] == 6
     page.evaluate("""window.current = window.current.split("\\n").slice(0, 3).join("\\n") + "\\n" """)
     click("Follow gateway")
     expect(panel.get_by_role("status")).to_have_text("Receiving")
     click("Stop")
     expect(panel.get_by_role("status")).to_have_text("Stopped")
+    expect(summary).to_contain_text("Incomplete channel set · 2 of 6")
+    with page.expect_download() as event:
+        click("Export capture")
+    with tempfile.TemporaryDirectory() as folder:
+        partial = Path(folder) / "partial.json"
+        event.value.save_as(partial)
+        page.get_by_label("Replay capture").set_input_files(partial)
+        expect(panel.get_by_role("status")).to_have_text("Replay complete")
+        expect(summary).to_contain_text("Incomplete channel set · 2 of 6")
     page.evaluate("delete window.showOpenFilePicker")
     # Leave the previous session intact if a user cannot open a new one.
     page.evaluate("Object.defineProperty(window, 'showOpenFilePicker', {value: undefined})")

@@ -20,13 +20,15 @@ class Capture:
     def __init__(self, sources, stream=None):
         self.sources = sources
         self.counts = dict.fromkeys(sources, 0)
+        self.expected = sum(len(s["channels"]) for s in sources.values())
         self.packets = []
         self.size = 0
         self.full = False
         self.stream = stream
         self.started = time.monotonic_ns()
         if stream:
-            self.write({"format": "mechspc.stream/1", "run": secrets.token_hex(16)})
+            self.write({"format": "mechspc.stream/1", "run": secrets.token_hex(16),
+                        "expected_channels": self.expected})
 
     def write(self, item):
         self.stream.write((encode(item) + "\n").encode())
@@ -72,4 +74,5 @@ class Capture:
     def finish(self):
         missing = sum(count == 0 for count in self.counts.values())
         require(not missing, f"No usable measurements from {missing} source(s)")
-        return encode({"format": "mechspc.capture/1", "origin": "gateway", "packets": self.packets})
+        return encode({"format": "mechspc.capture/1", "origin": "gateway",
+                       "expected_channels": self.expected, "packets": self.packets})

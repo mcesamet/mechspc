@@ -8,6 +8,7 @@ from pathlib import Path
 import socket
 import ssl
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -50,6 +51,13 @@ def profile(folder, source, settings):
 
 
 class Clients(unittest.IsolatedAsyncioTestCase):
+    @classmethod
+    def setUpClass(cls):
+        if sys.platform == "win32":
+            # Match the gateway's Windows selector loop for aiomqtt.
+            cls.addClassCleanup(asyncio.set_event_loop_policy, asyncio.get_event_loop_policy())
+            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
     def setUp(self):
         self.sources = configuration(MAP.read_text(encoding="utf-8"))
 
@@ -110,13 +118,13 @@ class Clients(unittest.IsolatedAsyncioTestCase):
             with tempfile.TemporaryDirectory() as folder:
                 cfg, stream, out = (Path(folder) / f for f in ("map.json", "run.ndjson", "run.json"))
                 cfg.write_text(json.dumps({"format": "mechspc.industrial/1", "sources": [source]}))
-                process = await asyncio.create_subprocess_exec(
-                    sys.executable, "-m", "tools.industrial", cfg, "--live", "--seconds", "1",
-                    "--output", out, "--stream", stream, stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
+                process = await asyncio.to_thread(
+                    subprocess.run, [
+                        sys.executable, "-m", "tools.industrial", cfg, "--live", "--seconds", "2",
+                        "--output", out, "--stream", stream,
+                    ], capture_output=True, timeout=20,
                 )
-                output = await asyncio.wait_for(process.communicate(), 12)
-                self.assertEqual(process.returncode, 0, output)
+                self.assertEqual(process.returncode, 0, process.stderr)
                 await asyncio.wait_for(done, 3)
                 header, *packets, end = map(json.loads, stream.read_bytes().splitlines())
                 self.assertEqual(header["format"], "mechspc.stream/1")
@@ -216,6 +224,7 @@ class Clients(unittest.IsolatedAsyncioTestCase):
                 wrong = profile(folder, source, settings | {"server_certificate": "client.der"})
                 sources = {"Bearing": source}
                 cap = Capture(sources)
+                # A deliberate mismatch makes the isolated server reject the handshake.
                 with self.assertRaisesRegex(ValueError, "opcua source stopped"):
                     await live.collect(sources, cap, 8, {"Bearing": wrong})
                 self.assertFalse(cap.packets)

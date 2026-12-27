@@ -72,7 +72,7 @@ export function replay(data: Recording): Adapter {
         const delay = p.elapsed_ms - (performance.now() - start);
         if (delay > 0) await pause(delay, signal);
         if (signal.aborted) return;
-        receive(p);
+        receive(p, data.expected_channels);
       }
     },
   };
@@ -205,12 +205,16 @@ async function snapshot(handle: GatewayFile, cursor: number) {
     header.format !== "mechspc.stream/1" ||
     typeof header.run !== "string" ||
     !/^[0-9a-f]{32}$/.test(header.run) ||
-    Object.keys(header).length !== 2
+    typeof header.expected_channels !== "number" ||
+    !Number.isInteger(header.expected_channels) ||
+    header.expected_channels < 1 ||
+    header.expected_channels > 64 ||
+    Object.keys(header).length !== 3
   )
     throw Error("Select a MECHSPC .ndjson stream");
   const start = cursor || end + 1;
   const bytes = new Uint8Array(await file.slice(start).arrayBuffer());
-  return { run: header.run, start, bytes };
+  return { run: header.run, expected: header.expected_channels, start, bytes };
 }
 
 export function gateway(pick: Picker = chooseStream, pollMs = 250): Adapter {
@@ -220,6 +224,7 @@ export function gateway(pick: Picker = chooseStream, pollMs = 250): Adapter {
       if (signal.aborted) return;
       const handle = await pick();
       let run: string | undefined;
+      let expected: number | undefined;
       let cursor = 0,
         count = 0,
         retries = 0;
@@ -239,8 +244,10 @@ export function gateway(pick: Picker = chooseStream, pollMs = 250): Adapter {
           continue;
         }
         if (signal.aborted) return;
-        if (run && run !== part.run) throw Error("Gateway stream replaced");
+        if (run && (run !== part.run || expected !== part.expected))
+          throw Error("Gateway stream replaced");
         run = part.run;
+        expected = part.expected;
         cursor = part.start;
         let from = 0;
         const bytes = part.bytes;
@@ -268,11 +275,14 @@ export function gateway(pick: Picker = chooseStream, pollMs = 250): Adapter {
             typeof item.elapsed_ms !== "number"
           )
             throw Error("Invalid gateway packet");
-          receive({
-            raw: item.raw,
-            received_us: item.received_us,
-            elapsed_ms: item.elapsed_ms,
-          });
+          receive(
+            {
+              raw: item.raw,
+              received_us: item.received_us,
+              elapsed_ms: item.elapsed_ms,
+            },
+            expected,
+          );
           if (signal.aborted) return;
           from = i + 1;
         }

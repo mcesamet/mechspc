@@ -1,6 +1,7 @@
 {
   "format": "mechspc.capture/1",
   "origin": "gateway",
+  "expected_channels": 6,
   "packets": [
     {
       "raw": "{\"v\":1,\"device\":\"Drive\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"value\":2150,\"seq\":0,\"clock\":\"Modbus gateway receipt\",\"t_us\":1700000000001000}",

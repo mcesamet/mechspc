@@ -173,6 +173,7 @@ class Industrial(unittest.TestCase):
         cap.receive("Drive", self.frames[0], received_us=100, elapsed_ms=4)
         header, *packets = map(parse, stream.getvalue().splitlines())
         self.assertEqual(header["format"], "mechspc.stream/1")
+        self.assertEqual(header["expected_channels"], 2)
         self.assertRegex(header["run"], "^[a-f0-9]{32}$")
         self.assertEqual(packets, parse(cap.finish())["packets"])
         with self.assertRaises(ValueError):

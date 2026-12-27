@@ -94,7 +94,21 @@ Keep this file and its keys in a private directory outside the repository. Paths
 2. In **Instruments → Follow gateway**, choose the new **run.ndjson** file. Use a browser with the File System Access picker on localhost or HTTPS. The browser reads the selected file locally every 250 ms. The initial age includes time since the first packet arrived. Keep the system clock stable during the run.
 3. **Stop** only detaches the viewer. The recorder ends at its own duration or capacity limit. Opening a finished stream later can show stale readings. Use **Replay capture** with **run.json** to inspect the original timeline or if file access is unavailable.
 
-The viewer checks the run identifier and packet count, waits for complete lines and rejects truncation. A hard process failure can leave the viewer waiting without an end marker. Stop viewing if the recorder has exited. Do not replace, edit or share an active file. The run identifier detects accidental file changes and does not authenticate the writer. An export while a run is incomplete is a partial record. Sampling rate, file polling and display refresh all differ. This path does not provide deterministic real-time behavior.
+The viewer checks the run identifier, expected channel count and packet count. It waits for complete lines and rejects truncation. An incomplete channel set takes precedence over the timing verdict even after exporting and replaying a partial run. A hard process failure can leave the viewer waiting without an end marker. Stop viewing if the recorder has exited. Do not replace, edit or share an active file. The run identifier detects accidental file changes and does not authenticate the writer. An export while a run is incomplete is a partial record. Sampling rate, file polling and display refresh all differ. This path does not provide deterministic real-time behavior.
+
+## Compatibility checks
+
+The [industrial jobs](../.github/workflows/materials.yml) run the offline and live client tests with Python 3.12 on Linux x64, Windows x64 and macOS on Apple silicon and Intel. On Windows, use `py -3.12` to select the interpreter and `.venv\Scripts\python.exe` to run commands inside the environment. Create the local output directory before running the recorder.
+
+| Path | Automated evidence | Remaining validation |
+| --- | --- | --- |
+| Modbus TCP | Both read functions against a local peer, including CLI file output | Device register layout and safe polling rate |
+| MQTT | Local broker fixture, exact subscription, retained message exclusion and mutual TLS | Real broker policies, queue saturation and reconnect behavior |
+| OPC UA | Local server, cached values, timestamp preservation, protected session and wrong peer rejection | Vendor namespace stability, certificate management and access rules |
+| Classic CAN | Standard and extended identifiers on a virtual bus | Physical SocketCAN on Linux, controller setup and timestamp quality |
+| Web dashboard | Headless Linux Chrome, simulated file selection, growing files and replay of Python output | Native file picker permissions and concurrent file access on each OS |
+
+A green software test does not certify a controller, a clock or a physical bus. Windows and macOS can replay CAN captures. Live CAN requires Linux SocketCAN.
 
 ## Capture limits and recovery
 

@@ -48,6 +48,7 @@ type Session = {
   capture: Capture;
   mode: Adapter["mode"];
   origin: Recording["origin"];
+  expected?: number;
 };
 export default function Instruments() {
   const active = useRef<AbortController | null>(null);
@@ -70,7 +71,7 @@ export default function Instruments() {
     active.current = control;
     const capture = new Capture();
     const started = performance.now();
-    const next = { capture, mode: source.mode, origin };
+    const next: Session = { capture, mode: source.mode, origin };
     let full = false,
       first = true;
     let offset = 0;
@@ -86,9 +87,10 @@ export default function Instruments() {
     const timer = setInterval(() => {
       if (!first) tick(Math.floor(performance.now() - started - offset));
     }, 100);
-    let final = source.mode === "gateway" ? "Gateway complete" : "Replay complete";
+    let final =
+      source.mode === "gateway" ? "Gateway complete" : "Replay complete";
     try {
-      const reason = await source.run(control.signal, (p) => {
+      const reason = await source.run(control.signal, (p, expected) => {
         if (control.signal.aborted) return;
         if (!capture.push(p)) {
           full = true;
@@ -96,6 +98,7 @@ export default function Instruments() {
           return;
         }
         if (first) {
+          next.expected = expected;
           // A local stream can contain older readings when the user attaches.
           const age =
             source.mode === "gateway"
@@ -116,7 +119,8 @@ export default function Instruments() {
         final = full ? "Capture full · stopped" : "Stopped";
     } catch (error) {
       final =
-        control.signal.aborted || (error instanceof DOMException && error.name === "AbortError")
+        control.signal.aborted ||
+        (error instanceof DOMException && error.name === "AbortError")
           ? "Stopped"
           : error instanceof Error
             ? error.message
@@ -177,6 +181,7 @@ export default function Instruments() {
                 JSON.stringify({
                   format: "mechspc.capture/1",
                   origin: session!.origin,
+                  expected_channels: session!.expected,
                   packets: capture!.packets,
                 }),
                 "application/json",
@@ -280,13 +285,15 @@ export default function Instruments() {
                   : "Serial input"}
               {sampling ? "" : " · frozen"}
             </h2>
-            <strong>{timing(channels, elapsed, tolerance)}</strong>
+            <strong>{timing(channels, elapsed, tolerance, session.expected)}</strong>
             <p>
               {capture.packets.length} packets · {capture.rejected} invalid ·{" "}
               {capture.late} late or duplicate · {gaps} sequence{" "}
               {gaps === 1 ? "gap" : "gaps"}
             </p>
             <p>
+              {session.expected !== undefined && channels.length === session.expected &&
+                channels.length + " of " + session.expected + " channels · "}
               Alignment uses the latest reported timestamps and clock bounds.
               Receipt age uses the capture timeline.{" "}
               {range

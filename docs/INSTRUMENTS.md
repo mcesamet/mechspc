@@ -34,6 +34,8 @@ Use unique JSON keys, trimmed labels up to 80 characters, safe integer timestamp
 
 ## What the timing indicator means
 
+Industrial gateway runs declare how many channels to expect. If any are missing, the indicator reports an incomplete set. Early exports preserve that count on replay. Serial streams and older recordings without a declaration compare only observed channels.
+
 The aggregate compares the **latest accepted sample** for each device/channel. It requires at least two channels. For each reported corrected time t and bound b, form [t − b, t + b]. The displayed bound is the largest upper endpoint minus the smallest lower endpoint. This conservative envelope includes all supplied timing uncertainties. It is a test of the supplied information. The application does not establish UTC accuracy, discipline clocks, interpolate missing data or guarantee simultaneous physical sampling.
 
 Without a correction and bound, the status shows unknown alignment. The traces use independent source-time axes unless every plotted point carries a correction. A gap breaks the line. Each trace uses its own vertical scale. Current values older than two seconds of capture receipt time are marked stale and their differences are hidden. A slow channel can legitimately cross that threshold. A recent receipt can still contain old data. Host minus corrected time includes clock error and buffering. It is not a calibrated latency measurement.
@@ -63,7 +65,7 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 
 | Stage | Current baseline | Acceptance work |
 | --- | --- | --- |
-| 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate physical devices, [certificate profiles](INDUSTRIAL.md#protected-connections) on deployed systems and revocation procedures and add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
+| 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate [certificate profiles](INDUSTRIAL.md#protected-connections) and revocation procedures on physical devices. Add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
 | 8.2 Acquisition and clock synchronization | Source and receipt timestamps, offsets, uncertainty and sequence checks | Validate drift, jitter, hardware triggers and PTP/NTP clock quality across devices |
 | 8.3 Live display | Independent refresh, [local gateway viewing](INDUSTRIAL.md#watch-a-local-run), shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
 | 8.4 Storage and replay | Bounded local capture and paced replay | Add indexed time-series storage, retention, recovery and project references |
@@ -72,4 +74,4 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 | 8.7 Hardware in the loop | Separate acquisition from control | Test an isolated deterministic controller with deadline, disconnect and fault scenarios |
 | 8.8 MCP and BYOK | Captures stay local | Add explicitly authorized, redacted time windows and model evaluation |
 | 8.9 Safety and permissions | User-selected port and read-only interface | Validate physical interlocks, watchdogs, permissions and independent shutdown before considering actuation |
-| 8.10 Instrument compatibility | Simulated devices, loopback peers, virtual CAN and browser regression fixtures | Publish measured hardware, OS, firmware, browser and sampling-rate results with independent references |
+| 8.10 Instrument compatibility | Simulated devices, browser fixtures and [cross-platform client checks](INDUSTRIAL.md#compatibility-checks) | Publish measured hardware, OS, firmware, browser and sampling-rate results with independent references |

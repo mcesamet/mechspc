@@ -206,6 +206,10 @@ test("industrial fixture uses common replay, preserves gaps and keeps unbounded 
   assert.equal(channels.reduce((n, c) => n + c.gaps, 0), 2);
   assert.equal(timing(channels, 404, 1000), "Clock alignment unknown");
   const supply = channels.filter((c) => c.latest.device === "Supply");
+  assert.equal(
+    timing(supply, 404, 150, mixed.expected_channels),
+    "Incomplete channel set · 2 of 6",
+  );
   assert.equal(timing(supply, 404, 150), "Within tolerance · 150 µs bound");
   assert.equal(timing(supply, 404, 149), "Outside tolerance · 150 µs bound");
   assert.deepEqual(
@@ -214,8 +218,26 @@ test("industrial fixture uses common replay, preserves gaps and keeps unbounded 
   );
 });
 
+test("partial replays retain expected channel counts and reject conflicting claims", async () => {
+  for (const expected_channels of [0, -1, false, 6.5, 5, 65, null]) {
+    assert.throws(() => recording(JSON.stringify({ ...mixed, expected_channels })));
+  }
+  const subset = recording(
+    JSON.stringify({ ...mixed, packets: mixed.packets.slice(2, 4) }),
+  );
+  const counts = [];
+  await replay(subset).run(new AbortController().signal, (_, expected) => {
+    counts.push(expected);
+  });
+  assert.deepEqual(counts, [6, 6]);
+});
+
 const line = (o) => JSON.stringify(o) + "\n";
-const header = line({ format: "mechspc.stream/1", run: "a".repeat(32) });
+const header = line({
+  format: "mechspc.stream/1",
+  run: "a".repeat(32),
+  expected_channels: 6,
+});
 const end = (packets) => line({ end: "duration", packets });
 
 function snapshots(...items) {
@@ -251,6 +273,8 @@ test("gateway refuses replacement, truncation, oversize and incomplete or confli
   for (const files of [
     [row, header],
     [row, row.replace("a".repeat(32), "b".repeat(32))],
+    [row, row.replace('"expected_channels":6', '"expected_channels":7')],
+    [row.replace('"expected_channels":6', '"expected_channels":0')],
     ["not a stream\n"],
     [header + "x".repeat(33000)],
     [header + line({ raw: "partial" })],

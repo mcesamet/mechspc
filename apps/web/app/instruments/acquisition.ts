@@ -4,7 +4,7 @@ export type Adapter = {
   mode: "simulated" | "serial" | "gateway" | "replay";
   run: (
     signal: AbortSignal,
-    receive: (packet: Packet) => void,
+    receive: (packet: Packet, expectedChannels?: number) => void,
   ) => Promise<void | "limit">;
 };
 export type Reading = {
@@ -32,6 +32,7 @@ export type Channel = { latest: Point; history: Point[]; gaps: number };
 export type Recording = {
   format: "mechspc.capture/1";
   origin: "simulated" | "serial" | "gateway";
+  expected_channels?: number;
   packets: Packet[];
 };
 
@@ -158,7 +159,12 @@ export function timing(
   channels: Channel[],
   elapsed: number,
   tolerance: number,
+  expected?: number,
 ) {
+  if (expected !== undefined && channels.length !== expected)
+    return channels.length < expected
+      ? "Incomplete channel set · " + channels.length + " of " + expected
+      : "Unexpected channel count";
   if (channels.length < 2) return "Waiting for two channels";
   const points = channels.map((c) => c.latest);
   if (points.some((p) => elapsed - p.elapsed_ms > 2000)) return "Stale channel";
@@ -181,6 +187,11 @@ export function recording(text: string): Recording {
   if (
     data?.format !== "mechspc.capture/1" ||
     !["serial", "simulated", "gateway"].includes(data.origin) ||
+    (data.expected_channels !== undefined &&
+      (data.origin !== "gateway" ||
+        !count(data.expected_channels) ||
+        data.expected_channels < 1 ||
+        data.expected_channels > 64)) ||
     !Array.isArray(data.packets) ||
     !data.packets.length ||
     data.packets.length > limit
@@ -189,5 +200,10 @@ export function recording(text: string): Recording {
   const check = new Capture();
   for (const p of data.packets)
     if (!check.push(p)) throw Error("Capture exceeds storage limit");
+  if (
+    data.expected_channels !== undefined &&
+    check.channels.size > data.expected_channels
+  )
+    throw Error("More channels than declared");
   return data;
 }

@@ -27,7 +27,9 @@ Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or revie
 
 Open **Instruments → Simulate motor** for a five-channel example. Try [the timing capture](docs/examples/instruments.json) under **Replay capture** to see two channels with identical receipt times but different measurement times. A compatible Web Serial source or local gateway can provide readings in the [instrument format](docs/INSTRUMENTS.md). Review the device manual before opening a port. Some controllers reset on connection.
 
-Try the [six-channel industrial capture](docs/examples/industrial-capture.json) in **Instruments → Replay capture**. The optional [Python gateway](docs/INDUSTRIAL.md) combines Modbus TCP, MQTT, OPC UA and classic SocketCAN measurements. [Connection profiles](docs/INDUSTRIAL.md#protected-connections) support MQTT with client certificates and OPC UA with signing and encryption. The example uses synthetic data and needs no hardware or network access. For a local live run, choose **Follow gateway** and select the recorder’s `.ndjson` stream in a supported browser.
+Try the [six-channel industrial capture](docs/examples/industrial-capture.json) in **Instruments → Replay capture**. The optional [Python gateway](docs/INDUSTRIAL.md) combines Modbus TCP, MQTT, OPC UA and classic SocketCAN measurements. [Connection profiles](docs/INDUSTRIAL.md#protected-connections) support MQTT with client certificates and OPC UA with signing and encryption. The example uses synthetic data and needs no hardware or network access.
+
+For a local live run, choose **Follow gateway** and select the recorder’s `.ndjson` stream in a supported browser. The alignment indicator waits for all configured channels.
 
 [Phase 8 delivery plan](docs/INSTRUMENTS.md#phase-8-delivery-plan) · [Clock alignment](docs/INSTRUMENTS.md#what-the-timing-indicator-means) · [Adapter interface](docs/INSTRUMENTS.md#add-an-adapter)
 
