@@ -177,7 +177,7 @@ TOOLS = {
     "inspect_design": (
         Design,
         "inspect",
-        "Evaluate spacer or window stocks with the workbench. Pass the design object directly. Margins are mass (g), peak drift (µm), cost (USD). Indices are zero-based. Any missing or exceeded items preclude a pass.",
+        "Evaluate spacer or window stocks with the workbench. Pass the design object directly. Margins are mass (g), peak drift (µm), total order cost (USD). Set quantity and stock.pack for batch yield and charges. Indices are zero-based. Any missing or exceeded items preclude a pass.",
     ),
     "run_sweep": (
         Sweep,

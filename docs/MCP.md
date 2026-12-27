@@ -56,7 +56,7 @@ At 40 K the alloy has 6.6 µm of drift margin. At 60 K its 27.6 µm movement exc
 |---|---|
 | `workbench_health` | Empty object. Checks the database, material engine and radio service. Reports whether library search is available. |
 | `example_inputs` | Choose `spacer`, `sweep`, `composition`, `csv` or `radio`. Returns the tool name and a complete sample request. |
-| `inspect_design` | A design with 1–30 stocks. Returns normalized inputs, solver, peak drift, optical results where applicable, quote and review status, margins and zero-based dominance indices. |
+| `inspect_design` | A design with 1–30 stocks. Set `quantity` and [pack terms](MATERIALS.md#compare-supplier-orders) to compare supplier orders. Returns normalized inputs, solver, order cost and yield, peak drift, optical results where applicable, quote and review status, margins and zero-based dominance indices. |
 | `preview_exchange` | Validate a project, patch, DXF profile, material file, lab run or FEniCSx result using a base design and supplied text. Runs locally with no network or storage access. See [Exchange](EXCHANGE.md). |
 | `run_sweep` | Supply a design, parameter, low, high and count. Accepts 2–101 points across `delta_k`, `start_c`, `length_mm` or `outer_mm`. |
 | `composition_bounds` | Mass or atomic bands and optional balance. A 1–2% Mg range with Al balance gives 98–99% Al. |

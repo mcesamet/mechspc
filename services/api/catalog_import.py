@@ -5,6 +5,7 @@ import io
 from pydantic import ConfigDict, Field, ValidationError
 from materials import Label, Record
 from science import Stock
+from procurement import Pack
 
 
 class ImportRequest(Record):
@@ -38,7 +39,7 @@ def preview(request: ImportRequest):
             raise ValueError(
                 "Provide unique columns including name, density_g_cm3 and source"
             )
-        unknown = set(header) - REQUIRED - NUMBERS - IDENTITY
+        unknown = set(header) - REQUIRED - NUMBERS - IDENTITY - Pack.model_fields.keys()
         if unknown:
             raise ValueError(f"Unknown columns: {', '.join(sorted(unknown))}")
         for cells in reader:
@@ -54,7 +55,12 @@ def preview(request: ImportRequest):
                     raise ValueError("Duplicate material name")
                 props = {k: float(row[k]) if row.get(k) else None for k in NUMBERS}
                 identity = {k: row[k] for k in IDENTITY if row.get(k)}
+                pack = {
+                    key: (int(row[key]) if key == "minimum_packs" else float(row[key]))
+                    for key in Pack.model_fields if row.get(key)
+                }
                 stock = Stock(
+                    pack=pack or None,
                     name=row["name"],
                     source=row["source"],
                     provenance=identity or None,

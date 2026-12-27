@@ -77,6 +77,12 @@ The read-only [MCP bridge](MCP.md) exposes the same arguments through `preview_e
 
 Use a trusted local installation and browser. Browser extensions, debugging tools and compromised pages can expose a key. The interface clears the password input on send or provider change. The app sends the key in a header only to the selected provider. It never writes it to project files, local storage, MCP or the workbench API. Responses are displayed as plain text and have no tool or write privileges. Some browser policies, accounts or models may reject direct requests. MCP remains available independently. Neither path establishes engineering correctness.
 
+## Supplier orders
+
+Project JSON carries batch quantity. Stock JSON and supplier CSV carry optional [pack terms](MATERIALS.md#compare-supplier-orders). To revise just the quantity, preview `{"format":"mechspc.patch/1","changes":{"quantity":7}}`. A changed part length or diameter triggers a fresh yield and fit check.
+
+In advisory mode **Include selected pack dimensions, quantity, prices and order result** adds the selected pack terms, price, shared costs, quote status, plan and total to the provider request. This is off by default. Review the displayed payload and obtain permission to disclose commercial data. Stock names, supplier identities and source documents are excluded from this automatic context. The lab mapper cannot set prices or approve an order.
+
 ## Laboratory and simulation exchange
 
 **Export lab JSON** and **Export lab CSV** provide templates for the selected stock. They include supported scalar inputs and the current temperature change, tagged as design values. Keep the full project and raw run for curves, ranges, references, uncertainty, time series and spatial fields. Convert data from other programs into the following long table, one stock and condition per file. The stock name must match the selected candidate exactly. Replace the example name as necessary.

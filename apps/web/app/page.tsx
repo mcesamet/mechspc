@@ -1,4 +1,5 @@
 "use client";
+import { Procurement } from "./Procurement";
 import { Exchange } from "./Exchange";
 import { TraceFields, traceData } from "./Traceability";
 import { LeanCheck } from "./LeanCheck";
@@ -244,6 +245,7 @@ function Mixture({
                 reference: text("thermal_ref"),
               }
             : null,
+          pack: initial?.pack,
           review: initial?.review,
           library_origin: initial?.library_origin,
           specification: ranges ? readSpecification(form) : null,
@@ -624,6 +626,7 @@ export default function Page() {
   function field(
     key: Exclude<
       keyof Design,
+      | "quantity"
       | "source_link"
       | "last_lab_import"
       | "purchase_date"
@@ -904,7 +907,7 @@ export default function Page() {
                       </small>
                     )}
                     <Metric
-                      title="Build cost"
+                      title={(d.quantity ?? 1) > 1 ? "Batch cost · " + d.quantity + " parts" : "Build cost"}
                       icon={<Wallet />}
                       value={row?.cost_usd}
                       unit="$"
@@ -939,6 +942,7 @@ export default function Page() {
                   Material comparison
                 </h2>
                 <div className="actions">
+                  <button onClick={() => open("Procurement")}>Procurement</button>
                   <button onClick={() => open("Material library")}>
                     Material library
                   </button>
@@ -1025,6 +1029,8 @@ export default function Page() {
                               ? "$" + number(current.cost_usd)
                               : "—"}
                             <div>{current?.quote_status}</div>
+                            {current?.procurement && <div>{"issue" in current.procurement
+                              ? current.procurement.issue : current.procurement.purchased_packs + " packs"}</div>}
                           </td>
                           <td>
                             <Status row={current} />
@@ -1060,6 +1066,9 @@ export default function Page() {
             <X />
           </button>
         </div>
+        {modal === "Procurement" && (
+          <Procurement design={d} apply={next => { set(next); notice("Order applied to draft"); open(""); }} />
+        )}
         {modal === "Exchange" && (
           <Exchange design={d} row={row} apply={next => {
             dimensions.current = {};
@@ -1315,10 +1324,11 @@ export default function Page() {
               change / 1,000. The limit applies to absolute movement in
               micrometers.
             </p>
-            <h3>One build</h3>
+            <h3>Procurement · {d.quantity ?? 1} parts</h3>
             <p>
-              One pack of stock plus ${d.shared_usd} in shared costs. Excludes
-              labor and equipment. Results use full precision before rounding.
+              Whole packs plus shipping, setup, machining per part and ${d.shared_usd} shared once.
+              Without pack terms, one part assumes one pack plus shared costs.
+              Open Procurement to compare offers. Limits use unrounded inputs.
               Missing data prevents a complete assessment.
             </p>
           </>

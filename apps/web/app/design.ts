@@ -9,7 +9,19 @@ export type Measurement = {
   standard_uncertainty: number | null;
 };
 type Band = { name: string; low: number; high: number };
+export type Pack = {
+  bar_length_mm: number;
+  bar_outer_mm: number;
+  bar_inner_mm: number;
+  trim_mm: number;
+  kerf_mm: number;
+  minimum_packs: number;
+  shipping_usd: number;
+  setup_usd: number;
+  machining_usd: number;
+};
 export type Stock = {
+  pack?: Pack | null;
   curve?: Curve | null;
   library_origin?: { id: string; version: number } | null;
   specification?: {
@@ -90,6 +102,7 @@ export const example = {
   ),
 };
 export type Design = typeof example & {
+  quantity?: number;
   last_lab_import?: string | null;
   source_link?: { application: string; document: string; revision?: string | null; sha256?: string | null } | null;
 };
@@ -113,6 +126,12 @@ export type Row = {
   movement_u_um?: number | null;
   mass_g: number;
   movement_um: number | null;
+  procurement?: { issue: string } | {
+    parts_per_pack: number; opened_packs: number; purchased_packs: number;
+    unopened_packs: number; usable_per_pack_mm: number; cut_loss_mm: number;
+    remnant_mm: number; utilization_pct: number; material_usd?: number;
+    machining_total_usd?: number; unit_usd?: number;
+  } | null;
   quote_status?: string;
   cost_usd: number | null;
   exceeded: string[];

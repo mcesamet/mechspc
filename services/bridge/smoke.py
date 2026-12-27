@@ -107,6 +107,11 @@ async def verify(library=False):
         stocks = (await call("glass_catalog", {}))["stocks"]
         assert len(stocks) == 12
         design = results["spacer"]["design"]
+        pack = dict(bar_length_mm=100, bar_outer_mm=32, bar_inner_mm=0, trim_mm=4,
+                    kerf_mm=1, minimum_packs=3, shipping_usd=5, setup_usd=6, machining_usd=2)
+        batch = dict(design, quantity=7, stocks=[dict(design["stocks"][0], pack=pack)])
+        order = (await call("inspect_design", batch))["result"]["rows"][0]
+        assert order["cost_usd"] == 85 and order["procurement"]["cut_loss_mm"] == 15
         preview = await call("preview_exchange", dict(base=design, format="patch",
             text=json.dumps({"format":"mechspc.patch/1","changes":{"length_mm":7}})))
         assert preview["changed"] == ["length_mm"]

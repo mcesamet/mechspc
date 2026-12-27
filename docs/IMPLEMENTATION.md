@@ -4,7 +4,7 @@
 
 ## Design model
 
-A builder can vary the annulus, choose or enter stock, examine cost, mass and signed axial movement, and save a replayable comparison. The design unit is one purchased pack per build plus shared costs. Reject invalid geometry, flag unavailable evidence separately, and evaluate limits on unrounded values. Keep signed displacement and compare its magnitude. Display motion in the results rather than exaggerating it in the drawing.
+A builder can vary the annulus, choose or enter stock, examine cost, mass and signed axial movement, and save a replayable comparison. The axisymmetric-8 solver uses [whole-pack purchasing](MATERIALS.md#compare-supplier-orders) and shared costs per order. The single-part default without pack terms retains the original one-pack estimate. Reject invalid geometry, flag unavailable evidence separately, and evaluate limits on unrounded values. Keep signed displacement and compare its magnitude. Display motion in the results rather than exaggerating it in the drawing.
 
 The simulation owns numerical outputs. The browser owns draft inputs and creates a mesh only from valid dimensions. The API accepts canonical units explicitly encoded in field names. Save a full, immutable JSON revision containing stock, limits, inputs, timestamp, solver version and computed results. When reopening, recompute using the current engine and retain the original snapshot for export. PostgreSQL is the Compose store. SQLite is a single-machine development fallback. This is a trusted local workspace with shared history.
 

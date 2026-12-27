@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from equations import trace
+from procurement import Pack, order
 from math import isclose, pi
 from pydantic import AfterValidator, Field, model_validator
 from typing import Annotated, Literal
@@ -132,6 +133,7 @@ class LibraryOrigin(Record):
 
 
 class Stock(Record):
+    pack: Pack | None = Field(default=None, exclude_if=lambda v: v is None)
     curve: TemperatureCurve | None = None
     library_origin: LibraryOrigin | None = None
     specification: Specification | None = None
@@ -261,6 +263,7 @@ class SourceLink(Record):
 
 
 class Design(Record):
+    quantity: int = Field(default=1, ge=1, le=1_000_000, exclude_if=lambda v: v == 1)
     last_lab_import: str | None = Field(default=None, min_length=1, max_length=500, exclude_if=lambda v: v is None)
     source_link: SourceLink | None = Field(default=None, exclude_if=lambda v: v is None)
     purchase_date: CalendarDate | None = None
@@ -433,12 +436,7 @@ def compare(design: Design):
             else None
         )
         quote = quote_status(stock, design.purchase_date)
-        # Sum decimal currency inputs before comparing with the budget.
-        cost = (
-            float(Decimal(str(stock.price_usd)) + Decimal(str(design.shared_usd)))
-            if quote in ("Estimate", "Valid quote")
-            else None
-        )
+        cost, plan = order(design, stock, quote)
         exceeded, missing = [], []
         for label, value, limit in [
             ("Mass", mass, design.mass_limit_g),
@@ -446,9 +444,10 @@ def compare(design: Design):
             ("Cost", cost, design.budget_usd),
         ]:
             if value is None:
-                missing.append(
-                    quote if label == "Cost" and quote != "Unpriced" else label
-                )
+                reason_missing = label
+                if label == "Cost":
+                    reason_missing = (plan or {}).get("issue", quote if quote != "Unpriced" else label)
+                missing.append(reason_missing)
             elif abs(value) > limit:
                 exceeded.append(label)
         if design.shape == "window" and not optical:
@@ -503,6 +502,7 @@ def compare(design: Design):
                 movement_u_um=drift_u,
                 movement_um=movement,
                 cost_usd=cost,
+                procurement=plan,
                 quote_status=quote,
                 exceeded=exceeded,
                 missing=missing,
@@ -511,8 +511,8 @@ def compare(design: Design):
         )
     return dict(
         engine="rust" if native else "python",
-        solver="axisymmetric-7",
-        equation_register=trace("axisymmetric-7"),
+        solver="axisymmetric-8",
+        equation_register=trace("axisymmetric-8"),
         volume_mm3=volume,
         rows=rows,
     )

@@ -63,7 +63,42 @@ In **Design limits & costs**, enter a **Purchase date**. Each priced item needs 
 
 Leave the purchase date empty for exploratory estimates. A quote with an explicit expiry always needs a purchase date. The solver uses the saved date, never the server clock. Older stock with no expiry can still be estimated. The library price filter searches recorded pack prices independently of the design date.
 
-Unsupported costs have no numerical margin and cannot dominate another candidate in Developer. The original price remains visible in the evidence. Editing expiry invalidates a prior review. Saved revisions preserve the dates, price and computed decision. The current calculation covers one pack in USD. Supplier availability, shipping, minimum orders, yield and exchange rates still need separate evidence.
+Unsupported costs have no numerical margin and cannot dominate another candidate in Developer. The original price remains visible in the evidence. Editing expiry invalidates a prior review. Saved revisions preserve the dates, price and computed decision. Use the batch model below to compare the cost of supplying the same quantity.
+
+### Compare supplier orders
+
+Open the [seven-spacer project](examples/procurement.json) through **Exchange → Project or saved revision → Preview import → Apply to draft**. Open **Procurement** and select **Preview order**. Both offers are illustrative estimates for seven identical 20 mm spacers. They share an $85 order budget and a $24 shared charge. The mass and movement limits apply per part.
+
+| Order measure | Mill A | Mill B |
+| --- | ---: | ---: |
+| Bar length / usable length | 100 / 96 mm | 160 / 156 mm |
+| Parts per bar | 4 | 7 |
+| Purchased / opened | 3 / 2 | 1 / 1 |
+| Trim plus kerf | 15 mm | 11 mm |
+| Remnants in opened bars | 45 mm | 9 mm |
+| Purchased volume in finished parts | 14.77% | 27.69% |
+| Material | $36 | $15 |
+| Shipping + setup | $11 | $18 |
+| Machining | $14 | $21 |
+| Total including shared charge | **$85** | **$78** |
+| Cost per part, rounded | $12.14 | $11.14 |
+
+Mill B costs more per bar but fills the order with one bar. Mill A's minimum purchase leaves one whole bar unopened. Try changing the part length to 22 mm. Mill B now yields six parts per bar and needs a second bar. The cost ranking reverses. Developer sweeps recompute the cut plan at every point.
+
+**Enter offers.** Use one uniquely named stock per offer. In **Import CSV**, try **Load supplier example**. In **Procurement**, enter batch quantity, select an offer and enable **Use pack terms**. Preview before applying each edit. Applying selects the offer and sets quantity for the entire comparison. Saving a revision and updating a library version are separate actions. Changing a price or pack term makes a previous stock review stale. Verify supplier availability, charges and manufacturing feasibility independently.
+
+**Input contract.** A design's `quantity` defaults to 1. It and `minimum_packs` are integers from 1 to 1,000,000. The stock's `price_usd` is per pack. One pack is a uniform round bar or tube. Use all nine fields in a nested `pack` object in JSON or as flat supplier CSV columns. Explicitly enter zero for waived charges. An absent pack preserves the historic one-pack estimate for a single part. Multiple parts require terms for each candidate to have a known cost.
+
+| Fields | Meaning |
+| --- | --- |
+| `bar_length_mm`, `bar_outer_mm`, `bar_inner_mm` | Length, outside diameter and bore. Use zero bore for a solid. Stock must contain the final section. |
+| `trim_mm`, `kerf_mm` | Combined end trim per opened bar and allowance per finished part, including its final cut. |
+| `minimum_packs` | Minimum purchase, including unopened stock. |
+| `shipping_usd`, `setup_usd`, `machining_usd` | Shipping and setup once per order, machining once per part. |
+
+**Calculation.** Yield is the whole number of part lengths plus cut allowances that fit after trim. Round quantity divided by yield up to obtain the number of bars opened. Purchase the larger of that number and the supplier minimum. Total USD equals purchased packs × pack price + quantity × machining + shipping + setup + shared costs. The budget check uses the total before presentation rounding. A bad fit, zero yield, missing terms or an unusable price prevents a numerical cost margin. Physical yield can still be available when a price is missing.
+
+Cut loss counts axial trim and kerf only. Total remnant length sums potentially separate offcuts. Volume utilization divides finished volume by all purchased stock volume, including unopened packs. Unused volume can include reusable stock and machined material. The model assumes concentric cuts and identical parts. It omits mixed nesting, inventory credits, taxes, customs, exchange rates, tool life, processing failures and delivery schedules. The Lean physics checks do not certify prices or supplier data.
 
 ## 2. Compare composition limits
 

@@ -30,6 +30,7 @@ function Summary({ entry }: { entry: Entry }) {
             : s.cte_um_mk + " µm/(m·K)"}{" "}
         · {s.price_usd == null ? "Unpriced" : "$" + s.price_usd}
       </p>
+      {s.pack && <p>Pack · {s.pack.bar_length_mm} mm long · minimum {s.pack.minimum_packs} · shipping ${s.pack.shipping_usd}</p>}
       {s.provenance && (
         <p>
           {[

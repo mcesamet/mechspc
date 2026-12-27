@@ -916,3 +916,6 @@ dialog .trace-toggle input {
 .exchange details, .exchange section { margin-top: 16px; }
 .exchange-data { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; font-size: .8rem; }
 .intro .actions { flex-wrap: wrap; }
+.order-inputs { border: 0; margin: 0; min-width: 0; padding: 0; }
+.order-grid { display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+.order-grid label { display: flex; flex-direction: column; justify-content: space-between; }

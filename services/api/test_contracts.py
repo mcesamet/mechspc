@@ -10,6 +10,7 @@ from library import SaveMaterial
 from main import app
 from exchange import Exchange
 from science import SourceLink
+from procurement import Pack
 from audit import RadioInputs, RadioBudget, RadioReport, Revision
 from materials import Band, Decision, Review, Specification, Thermal
 from science import (
@@ -27,8 +28,10 @@ from temperature import Sample, TemperatureCurve
 from test_temperature import profile
 
 
+pack = dict(bar_length_mm=100, bar_outer_mm=32, bar_inner_mm=0, trim_mm=4,
+            kerf_mm=1, minimum_packs=3, shipping_usd=5, setup_usd=6, machining_usd=2)
 design = dict(
-    profile(),
+    profile(), quantity=7,
     purchase_date="2024-03-01",
     require_review=False,
     shape="spacer",
@@ -62,6 +65,7 @@ link = dict(application="CAD", document="Part A", revision="A", sha256="c"*64)
 design["source_link"] = link
 design["last_lab_import"] = "Example"
 samples = {
+    Pack: pack,
     SourceLink: link,
     Exchange: dict(base=design, format="project", text="{}"),
     RadioInputs: scenario,
@@ -84,7 +88,7 @@ samples = {
     SaveMaterial: dict(stock=stock, expected_version=0),
     Specification: dict(basis="mass", bands=[band], balance="Al"),
     Stock: dict(
-        stock,
+        stock, pack=pack,
         library_origin=dict(id="b" * 32, version=1),
         review=review,
         specification=dict(basis="mass", bands=[band], balance="Al"),

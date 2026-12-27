@@ -8,6 +8,10 @@ Demo alloy,2.70,23,12,Illustrative values,Demo A,Annealed,Example p. 1,Sample mi
 Demo polymer,1.18,70,,Illustrative values,Demo B,As received,Example p. 2,,,,
 `;
 
+const offers = `name,density_g_cm3,cte_um_mk,price_usd,source,bar_length_mm,bar_outer_mm,bar_inner_mm,trim_mm,kerf_mm,minimum_packs,shipping_usd,setup_usd,machining_usd
+Mill A,2.7,23,12,Example A,100,32,0,4,1,3,5,6,2
+Mill B,2.7,23,15,Example B,160,32,0,4,1,1,8,10,3`;
+
 export function ImportStock({
   existing,
   add,
@@ -31,6 +35,7 @@ export function ImportStock({
       <button disabled={busy} onClick={() => change(template)}>
         Load example CSV
       </button>
+      <button disabled={busy} onClick={() => change(offers)}>Load supplier example</button>
       <label>
         Choose CSV (100 KB maximum)
         <input
@@ -97,6 +102,7 @@ export function ImportStock({
                   {s.price_usd == null ? "Unpriced" : "$" + s.price_usd}
                 </small>
                 <small>
+                  {s.pack && <>Bar {s.pack.bar_length_mm} mm · minimum {s.pack.minimum_packs} packs · </>}
                   {s.source} · {s.provenance?.supplier ?? "No supplier"}
                 </small>
               </div>

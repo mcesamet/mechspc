@@ -13,10 +13,17 @@ export function Provider({ design, row, data, stage }: { data:string; stage:(val
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   const { shape, outer_mm, inner_mm, length_mm, delta_k } = design;
+  const [includeOrder, shareOrder] = useState(false);
+  const stock = design.stocks[design.selected];
   const [map, mode] = useState(false);
   const [issue, report] = useState("");
   const content = map ? JSON.stringify({ readings:data }) :
     JSON.stringify({ shape, outer_mm, inner_mm, length_mm, delta_k,
+      order:includeOrder && stock?.pack ? {
+        quantity:design.quantity ?? 1, pack:stock.pack, price_usd:stock.price_usd,
+        shared_usd:design.shared_usd, quote_status:row?.quote_status,
+        plan:row?.procurement, cost_usd:row?.cost_usd,
+      } : undefined,
       mass_g:row?.mass_g, movement_um:row?.movement_um, question });
   const payload = requestBody(provider, model, content, map);
   useEffect(() => { show(""); report(""); active.current?.abort(); }, [payload]);
@@ -42,12 +49,16 @@ export function Provider({ design, row, data, stage }: { data:string; stage:(val
     <label>Provider<select value={provider} disabled={busy} onChange={e => {
       choose(e.target.value as keyof typeof providers);
       secret.current!.value = "";
-      setModel(""); show("");
+      setModel(""); shareOrder(false); show("");
     }}>{Object.keys(providers).map(k => <option key={k}>{k}</option>)}</select></label>
     <label>Model ID<input value={model} disabled={busy} maxLength={120} onChange={e => { setModel(e.target.value); show(""); }} /></label>
-    <label><input type="checkbox" checked={map} disabled={busy} onChange={e => mode(e.target.checked)} />Map lab data</label>
+    <label><input type="checkbox" checked={map} disabled={busy} onChange={e => { mode(e.target.checked); shareOrder(false); }} />Map lab data</label>
     {map ? <p>Sends the entire Exchange data field including any MCP output. Remove confidential information and verify it belongs to {design.stocks[design.selected]?.name}. Limit 32,000 characters.</p> : <label>Question<textarea rows={3} disabled={busy} maxLength={4000} value={question}
       onChange={e => { ask(e.target.value); show(""); }} /></label>}
+    {!map && stock?.pack && <label className="trace-toggle">
+      <input type="checkbox" checked={includeOrder} disabled={busy} onChange={e => shareOrder(e.target.checked)} />
+      Include selected pack dimensions, quantity, prices and order result
+    </label>}
     <p>Request to {providers[provider]}</p>
     <pre className="exchange-data">{payload}</pre>
     <label>Provider API key<input ref={secret} type="password" autoComplete="off" disabled={busy} /></label>
