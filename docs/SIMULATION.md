@@ -34,3 +34,9 @@ docker compose -f compose.simulation.yaml run --rm -T --entrypoint python physic
 ```
 
 See [FEniCSx](https://github.com/FEniCS/dolfinx) and [NVIDIA PhysicsNeMo](https://github.com/NVIDIA/physicsnemo) for upstream documentation and licensing. Keep private exports and field data outside Git.
+
+## Worker dependency restrictions
+
+The CPU worker uses the paired PyTorch 2.14.0 and torchvision 0.29.0 CPU wheels. The simulated profile enters as JSON. Never load an externally supplied checkpoint into this worker.
+
+Both Python worker images exclude the optional native Pillow ImageMath module affected by [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). The build checks its absence in a fresh interpreter. Pillow 13.0.0 remains a transitive requirement, so version scanners may still report it. Use the provided images for this mitigation. A direct requirements installation retains the module. Replace both pins with a patched version and remove the exclusion once both solver suites pass with the new wheels.

@@ -272,3 +272,5 @@ Open [localhost:3001](http://localhost:3001). Next.js forwards requests to the A
 Run `cargo test --locked --release --workspace` for Rust and `tools/test-physics-mutations.sh` to check detection of deliberate unit and sign errors in disposable copies. Run `(cd services/api && uv run --frozen coverage run -m pytest -q && uv run --frozen coverage report)` for Python tests. With Python Playwright and Chromium installed, run `python tests/browser.py`, `python tests/developer.py`, `python tests/materials.py`, `python tests/temperature.py`, `python tests/library.py` and `python tests/radio.py` against Compose. Set `WORKBENCH_URL` for another origin. Use a disposable database because browser tests save revisions and illustrative library records.
 
 Created and maintained by [mcesamet](https://github.com/mcesamet).
+
+The [worker dependency restrictions](docs/SIMULATION.md#worker-dependency-restrictions) describe the CPU solver pins and the temporary Pillow ImageMath exclusion in the offline images.

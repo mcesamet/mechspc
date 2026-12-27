@@ -11,8 +11,12 @@ ENTRYPOINT ["python3","thermal.py"]
 FROM python:3.12-slim AS physicsnemo
 WORKDIR /app
 COPY cpu.txt ./
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu --no-deps torch==2.8.0+cpu torchvision==0.23.0+cpu && \
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu --no-deps torch==2.14.0+cpu torchvision==0.29.0+cpu && \
     pip install --no-cache-dir -r cpu.txt && pip check
+# GHSA-rr9w-vmjp-9cg9. Neither solver uses optional Pillow ImageMath.
+# Exclude its vulnerable native module until a fixed wheel is available.
+RUN python -c "from pathlib import Path; from PIL import _imagingmath; Path(_imagingmath.__file__).unlink()" && \
+    python -c "from importlib.util import find_spec; from PIL import Image; assert find_spec('PIL._imagingmath') is None"
 COPY --chmod=644 surrogate.py test_surrogate.py ./
 ENV HOME=/tmp
 USER 10001

@@ -47,8 +47,8 @@ setuptools==84.2.1
 six==1.17.0
 sympy==1.14.0
 timm==1.0.32
-torch==2.8.0+cpu
-torchvision==0.23.0+cpu
+torch==2.14.0+cpu
+torchvision==0.29.0+cpu
 tqdm==4.70.2
 treelib==1.8.0
 truststore==0.10.5
