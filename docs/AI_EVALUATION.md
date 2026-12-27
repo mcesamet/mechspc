@@ -49,3 +49,9 @@ Evaluate each feature independently. Release the workbench with manual entry if 
 Record hardware, versions, prompts, seeds, cold starts, timeouts and individual outcomes. Count malformed outputs and timeouts as failures. For complete cases, asking unnecessarily counts as a miss. Include mixed units, missing fields, contradictory statements, distracting text and instructions embedded in documents. Score field extraction separately from the final human-corrected answer.
 
 Counterbalance which pilot workflow runs first. Use equivalent tasks with different values and verify both outputs independently. Three users provide directional feedback only. If an issue is found on frozen evaluation, preserve the failed report, add the case to regression tests and obtain fresh unseen cases before claiming an improvement.
+
+## Provider contract checks
+
+Node 24 can run the same request builder and response parser used by Exchange. From the repository root run `node --experimental-strip-types tools/provider_check.mjs`. Both providers use simulated responses by default. This checks the synthetic density mapping, request restrictions, credential redaction and HTTP 429 handling.
+
+For an explicit live test, configure the relevant environment variables locally in a trusted shell. Use `OPENAI_API_KEY` and `OPENAI_MODEL` or `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. Append `--live OpenAI` or `--live Anthropic` to the command. This sends one synthetic sample with a declared density of 2777 kg/m³ to the selected provider and may incur charges. It never reads a user project. The check expects the exact quantity, value and unit. Provider responses and secrets are omitted from the report. A successful Node request does not validate browser CORS or engineering judgment.

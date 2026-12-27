@@ -22,6 +22,13 @@ jobs:
           cp target/release/libmechspc_native.so services/api/mechspc_native.so
       - run: uv run --frozen coverage run -m pytest -q && uv run --frozen coverage report
         working-directory: services/api
+      - name: Check mission recovery, parallel search, SGP4 and SPICE
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ngspice
+          ngspice --version
+          uv run --frozen --with sgp4==2.27 python -m pytest -q ../../tools/test_mission_study.py
+        working-directory: services/api
   cad:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -40,6 +47,7 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: '24'
+      - run: node --experimental-strip-types tools/provider_check.mjs
       - run: npm ci
         working-directory: apps/web
       - run: npm run build

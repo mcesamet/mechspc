@@ -82,3 +82,32 @@ Open **Radio & power → Mission study**. Preview uses the current workbench des
 ### Storage and trust
 
 Send the mission object to `POST /api/missions/preview` for normalized inputs and results. Use `POST /api/missions` to append a snapshot. Read summaries at `GET /api/missions` and individual snapshots at `GET /api/missions/{identifier}`. With [reviewers configured](MATERIALS.md), each archive operation requires a bearer token. All configured reviewers can read the entire archive. The UI clears the credential after each action. Without configured reviewers, access is shared within the deployment. Keep it private. The preview and local MCP tool have no archive write capability. Never put secrets into mission fields. Saving includes all stocks, references and bench data.
+
+## Offline mission search
+
+Run in the repository root with uv and Python 3.12. Use an exported mission or the example. A saved result is recomputed first. A difference stops the study and lists changed fields. Verify the same source revision and numerical backend before investigating differences. The check does not authenticate files or restore the database.
+
+```sh
+uv run --project services/api --frozen python tools/mission_study.py docs/examples/mission.json --workers 2 > study.json
+python -c 'import json; print(json.dumps(json.load(open("study.json"))["search"]["best_mission"]))' > candidate.json
+```
+
+The sweep compares 50%, 75%, 93.75% and 100% of every scheduled transmission duration at 50%, 75% and 100% of both power and bit rate. Slot lengths are fixed. One to four CPU workers may run simultaneously. Each case must pass nominal conditions and a second calculation with additional fade and less solar input. Defaults are 1 dB and 10%. Override these with `--extra-fade-db` and `--solar-loss-pct`. The search maximizes requested data, breaking ties by lowest radio energy. It is a discrete comparison with two scenarios. It cannot establish statistical confidence or a global optimum.
+
+Check that `best_mission` is non-null before importing candidate.json in **Mission study**. In the synthetic example 27 of 36 candidates pass. The selected 1 W, 250 kb/s, 7.5-minute candidate requests 14.0625 MB for 0.4375 Wh of radio energy. Orbit-specific visibility, physical tests and independent review remain separate.
+
+### DC operating point
+
+With ngspice installed, append `--lead-ohm 0.1` to the study command. This runs a generated DC netlist for the original schedule's peak load. Only validated numbers enter the generated file. The ideal bus drives a series lead resistance and a current sink at peak watts divided by nominal voltage. The example gives 7.9 V at the load. The worker checks agreement with Ohm's law and returns both results and the deck. This approximation excludes converter regulation, temperature, transients, solar support and battery internal dynamics.
+
+## Sampled station visibility
+
+```sh
+uv run --project services/api --frozen --with sgp4==2.27 python tools/mission_contacts.py docs/examples/mission.json docs/examples/station.json > contacts.json
+```
+
+The [station example](examples/station.json) uses the historical Vallado verification case 00005 already exercised in the [scientific worker](../services/scientific/worker.py). This eccentric orbit is separate from the illustrative 550 km circular orbit in the browser. The station label must match. Supply latitude, east-positive longitude, ellipsoidal height in km and two checksum-bearing lines for a custom track. Use 1–48 hours starting at the element epoch.
+
+SGP4 supplies TEME position and velocity. The observer uses the WGS84 ellipsoid and approximate Greenwich mean sidereal time with UT1 equal to UTC. Samples are 10 seconds apart. Each visible interval reports its first and last visible sample, maximum elevation, peak absolute Doppler, minimum adjusted margin and contiguous samples with nonnegative margin. A duration fit checks the span from first to last transmission. Rate, acquisition, interference, pointing, precise timing and power still require separate review.
+
+Six visible intervals appear during the example day. Only one contains nonnegative margin and its sampled span is 360 seconds. The 480-second request cannot fit. Constant losses and gains, discrete sampling and neglected polar motion limit accuracy. Never use this example as a live contact schedule.

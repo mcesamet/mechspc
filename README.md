@@ -280,3 +280,5 @@ Created and maintained by [mcesamet](https://github.com/mcesamet).
 The [worker dependency restrictions](docs/SIMULATION.md#worker-dependency-restrictions) describe the CPU solver pins and the temporary Pillow ImageMath exclusion in the offline images.
 
 The optional [two-dimensional conduction benchmark](docs/SIMULATION.md#axisymmetric-benchmark) checks radial and axial temperatures against a known solution and exports the peak for Exchange. The separate PhysicsNeMo worker reports training and validation time.
+
+Use [offline mission tools](docs/RADIO.md#offline-mission-search) for parallel design comparisons, revision replay, an ngspice DC check and historical SGP4 station windows. The [provider checks](docs/AI_EVALUATION.md#provider-contract-checks) use synthetic data and default to offline mode.
