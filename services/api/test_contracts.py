@@ -9,6 +9,8 @@ from catalog_import import ImportRequest
 from library import SaveMaterial
 from main import app
 from exchange import Exchange
+from camera import Bench, Camera, Plate
+from evidence import Reading, Selection
 from science import SourceLink
 from procurement import Pack
 from polymers import MaterialIdentity, PolymerEvidence
@@ -69,7 +71,20 @@ link_peek = dict(kind="polymer", key="PEEK", formula="C19H12O3")
 grade = dict(family="PEEK", grade=identity["grade"], basis="measurement",
              reference="Sample", method="DSC", conditions="Dry", lower_c=0, upper_c=160,
              min_rh_pct=10, max_rh_pct=70, tg_c=143, tg_uncertainty_k=3, degradation_c=400)
+reading = dict(quantity="density",value=2700,unit="kg/m3",uncertainty=5,source="Mill",
+               revision="A",issued="2025-06-01",method="Scale",conditions="20 C",license="Internal")
+selection = dict(quantity="density",index=0,rationale="Example",snapshot="d"*64)
+plate = dict(glass="N-BK7",thickness_mm=2,tolerance_mm=.02)
+setup = dict(f_number=4,tolerance_mm=.01,additional=[plate])
+bench = dict(stock="A", target="movement_um", instrument="Gauge", calibration="Test",
+             zero_um=1, scale=1, calibration_u_um=.2, readings_um=[2,3], binding="a"*64)
+design.update(camera=None,bench=bench)
 samples = {
+    Plate: plate,
+    Camera: setup,
+    Bench: bench,
+    Reading: reading,
+    Selection: selection,
     MaterialIdentity: link_peek,
     PolymerEvidence: grade,
     Pack: pack,
@@ -95,7 +110,7 @@ samples = {
     SaveMaterial: dict(stock=stock, expected_version=0),
     Specification: dict(basis="mass", bands=[band], balance="Al"),
     Stock: dict(
-        stock, pack=pack, identity=link_peek, polymer=grade,
+        stock, readings=[reading], selections=[selection], pack=pack, identity=link_peek, polymer=grade,
         library_origin=dict(id="b" * 32, version=1),
         review=review,
         specification=dict(basis="mass", bands=[band], balance="Al"),

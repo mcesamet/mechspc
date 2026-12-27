@@ -1,4 +1,5 @@
 "use client";
+import { Camera, CameraResult } from "./Camera";
 import { Grade } from "./Grade";
 import { Procurement } from "./Procurement";
 import { Exchange } from "./Exchange";
@@ -246,6 +247,8 @@ function Mixture({
                 reference: text("thermal_ref"),
               }
             : null,
+          readings: initial?.readings,
+          selections: initial?.selections,
           identity: initial?.identity,
           polymer: initial?.polymer,
           pack: initial?.pack,
@@ -544,6 +547,7 @@ export default function Page() {
     };
     return {
       shape,
+      camera: undefined,
       ...(dimensions.current[shape] ?? {
         inner_mm: shape === "window" ? 0 : d.outer_mm * 0.8,
         length_mm: shape === "window" ? 2 : 20,
@@ -629,6 +633,8 @@ export default function Page() {
   function field(
     key: Exclude<
       keyof Design,
+      | "camera"
+      | "bench"
       | "humidity_pct"
       | "quantity"
       | "source_link"
@@ -861,6 +867,8 @@ export default function Page() {
                   {row.identity_report.key} · {row.identity_report.name} {row.identity_report.grade}
                   {row.identity_report.tg_margin_k != null && <> · Tg margin {number(row.identity_report.tg_margin_k)} K</>}
                 </small>}
+                <button className="link" onClick={()=>open("Camera and bench")}>Camera and bench</button>
+                <CameraResult row={row}/>
                 {!stock.optics && <button className="link" onClick={() => open("Identity and grade")}>Identity and grade</button>}
                 {row?.diffusivity_m2_s != null && (
                   <small className="gap">
@@ -1075,6 +1083,9 @@ export default function Page() {
             <X />
           </button>
         </div>
+        {modal === "Camera and bench" && (
+          <Camera design={d} apply={next=>{set(next);notice("Analysis applied to draft");open("");}}/>
+        )}
         {modal === "Identity and grade" && (
           <Grade design={d} apply={next => { set(next); notice("Identity applied to draft"); open(""); }} />
         )}

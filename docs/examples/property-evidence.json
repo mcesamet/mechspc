@@ -1,0 +1,28 @@
+{
+  "format": "mechspc.evidence/1",
+  "stock": "Aluminum alloy",
+  "readings": [
+    {
+      "quantity": "density",
+      "value": 2700,
+      "unit": "kg/m3",
+      "uncertainty": 5,
+      "source": "Synthetic mill",
+      "revision": "A",
+      "method": "Gauge",
+      "conditions": "20 C",
+      "license": "Example only"
+    },
+    {
+      "quantity": "density",
+      "value": 2.8,
+      "unit": "g/cm3",
+      "uncertainty": 0.01,
+      "source": "Synthetic mill",
+      "revision": "B",
+      "method": "Gauge",
+      "conditions": "20 C",
+      "license": "Example only"
+    }
+  ]
+}

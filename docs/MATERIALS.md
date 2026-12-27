@@ -206,3 +206,7 @@ The operating relative humidity (`humidity_pct`) applies to the entire design. U
 For the example, Tg is 143 °C and the stated uncertainty is 3 K. At 45% RH, heating from 20 °C to 120 °C leaves a 20 K margin. Heating to 140 °C triggers review. At 61% RH even the original path is outside the supplied humidity interval. Change the temperature in either direction and inspect **Developer → Parameter sweep**. The CSV export includes humidity and Tg margin. Incomplete or exceeded candidates cannot dominate feasible alternatives.
 
 This screening rule leaves physical calculations visible for diagnosis. It does not model moisture uptake, creep, aging, crystallinity, reinforcement, reaction kinetics, decomposition products or useful life. Tg depends on the method and conditioning. Some polymers are used above Tg. A positive margin alone cannot establish service suitability. The Lean checks cover selected physical quantities separately.
+
+## Compare independent values
+
+Use [property evidence](EXCHANGE.md#property-evidence) to keep competing density and expansion records on one stock. Review units, grade, conditions and uncertainty before selecting a value. Revisit the decision after another import. Use a separate stock for [temperature series](EXCHANGE.md#temperature-series) if the original already has a thermal profile or scalar expansion readings. Check [catalog attribution](EXCHANGE.md#catalog-terms) before distributing imported records.

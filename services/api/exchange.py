@@ -2,6 +2,7 @@
 
 from configparser import ConfigParser, Error
 import json
+from hashlib import sha256
 import math
 from typing import Literal
 
@@ -10,6 +11,8 @@ from pydantic import ConfigDict, Field, ValidationError
 from catalog_import import ImportRequest, preview
 from materials import Record
 from science import Design, Stock
+from evidence import transfer
+from series import series
 from polymers import apply_evidence
 from laboratory import apply_run, read_csv
 
@@ -17,7 +20,7 @@ from laboratory import apply_run, read_csv
 class Exchange(Record):
     model_config = ConfigDict(str_strip_whitespace=False)
     base: Design
-    format: Literal["project", "patch", "materials", "csv", "fcmat", "dxf", "lab", "lab_csv", "fenics", "polymer"]
+    format: Literal["project", "patch", "materials", "csv", "fcmat", "dxf", "lab", "lab_csv", "fenics", "polymer", "evidence", "select_source", "series"]
     text: str = Field(min_length=1, max_length=2_000_000)
 
 
@@ -42,6 +45,9 @@ def card_fields(text):
             continue
         level = len(line) - len(line.lstrip())
         key, sep, raw = line.strip().partition(":")
+        if (level == 4 and section == "General") or (
+                level > 4 and section == "Models" and model.endswith("Arrays")):
+            continue
         if not sep or level not in (0, 2, 4):
             raise ValueError("Unsupported FreeCAD card structure")
         if level == 0:
@@ -51,7 +57,7 @@ def card_fields(text):
         elif ((level == 2 and section == "General" and key in
                ("Name", "UUID", "Author", "License", "SourceURL")) or
               (level == 4 and section == "Models" and model in
-               ("LinearElastic", "Density", "Thermal") and key in
+               ("LinearElastic", "Linear Elastic", "Density", "Thermal") and key in
                ("Density", "ThermalExpansionCoefficient"))):
             value = json.loads(raw.strip())
             if not isinstance(value, str):
@@ -71,7 +77,17 @@ def material_card(text):
         cte = float(value) * {"m/m/K": 1e6, "1/K": 1e6, "µm/m/K": 1}[basis]
     source = " · ".join(["FreeCAD card", data["Name"]] +
                         [data[k] for k in ("Author", "License", "UUID", "SourceURL") if k in data])
-    return Stock(name=data["Name"], density_g_cm3=float(density)*scale,
+    rho = float(density)*scale
+    metadata = dict(source=source, revision=sha256(text.encode()).hexdigest(),
+                    method="FreeCAD scalar", conditions="Check original card",
+                    license=data.get("License", "Unspecified"))
+    readings = [dict(quantity="density", value=rho, unit="g/cm3", **metadata)]
+    if cte is not None:
+        readings.append(dict(quantity="cte", value=cte, unit="um/m/K", **metadata))
+    # Preserve grade screening for the two generic FreeCAD polymer names.
+    family = {"PEEK-Generic": "PEEK", "PTFE": "PTFE"}.get(data["Name"])
+    identity = dict(kind="polymer", key=family) if family else None
+    return Stock(name=data["Name"], identity=identity, density_g_cm3=rho, readings=readings,
                  price_usd=None, cte_um_mk=cte, source=source)
 
 
@@ -115,6 +131,10 @@ def changes(request, warnings):
     base = request.base.model_dump()
     kind = request.format
     text = request.text.removeprefix("\ufeff")
+    if kind in ("evidence", "select_source"):
+        return transfer(base, json.loads(text, object_pairs_hook=unique_keys), kind, warnings)
+    if kind == "series":
+        return series(base, text, warnings)
     if kind == "polymer":
         return apply_evidence(base, json.loads(text, object_pairs_hook=unique_keys), text, warnings)
     if kind in ("lab", "lab_csv", "fenics"):

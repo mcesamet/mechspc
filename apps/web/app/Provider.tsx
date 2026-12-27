@@ -13,19 +13,21 @@ export function Provider({ design, row, data, stage, gradeMode, clearPreview }: 
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   const { shape, outer_mm, inner_mm, length_mm, delta_k } = design;
+  const [sources, includeSources] = useState(false);
   const [includeOrder, shareOrder] = useState(false);
   const stock = design.stocks[design.selected];
   const [map, mode] = useState(false);
   const [issue, report] = useState("");
   const content = map ? JSON.stringify({ readings:data }) :
     JSON.stringify({ shape, outer_mm, inner_mm, length_mm, delta_k,
+      evidence:sources ? {readings:stock.readings,comparison:row?.source_comparison} : undefined,
       order:includeOrder && stock?.pack ? {
         quantity:design.quantity ?? 1, pack:stock.pack, price_usd:stock.price_usd,
         shared_usd:design.shared_usd, quote_status:row?.quote_status,
         plan:row?.procurement, cost_usd:row?.cost_usd,
       } : undefined,
       mass_g:row?.mass_g, movement_um:row?.movement_um, question });
-  const payload = requestBody(provider, model, content, map, gradeMode);
+  const payload = requestBody(provider, model, content, map, gradeMode, sources);
   useEffect(() => { show(""); report(""); active.current?.abort(); }, [payload]);
 
   async function send() {
@@ -50,13 +52,17 @@ export function Provider({ design, row, data, stage, gradeMode, clearPreview }: 
     <label>Provider<select value={provider} disabled={busy} onChange={e => {
       choose(e.target.value as keyof typeof providers);
       secret.current!.value = "";
-      setModel(""); shareOrder(false); show("");
+      setModel(""); shareOrder(false); includeSources(false); show("");
     }}>{Object.keys(providers).map(k => <option key={k}>{k}</option>)}</select></label>
     <label>Model ID<input value={model} disabled={busy} maxLength={120} onChange={e => { setModel(e.target.value); show(""); }} /></label>
-    <label><input type="checkbox" checked={map} disabled={busy} onChange={e => { mode(e.target.checked); shareOrder(false); }} />Map lab data</label>
+    <label><input type="checkbox" checked={map} disabled={busy} onChange={e => { mode(e.target.checked); shareOrder(false); includeSources(false); }} />Map lab data</label>
     {map && gradeMode && <p>Extract a polymer grade profile. Proposed data stays unverified until checked against the original measurement or datasheet.</p>}
     {map ? <p>Sends the entire Exchange data field including any MCP output. Remove confidential information and verify it belongs to {design.stocks[design.selected]?.name}. Limit 32,000 characters.</p> : <label>Question<textarea rows={3} disabled={busy} maxLength={4000} value={question}
       onChange={e => { ask(e.target.value); show(""); }} /></label>}
+    {!map && !!stock?.readings?.length && <label className="trace-toggle">
+      <input type="checkbox" checked={sources} disabled={busy} onChange={e=>includeSources(e.target.checked)}/>
+      Compare property sources with AI · sends readings, citations, licenses and conditions
+    </label>}
     {!map && stock?.pack && <label className="trace-toggle">
       <input type="checkbox" checked={includeOrder} disabled={busy} onChange={e => shareOrder(e.target.checked)} />
       Include selected pack dimensions, quantity, prices and order result

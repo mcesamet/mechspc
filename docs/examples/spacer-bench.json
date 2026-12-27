@@ -1,0 +1,41 @@
+{
+  "format": "mechspc.project/1",
+  "design": {
+    "name": "Synthetic spacer trial",
+    "start_c": 20,
+    "shape": "spacer",
+    "outer_mm": 30,
+    "inner_mm": 24,
+    "length_mm": 20,
+    "delta_k": 40,
+    "mass_limit_g": 16,
+    "movement_limit_um": 25,
+    "budget_usd": 50,
+    "shared_usd": 24,
+    "selected": 0,
+    "stocks": [
+      {
+        "name": "Aluminum alloy",
+        "density_g_cm3": 2.7,
+        "cte_um_mk": 23,
+        "price_usd": 12,
+        "source": "Synthetic example"
+      }
+    ],
+    "bench": {
+      "stock": "Aluminum alloy",
+      "target": "movement_um",
+      "instrument": "Simulated gauge",
+      "calibration": "Synthetic only",
+      "zero_um": 1,
+      "scale": 1,
+      "calibration_u_um": 0.2,
+      "readings_um": [
+        19,
+        19.5,
+        19.7
+      ],
+      "binding": "20695eb720a992ac6d689993544194fd3596aa8df76bb0a7ae06d69936f85897"
+    }
+  }
+}

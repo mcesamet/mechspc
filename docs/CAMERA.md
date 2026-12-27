@@ -46,3 +46,11 @@ For a simple paraxial cone at effective f-number 5, a 5 µm allowable geometric 
 ## Required outputs
 
 Export a drawing with units, material evidence table, stock and labor estimate, alternatives, assumptions, sensitivity plot, test sheet and machine-readable run record. Show separate columns for numerical screen, evidence completeness and physical validation. All three fixtures above remain illustrative and physically unverified.
+
+## Record a trial
+
+1. Import the [simulated spacer](examples/spacer-bench.json) as a project through Exchange. A 20 mm length, 23 µm/(m·K) coefficient and 40 K change give 18.4 µm of predicted free movement. Save a baseline revision.
+2. For an actual trial, use a verified specimen, a stable reference and a calibrated displacement gauge with sufficient resolution. Establish a baseline at equilibrium. Log fixture drift in a separate blank run, record actual specimen temperatures and repeat the same signed displacement measurement over independent cycles. Keep the raw log, calibration certificate and setup photographs with the revision.
+3. In **Camera and bench**, enable **Record bench readings**. Choose movement or, for a glass stack, paraxial d-line focus shift. Enter the instrument, calibration reference, zero offset, scale, calibration standard uncertainty in corrected µm and 2–100 raw readings in µm. Preview and check the comparison before applying. Save another revision before replacing a run.
+4. The corrected values equal (raw − zero) × scale. The residual is their mean minus prediction. The standard uncertainty combines sample standard deviation divided by √count with independent calibration uncertainty in quadrature. The simulated spacer gives 0.00 µm residual and 0.29 µm measurement uncertainty. This excludes systematic fixture drift, specimen variability and prediction uncertainty. Set acceptance criteria independently.
+5. Changing the setup or stock can mark the run stale. Verify the actual setup and repeat measurements before comparing again. The software stores one run per design. A setup digest checks consistency and cannot authenticate a physical measurement.

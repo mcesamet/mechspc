@@ -92,3 +92,9 @@ The browser also acts as an optional [Streamable HTTP client](EXCHANGE.md#extern
 
 
 For [polymer screening](MATERIALS.md#polymer-grade-screening), use `search_references` to obtain an exact code. Pass the matching stock and evidence text through `preview_exchange` with format `polymer`. Use the returned design in `inspect_design` or `run_sweep`. Read `identity_report.tg_margin_k` with `missing` and `exceeded`. External HTTPS servers can accept a separate browser bearer token. Never put tokens into tool arguments or provider prompts.
+
+## Source and bench review
+
+Call `preview_exchange` with the current base and [evidence JSON or series CSV](EXCHANGE.md#property-evidence) as text with format `evidence` or `series`. Inspect the returned design and read the row's `source_comparison`. After an operator chooses a record, preview `select_source` using JSON text with stock, quantity, zero-based index, snapshot from that group and rationale. Keep the original readings. The snapshot guards against using an older comparison.
+
+Inspect a [stack project](examples/camera-stack.json) using its inner design. The row carries `stack`, a setup `binding` and a `bench` result when applicable. Use the binding from the measured setup when recording a new run. Never refresh a stale binding to reinterpret old readings.

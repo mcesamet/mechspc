@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from camera import binding
 from science import Design, Record, compare
 
 
@@ -31,6 +32,7 @@ def inspect_design(design: Design):
     result = compare(design)
     candidates = {}
     for i, row in enumerate(result["rows"]):
+        row["binding"] = binding(design, design.stocks[i])
         mass, drift, cost = row["mass_g"], row["peak_um"], row["cost_usd"]
         row["margins"] = [
             design.mass_limit_g - mass,

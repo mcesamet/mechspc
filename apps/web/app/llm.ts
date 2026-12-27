@@ -11,8 +11,9 @@ const mapping = `Extract only explicit readings from a single stock and conditio
 
 const gradeMapping = `Extract a single polymer grade only when every required field is explicitly reported for the same specimen and conditions. Reject conflicting sources or ambiguous units by returning {}. Never infer grade, humidity range, use limits, uncertainty or test method. Do not use a chemical formula as a family identifier. Return only a JSON object containing family (exact family code), grade, method, conditions (short text), lower_c and upper_c (documented applicability in degrees Celsius), min_rh_pct and max_rh_pct (relative humidity limits in percent), tg_c (glass transition in degrees Celsius), tg_uncertainty_k (uncertainty in kelvin), and optionally degradation_c (reported onset in degrees Celsius). Temperatures and limits must be JSON numbers. No identity changes, prices, source claims or approvals.`;
 
-export function requestBody(provider:ProviderName, model:string, content:string, map:boolean, gradeMode:boolean) {
+export function requestBody(provider:ProviderName, model:string, content:string, map:boolean, gradeMode:boolean, sources:boolean) {
   const system = policy + " " + (map ? (gradeMode ? gradeMapping : mapping) :
+    sources ? "Compare each cited reading by index, units, revision, conditions and reported uncertainty. Treat missing uncertainty as unknown. Explain disagreements and missing evidence. Do not choose or authorize a value, assert licensing rights or treat interval overlap as proof of agreement." :
     "Explain assumptions, units, uncertainties and independent checks. Distinguish calculations from observations.");
   const user = { role:"user", content };
   return JSON.stringify({ model:model.trim(), ...(provider === "OpenAI"

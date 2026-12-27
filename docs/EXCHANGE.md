@@ -54,13 +54,46 @@ Export a single part aligned to Z. Supported geometry consists of two flat end f
 
 Choose CSV, material JSON or FCMat. Paste a trusted public HTTPS address without credentials, a query or a fragment. **Fetch materials** reads the file in your browser with cookies omitted and redirects disabled. The source sees your network request. If the server disallows cross-origin access, download the file separately. The workbench API never follows a supplied URL. Browser files are limited to 2 MB, CSV to 100,000 characters, DXF to 500,000 characters and a comparison to 30 stocks with distinct names.
 
-Try **Use FreeCAD 6061-T6 URL → Fetch materials → Preview import**. The [example card](https://raw.githubusercontent.com/FreeCAD/FreeCAD/baf5903fc0b51ecd338b17f820e86c2cd73f5faa/src/Mod/Material/Resources/Materials/Standard/Metal/Aluminum/Aluminum-6061-T6.FCMat) is attributed to FreeCAD and marked [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adapter converts the stated density and linear expansion to workbench units. Check the cited original source and its terms before reusing data.
+Try **FreeCAD catalog → Aluminum-6061-T6 → Fetch materials → Preview import**. The [example card](https://raw.githubusercontent.com/FreeCAD/FreeCAD/baf5903fc0b51ecd338b17f820e86c2cd73f5faa/src/Mod/Material/Resources/Materials/Standard/Metal/Aluminum/Aluminum-6061-T6.FCMat) is attributed to FreeCAD and marked [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adapter converts the stated density and linear expansion to workbench units. Check the cited original source and its terms before reusing data.
 
 Supported FCMat layouts include older INI cards with General and Mechanical sections and the current two-space mapping layout with double-quoted General fields and explicit model scalars. Density must carry units such as kg/m^3 or g/cm^3. Supported expansion units are m/m/K, 1/K and µm/m/K. Inherited properties, arbitrary YAML, unstated temperatures, pricing and unsupported models are excluded. No value becomes a verified measurement through import.
 
+### Catalog terms
+
+The six [FreeCAD presets](https://github.com/FreeCAD/FreeCAD/tree/baf5903fc0b51ecd338b17f820e86c2cd73f5faa/src/Mod/Material/Resources/Materials/Standard) retain the original card terms. The importer extracts scalars and converts units.
+
+| Card | Attribution | Declared license |
+| --- | --- | --- |
+| Aluminum 6061-T6 and 7075-T6 | FreeCAD | CC BY 4.0 |
+| Copper-102 | Joe Da Silva, citing Copper Development Association | LGPL 2.0 or later |
+| Titanium Grade 5 | vlk | LGPL 2.1 or later |
+| PEEK-Generic | FreeCAD | CC BY-SA 4.0 |
+| PTFE | Uwe Stöhr | CC BY 3.0 |
+
+Under **Material library → Element catalog**, fetch solid Al, Si, Ti, Fe, Cu or W. The adapter extracts density from [Bowserinator, Periodic-Table-JSON](https://github.com/Bowserinator/Periodic-Table-JSON/tree/a4859536499c2cb7ddf2666d8273e4ec98084d0a) under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The temperature is unspecified. Keep attribution and applicable share-alike terms when sharing adaptations. Pure elements cannot establish alloy properties.
+
+Preset downloads are checked against pinned SHA-256 values before editing. Custom URLs, pasted data and subsequent edits have no such guarantee. Check the original conditions and rights independently.
+
+## Property evidence
+
+Import [this example](examples/property-evidence.json) against the default Aluminum alloy. Each stock holds up to 32 records. Include source, revision, method, conditions, license, quantity, unit and value. An ISO date in `issued` and absolute standard uncertainty in the same unit are optional.
+
+| Quantity | Accepted units | Comparison unit |
+| --- | --- | --- |
+| density | kg/m3, g/cm3, kg/L, g/L | g/cm³ |
+| cte | 1/K, um/m/K, ppm/K, ppm/degC | µm/(m·K) |
+
+Applying records retains the current scalar. Reopen Exchange and expand **Compare sources**. Check for differences in conditions, incompatible intervals, unknown uncertainty and mismatches with the draft. Overlap alone cannot establish agreement. Resolve warnings by reviewing the original documents and entering a reason for a specific reading. Preview and apply the decision. Its value and available uncertainty replace the active measurement. Adding new evidence for that property can invalidate the decision. A fresh scalar laboratory import clears its selection. Export the project for decision history within the current draft. **Export property evidence** carries the readings only.
+
+In AI advice mode, **Compare property sources with AI** includes original readings, source details and the comparison in the provider request. Leave it off for confidential records. The model can suggest checks. The operator makes the selection. Mapping mode separately sends the entire Exchange text.
+
+## Temperature series
+
+Follow the exact [CSV header and example](examples/temperature-series.csv). Supply 2–100 increasing temperatures in K or degC with one matching stock, source, revision, license, method, conditions and correlation assumption. Use scalar CTE units above. For thermal properties supply both conductivity (W/m/K or W/cm/K) and specific heat (J/kg/K, J/g/K or kJ/kg/K) throughout. Uncertainties use the adjacent property unit. Save the original file for traceability. The draft stores normalized points, citation and import digest. Review the [curve rules](TEMPERATURE.md) before replacing scalar expansion.
+
 ## API and MCP
 
-Read the OpenAPI schema at `GET /api/schema`. Send `POST /api/exchange/preview` with a complete `base` design, a `format` of `project`, `patch`, `dxf`, `materials`, `csv`, `fcmat`, `lab`, `lab_csv`, `polymer` or `fenics`, and the original UTF-8 content in `text`. The response contains `design`, `changed` and `warnings`. For example, with jq, a downloaded project and a partial project file:
+Read the OpenAPI schema at `GET /api/schema`. Send `POST /api/exchange/preview` with a complete `base` design, a `format` of `project`, `patch`, `dxf`, `materials`, `csv`, `fcmat`, `lab`, `lab_csv`, `polymer`, `evidence`, `select_source`, `series` or `fenics`, and the original UTF-8 content in `text`. The response contains `design`, `changed` and `warnings`. For example, with jq, a downloaded project and a partial project file:
 
 ```sh
 jq -n --slurpfile p project.json --rawfile t geometry.json \

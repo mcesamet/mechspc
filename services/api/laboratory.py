@@ -123,6 +123,7 @@ def apply_run(base, data, kind, text, warnings):
     for q, field, evidence in (("density", "density_g_cm3", "density"), ("cte", "cte_um_mk", "expansion")):
         if q in values:
             stock[field] = values.pop(q)
+            stock["selections"] = [s for s in stock.get("selections", []) if s["quantity"] != q]
             if stock["provenance"]:
                 stock["provenance"][evidence] = None
     if values:

@@ -26,7 +26,13 @@ export type PolymerEvidence = {
   reference:string; method:string; conditions:string; lower_c:number; upper_c:number;
   min_rh_pct:number; max_rh_pct:number; tg_c:number; tg_uncertainty_k:number; degradation_c?:number|null;
 };
+export type Reading = {
+  quantity:"density"|"cte"; value:number; unit:string; uncertainty?:number|null;
+  source:string; revision:string; issued?:string|null; method:string; conditions:string; license:string;
+};
 export type Stock = {
+  readings?: Reading[];
+  selections?: {quantity:string; index:number; rationale:string; snapshot:string}[];
   identity?: MaterialIdentity | null;
   polymer?: PolymerEvidence | null;
   pack?: Pack | null;
@@ -110,12 +116,20 @@ export const example = {
   ),
 };
 export type Design = typeof example & {
+  camera?: {f_number:number; tolerance_mm:number; additional:{glass:string;thickness_mm:number;tolerance_mm:number}[]} | null;
+  bench?: {stock:string;binding:string;target:"movement_um"|"focus_d_um";instrument:string;calibration:string;
+    zero_um:number;scale:number;calibration_u_um:number;readings_um:number[]} | null;
   humidity_pct?: number | null;
   quantity?: number;
   last_lab_import?: string | null;
   source_link?: { application: string; document: string; revision?: string | null; sha256?: string | null } | null;
 };
 export type Row = {
+  binding?:string;
+  stack?: {spread_um:number;lines:{wavelength_nm:number;paraxial_um:number;marginal_um:number;tolerance_um:number;airy_diameter_um:number}[]} | null;
+  bench?: {status:"stale"|"prediction unavailable"} | {status:"compared";observed_um:number;predicted_um:number;residual_um:number;instrument_u_um:number} | null;
+  source_comparison?: {quantity:string;flags:string[];resolved:boolean;snapshot:string;
+    values:{index:number;value:number;uncertainty:number|null}[]}[];
   identity_report?: { key:string; name:string; formula:string|null; grade?:string; tg_margin_k?:number } | null;
   curve_result?: CurveResult | null;
   peak_um: number | null;

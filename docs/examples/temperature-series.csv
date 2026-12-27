@@ -1,0 +1,3 @@
+stock,source,revision,license,method,conditions,correlation,temperature,temperature_unit,cte,cte_u,cte_unit,conductivity,conductivity_u,conductivity_unit,specific_heat,specific_heat_u,specific_heat_unit
+Aluminum alloy,Synthetic lab,1,Example only,TMA,Dry,independent,293.15,K,0.00001,0.000001,1/K,1.4,.02,W/cm/K,.75,.004,J/g/K
+Aluminum alloy,Synthetic lab,1,Example only,TMA,Dry,independent,60,degC,10,1,ppm/K,100,2,W/m/K,850,4,J/kg/K

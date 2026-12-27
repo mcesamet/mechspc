@@ -18,6 +18,11 @@ Exchange laboratory and simulation values through JSON or CSV. Transfer mass fra
 
 Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
 
+## Reproduce a material or camera comparison
+
+- Start with the default spacer. Import [two synthetic density records](docs/examples/property-evidence.json) as **Property evidence**. Apply, reopen Exchange and choose **Compare sources**. Record 2 changes the mass from 13.74 to 14.25 g after you give a reason and apply it. A [mixed-unit temperature series](docs/examples/temperature-series.csv) gives 8 µm of movement. See [source review](docs/EXCHANGE.md#property-evidence).
+- Import the [two-plate project](docs/examples/camera-stack.json) or [spacer trial](docs/examples/spacer-bench.json) as a project. Open **Camera and bench** to compare predictions against repeated readings. Both runs use simulated data. Read the [optical assumptions](docs/GLASS.md#parallel-plate-stacks) and [measurement procedure](docs/CAMERA.md#record-a-trial).
+
 ## Check polymer grade evidence
 
 Open the [synthetic polymer study](docs/examples/polymer.json) in **Exchange**. Use **Identity and grade** to inspect the family, test method and supported conditions. Increase the temperature change from 100 K to 120 K to see the uncertainty-adjusted glass transition margin reach zero. [Screening assumptions](docs/MATERIALS.md#polymer-grade-screening) · [Lab transfer and BYOK](docs/EXCHANGE.md#polymer-evidence)

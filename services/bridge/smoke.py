@@ -107,6 +107,13 @@ async def verify(library=False):
         stocks = (await call("glass_catalog", {}))["stocks"]
         assert len(stocks) == 12
         design = results["spacer"]["design"]
+        reading = dict(quantity="density", value=2700, unit="kg/m3", source="Example",
+                       revision="R1", license="Internal", method="Gauge", conditions="20 C", uncertainty=2)
+        doc = dict(format="mechspc.evidence/1", stock=design["stocks"][0]["name"],
+                   readings=[reading, dict(reading,revision="R2",value=2800)])
+        result = await call("preview_exchange",dict(base=design,format="evidence",text=json.dumps(doc)))
+        item = (await call("inspect_design",result["design"]))["result"]["rows"][0]
+        assert "Review density sources" in item["missing"] and item["source_comparison"][0]["flags"]
         link = dict(kind="polymer", key="PEEK", formula=refs["items"][0]["formula"])
         resin = dict(design, humidity_pct=50, stocks=[dict(design["stocks"][0], identity=link)])
         evidence = dict(family="PEEK", grade="Test", basis="measurement", reference="Trial", method="DSC",
@@ -129,8 +136,11 @@ async def verify(library=False):
             shape="window",
             inner_mm=0,
             length_mm=2,
+            camera=dict(f_number=4,tolerance_mm=.01,
+                        additional=[dict(glass="N-BK7",thickness_mm=2,tolerance_mm=.02)]),
         )
         row = (await call("inspect_design", design))["result"]["rows"][0]
+        assert math.isclose(row["stack"]["spread_um"], 2*row["optical"]["spread_um"])
         assert (
             row["missing"] == ["Cost"] and round(row["optical"]["spread_um"], 2) == 6.99
         )

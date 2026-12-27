@@ -35,3 +35,11 @@ uv pip install --no-deps opticalglass==2.0.3 periodictable==2.1.0 xlrd==2.0.2 op
 - With a normal plane-parallel window in a converging paraxial beam in air, the focus shift is t(1 − 1/n). Evaluate independently at F (486.1 nm), d (587.6 nm) and C (656.3 nm). F–C spread is the difference between the largest and smallest shifts. Abbe number is (nᵈ − 1)/(nF − nC). The normal-incidence Fresnel power fraction at a single uncoated interface is ((nᵈ − 1)/(nᵈ + 1))².
 - Optical values always use nominal thickness and reference indices. The model omits temperature-dependent refractive index, tilt, absorption, coatings, finite aperture, mounting stress and aberrations. The rendered glass does not simulate ray propagation. No optical performance threshold is implied by a mechanical or price limit.
 - For physical validation, compare measured grade and thickness to the purchase certificate, measure displacement at controlled temperatures, and run a calibrated focus sweep at the three wavelengths. Record uncertainties and discrepancies before recommending a grade.
+
+## Parallel plate stacks
+
+Import the [synthetic stack](examples/camera-stack.json) through Exchange, or add N-BK7 from Glass library and open **Camera and bench**. Set f/4, primary thickness 2 mm with a 0.01 mm tolerance and a second N-BK7 plate of 2 mm with a 0.02 mm tolerance. Use up to seven additional catalog plates. Each thickness must exceed its tolerance.
+
+For parallel surfaces in air the paraxial shift in µm is the sum of 1000 t (1 − 1/n) over plates with t in mm. For each spectral line the worst-case thickness bound adds the corresponding tolerance contributions. The marginal ray uses Snell's law with tan θ = 1/(2N) for f-number N. The ideal circular aperture Airy diameter is 2.44 λN. That transverse diameter and axial focus shift describe different effects.
+
+Expect 1362.87 µm of paraxial d-line shift and 13.98 µm F–C spread. The original window panel, mass, thermal movement and cost describe the primary window only. The stack excludes coatings, tilt, powered surfaces, index uncertainty, temperature dependence of index and lens aberrations. Use an optical design tool for imaging performance. See [bench comparison](CAMERA.md#record-a-trial).

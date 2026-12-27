@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 from equations import trace
+from camera import Bench, Camera, validate_camera, stack, bench_result
+from evidence import Reading, Selection, assess, check_sources
 from polymers import Humidity, MaterialIdentity, PolymerEvidence, check_link, screen
 from procurement import Pack, order
 from math import isclose, pi
@@ -134,6 +136,8 @@ class LibraryOrigin(Record):
 
 
 class Stock(Record):
+    readings: list[Reading] = Field(default_factory=list, max_length=32, exclude_if=lambda v: not v)
+    selections: list[Selection] = Field(default_factory=list, max_length=2, exclude_if=lambda v: not v)
     identity: MaterialIdentity | None = Field(default=None, exclude_if=lambda v: v is None)
     polymer: PolymerEvidence | None = Field(default=None, exclude_if=lambda v: v is None)
     pack: Pack | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -156,6 +160,7 @@ class Stock(Record):
 
     @model_validator(mode="after")
     def validate_mixture(self):
+        check_sources(self)
         if self.polymer:
             check_link(self.identity, self.polymer, self.provenance)
         if (self.min_c is None) != (self.max_c is None) or (
@@ -268,13 +273,15 @@ class SourceLink(Record):
 
 
 class Design(Record):
+    camera: Camera | None = Field(default=None, exclude_if=lambda v: v is None)
+    bench: Bench | None = Field(default=None, exclude_if=lambda v: v is None)
     humidity_pct: Humidity | None = Field(default=None, exclude_if=lambda v: v is None)
     quantity: int = Field(default=1, ge=1, le=1_000_000, exclude_if=lambda v: v == 1)
     last_lab_import: str | None = Field(default=None, min_length=1, max_length=500, exclude_if=lambda v: v is None)
     source_link: SourceLink | None = Field(default=None, exclude_if=lambda v: v is None)
     purchase_date: CalendarDate | None = None
     require_review: bool = False
-    start_c: float = Field(default=20, ge=-273.15, le=10000)
+    start_c: float = Field(default=20.0, ge=-273.15, le=10000)
     shape: Literal["spacer", "window"] = "spacer"
     name: Label
     outer_mm: Positive
@@ -303,6 +310,7 @@ class Design(Record):
             raise ValueError("Inner diameter must be less than outer diameter")
         if self.selected >= len(self.stocks):
             raise ValueError("Select an available material")
+        validate_camera(self, CATALOG)
         unique(self.stocks)
         return self
 
@@ -343,26 +351,13 @@ def plate(optics: Optics, thickness_mm: float):
     )
 
 
-def uncertainties(stock: Stock, design: Design, volume: float, movement: float | None):
-    # Only material contributions. Geometry and temperature are held fixed.
+def uncertainties(stock, selected):
+    # A chosen source replaces old measurement evidence for its property.
     record = stock.provenance
-    density = record.density if record else None
-    expansion_record = record.expansion if record else None
-    mass_u = drift_u = None
-    if density and density.standard_uncertainty is not None:
-        mass_u = volume / 1000 * density.standard_uncertainty
-    if (
-        movement is not None
-        and expansion_record
-        and expansion_record.standard_uncertainty is not None
-    ):
-        drift_u = (
-            design.length_mm
-            * abs(design.delta_k)
-            * expansion_record.standard_uncertainty
-            / 1000
-        )
-    return mass_u, drift_u
+    for key, field in (("density", "density"), ("cte", "expansion")):
+        evidence = getattr(record, field, None)
+        selected.setdefault(key, evidence.standard_uncertainty if evidence else None)
+    return selected["density"], selected["cte"]
 
 
 def quote_status(stock: Stock, purchase_date: str | None):
@@ -397,16 +392,18 @@ def compare(design: Design):
     rows = []
     end = design.end_temperature()
     for stock in design.stocks:
+        source_checks = []
+        comparison, selected = assess(stock, source_checks)
+        density_u, cte_u = uncertainties(stock, selected)
         curve_result = None
         if stock.curve:
-            evidence = stock.provenance.density if stock.provenance else None
             curve_result = evaluate_curve(
                 stock.curve,
                 design.start_c,
                 end,
                 design.length_mm,
                 stock.density_g_cm3,
-                evidence.standard_uncertainty if evidence else None,
+                density_u,
             )
             mean_cte, reason = (
                 (curve_result["mean_cte"], None)
@@ -426,7 +423,9 @@ def compare(design: Design):
                 if mean_cte is None
                 else design.length_mm * design.delta_k * mean_cte / 1000
             )
-        mass_u, drift_u = uncertainties(stock, design, volume, movement)
+        mass_u = volume / 1000 * density_u if density_u is not None else None
+        drift_u = (design.length_mm * abs(design.delta_k) * cte_u / 1000
+                   if movement is not None and cte_u is not None else None)
         if curve_result:
             drift_u = curve_result["movement_u_um"]
             if curve_result["peak_c"] == end or curve_result["peak_um"] < abs(movement):
@@ -441,9 +440,11 @@ def compare(design: Design):
             if stock.optics and design.shape == "window"
             else None
         )
+        stack_result = stack(design, stock, CATALOG)
+        bench = bench_result(design, stock, movement, stack_result)
         quote = quote_status(stock, design.purchase_date)
         cost, plan = order(design, stock, quote)
-        exceeded, missing = [], []
+        exceeded, missing = [], source_checks
         for label, value, limit in [
             ("Mass", mass, design.mass_limit_g),
             ("Drift", peak, design.movement_limit_um),
@@ -490,6 +491,9 @@ def compare(design: Design):
         total = sum(moles.values())
         rows.append(
             dict(
+                stack=stack_result,
+                bench=bench,
+                source_comparison=comparison,
                 identity_report=identity_report,
                 review_status=status,
                 review_authenticated=bool(stock.review and stock.review.event_id and status != "stale"),
@@ -519,8 +523,8 @@ def compare(design: Design):
         )
     return dict(
         engine="rust" if native else "python",
-        solver="axisymmetric-9",
-        equation_register=trace("axisymmetric-9"),
+        solver="axisymmetric-10",
+        equation_register=trace("axisymmetric-10"),
         volume_mm3=volume,
         rows=rows,
     )

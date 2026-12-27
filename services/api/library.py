@@ -37,6 +37,8 @@ class SaveMaterial(Record):
 
 def search_terms(stock):
     terms = [stock.name, stock.source]
+    for r in stock.readings:
+        terms.extend([r.source, r.revision, r.license, r.conditions])
     if stock.identity:
         terms.extend([stock.identity.key, stock.identity.formula])
     if stock.polymer:
