@@ -40,6 +40,7 @@ import { Library, Spectrum } from "./Library";
 import elements from "./elements.json";
 import { Theme } from "./Theme";
 import Radio from "./Radio";
+import Instruments from "./instruments/Instruments";
 import { RadioTower } from "lucide-react";
 import Developer from "./Developer";
 import { CodeXml, Box } from "lucide-react";
@@ -533,7 +534,7 @@ function Mixture({
 }
 
 export default function Page() {
-  const [view, setView] = useState<"workbench" | "radio" | "developer">(
+  const [view, setView] = useState<"workbench" | "radio" | "developer" | "instruments">(
     "workbench",
   );
   const [d, set] = useState<Design>(example);
@@ -695,6 +696,13 @@ export default function Page() {
               Radio & power
             </button>
             <button
+              aria-pressed={view === "instruments"}
+              onClick={() => setView("instruments")}
+            >
+              <Activity />
+              Instruments
+            </button>
+            <button
               aria-pressed={view === "developer"}
               onClick={() => setView("developer")}
             >
@@ -704,7 +712,7 @@ export default function Page() {
           </div>
           <div className="right">
             <Theme />
-            {view !== "radio" && (
+            {view !== "radio" && view !== "instruments" && (
               <>
                 <button className="plain" onClick={revisions}>
                   <History />
@@ -724,7 +732,7 @@ export default function Page() {
         </nav>
       </header>
       <main>
-        {view === "radio" ? (
+        {view === "instruments" ? <Instruments /> : view === "radio" ? (
           <Radio design={d} apply={next=>{dimensions.current={};set(next);}}/>
         ) : view === "developer" ? (
           <Developer

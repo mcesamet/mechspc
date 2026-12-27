@@ -48,6 +48,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --experimental-strip-types tools/provider_check.mjs
+      - run: node --experimental-strip-types --test tools/test_acquisition.mjs
       - run: npm ci
         working-directory: apps/web
       - run: npm run build

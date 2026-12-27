@@ -1,0 +1,53 @@
+.instrument-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.instrument-controls label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.instrument-controls :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.instrument-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+}
+.instrument-grid svg {
+  color: var(--signal);
+  width: 100%;
+}
+.instrument-summary {
+  margin: 16px 0;
+}
+.instrument-summary h2,
+.instrument-grid h2 {
+  margin: 0 0 12px;
+}
+.instrument-value {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+@media (max-width: 650px) {
+  .workspace-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .workspace-nav button {
+    justify-content: center;
+  }
+}
+@media (min-width: 1051px) and (max-width: 1260px) {
+  .workspace-nav button {
+    padding: 8px 6px;
+  }
+  .workspace-nav button svg {
+    display: none;
+  }
+}

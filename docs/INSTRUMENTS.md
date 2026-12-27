@@ -1,0 +1,71 @@
+# Instruments and clock alignment
+
+MECHSPC can read a compatible measurement stream, compare its latest samples and replay a local capture. The browser never sends a device command. **Opening a serial port can reset a controller or change its control lines.** Use an isolated measurement output approved for the instrument. Check the hardware manual first. Keep emergency stops, interlocks and all control loops outside the browser.
+
+## Try a motor without hardware
+
+1. Open **Instruments → Simulate motor**. The example produces five readings per synthetic tick at about 10 Hz. Speed, voltage, current, torque and temperature have one generated timestamp. The zero timing bound describes how the example was constructed.
+2. Choose **Stop → Export capture**. Keep the file private. It contains raw input lines including invalid ones. Starting a new stream replaces the previous capture when its first packet arrives. Changing views disconnects the source and discards the local buffer.
+3. Choose **Replay capture** and open [the two-channel example](examples/instruments.json). Its latest corrected timestamps differ by 2,380 µs. Each has a 50 µs error bound. Expect **Outside tolerance · 2480 µs bound** at 1,000 µs, **Within tolerance** at 10,000 µs and one missing sequence number. Both packets in a pair have the same receipt time. This illustrates why arrival alone cannot establish synchrony.
+4. Expand **Timing and evidence** to inspect source time, host receipt, correction, calibration and uncertainty. A reference supplied with a sample produces a measured-minus-reference difference in the same unit. The device or gateway must establish that relationship.
+
+## Connect a measurement source
+
+Use a browser with Web Serial on localhost or HTTPS. Choose the documented baud rate, select **Connect serial** and select one compatible port in the browser permission prompt. The initial adapter expects 8 data bits, no parity, one stop bit and newline-delimited UTF-8 JSON. Feed a continuous measurement-only stream. Proprietary protocols require a separate translator. No automatic port scanning, writes, polling commands or driver installation are involved.
+
+A device can publish multiple channels. Each line carries one observation. A gateway can multiplex several devices onto a single stream. Use the same identifier for a device throughout a run. Example line with a source clock measured from boot and a correction to Unix time follows.
+
+```json
+{"v":1,"device":"bench-1","channel":"speed","unit":"rpm","seq":17,"clock":"encoder","t_us":1000000,"value":2450,"offset_us":1699999999000000,"uncertainty_us":80,"calibration":"example-001","u":2,"reference":2500}
+```
+
+| Fields | Contract |
+| --- | --- |
+| v | The numeric version 1 |
+| device, channel | Stable pair identifying a series. Use separate channels for different physical quantities |
+| seq | Nonnegative safe integer, increasing by one per channel. Start a new run after a counter reset or wrap |
+| clock, t_us | Stable source clock name and nonnegative integer microseconds. A source may be relative to boot |
+| value, unit | Finite numeric value and explicit unit. The adapter does no implicit conversion |
+| offset_us, uncertainty_us | Optional pair of integer microseconds. Add the signed offset to source time to estimate UTC. Uncertainty is a nonnegative absolute timing bound. Omit both when unknown |
+| calibration, u | Optional calibration identifier and nonnegative standard uncertainty of the value in its own unit. No certificate verification is inferred |
+| reference | Optional finite same-event model or target value in the channel unit |
+
+Use unique JSON keys, trimmed labels up to 80 characters, safe integer timestamps and readings of magnitude at most 10³⁰. Unknown fields are rejected. Channel unit and clock names are fixed for the run. A later packet with an older sequence or regressing source or corrected time stays in the raw capture and cannot replace the displayed value. The gap counter records skipped sequence numbers at arrival and is not reduced by late arrivals.
+
+## What the timing indicator means
+
+The aggregate compares the **latest accepted sample** for each device/channel. It requires at least two channels. For each reported corrected time t and bound b, form [t − b, t + b]. The displayed bound is the largest upper endpoint minus the smallest lower endpoint. This conservative envelope includes all supplied timing uncertainties. It is a test of the supplied information. The application does not establish UTC accuracy, discipline clocks, interpolate missing data or guarantee simultaneous physical sampling.
+
+Without a correction and bound, the status shows unknown alignment. The traces use independent source-time axes unless every plotted point carries a correction. A gap breaks the line. Each trace uses its own vertical scale. Current values older than two seconds of capture receipt time are marked stale and their differences are hidden. A slow channel can legitimately cross that threshold. A recent receipt can still contain old data. Host minus corrected time includes clock error and buffering. It is not a calibrated latency measurement.
+
+Acquisition and display run independently. The interface requests display updates about every 100 ms and plots up to 80 samples per channel. Browser scheduling can delay updates. A run admits up to 64 channels, 5,000 packets, approximately 4 MB of serialized packets and 24 hours of elapsed capture time. The first packet exceeding the buffer limit stops acquisition. Overlong lines or invalid UTF-8 interrupt the stream. Complete accepted lines are retained as text without line terminators. This is a bounded diagnostic recorder, unsuitable for unattended high-rate archival.
+
+## Add an adapter
+
+The [acquisition module](../apps/web/app/instruments/acquisition.ts) defines the versioned reading, packet, adapter, capture and clock comparison. The [source adapters](../apps/web/app/instruments/adapters.ts) handle transport and cancellation. [Instruments](../apps/web/app/instruments/Instruments.tsx) presents the data. None of these paths writes to the project database or sends readings to MCP or a model provider.
+
+Implement an adapter's `run(signal, receive)` to emit a packet for each line and release resources on cancellation or disconnect. The envelope contains `raw`, `received_us` (host Unix time in microseconds with millisecond resolution), and `elapsed_ms` (monotonic time since capture start). The browser and CLI use the same decoding and validation rules. Preserve the hardware timestamp when translating a vendor protocol. If only a gateway timestamp exists, label the clock accordingly.
+
+A local process can pipe translated readings into [the capture tool](../tools/instrument_capture.mjs) with Node 24. This example uses a finite file of JSON lines. End the stream to finalize the recording.
+
+```sh
+node --experimental-strip-types tools/instrument_capture.mjs < readings.ndjson > capture.json
+node --experimental-strip-types --test tools/test_acquisition.mjs
+```
+
+Use **Replay capture** for the output. Feeding an existing file stamps its ingestion into the CLI. Preserve the original capture envelope when the original receipt timing matters. Replay follows elapsed timestamps and retains the original timing evidence. The origin is self-reported and cannot authenticate a device.
+
+## Phase 8 delivery plan
+
+| Stage | Current baseline | Acceptance work |
+| --- | --- | --- |
+| 8.1 Hardware adapter SDK | Typed read-only sources, Web Serial, JSON lines and gateway CLI | Add tested USB, SCPI/VISA, Modbus, CAN/CANopen, MQTT, OPC UA, ROS 2/DDS and EtherCAT translators with explicit capabilities |
+| 8.2 Acquisition and clock synchronization | Source and receipt timestamps, offsets, uncertainty and sequence checks | Validate drift, jitter, hardware triggers and PTP/NTP clock quality across devices |
+| 8.3 Live display | Independent refresh, shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
+| 8.4 Storage and replay | Bounded local capture and paced replay | Add indexed time-series storage, retention, recovery and project references |
+| 8.5 Calibration | Calibration labels and standard uncertainties | Validate certificates, correction curves, covariance and uncertainty propagation |
+| 8.6 Digital twins | Optional same-event reference and difference | Bind models to project revisions, support FMI/FMU and define resampling policies |
+| 8.7 Hardware in the loop | Separate acquisition from control | Test an isolated deterministic controller with deadline, disconnect and fault scenarios |
+| 8.8 MCP and BYOK | Captures stay local | Add explicitly authorized, redacted time windows and model evaluation |
+| 8.9 Safety and permissions | User-selected port and read-only interface | Validate physical interlocks, watchdogs, permissions and independent shutdown before considering actuation |
+| 8.10 Instrument compatibility | Simulated device and browser regression fixtures | Publish measured hardware, OS, firmware, browser and sampling-rate results with independent references |

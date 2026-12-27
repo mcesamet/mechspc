@@ -4,6 +4,7 @@ The default Compose stack includes the Next.js interface, Rust radio service, Py
 
 | Component | Responsibility |
 |---|---|
+| [Instrument acquisition](INSTRUMENTS.md) | Read-only adapters → timestamped packets → bounded channel histories → display and local replay. Device timing is independent of solver requests and display refresh |
 | [mechspc-core](../crates/core/src/lib.rs) | Shared Rust math for volume, mass, axial movement, plate optics, radio and power |
 | [mechspc-native](../crates/native/src/lib.rs) | PyO3 extension for CPython 3.12+ using the stable ABI |
 | [mechspc-radio](../crates/radio/src/main.rs) | Axum/Tokio service for independent [telemetry studies](RADIO.md) |
