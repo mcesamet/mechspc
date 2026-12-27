@@ -3,6 +3,20 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  industrial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check industrial conversion without device dependencies
+        run: python -m unittest -v tools.test_industrial
+      - name: Test read-only clients against loopback and virtual CAN
+        run: |
+          python -m pip install --only-binary=:all: -r tools/industrial/requirements-live.txt
+          python -m unittest -v tools.test_industrial_live
   materials:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

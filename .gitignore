@@ -24,3 +24,6 @@ next-env.d.ts
 /docs/SPRINT_01.md
 /field.json
 /prediction.json
+
+# Local instrument maps, captures and live streams
+/instrument-runs/

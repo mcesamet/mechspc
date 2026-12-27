@@ -55,11 +55,15 @@ node --experimental-strip-types --test tools/test_acquisition.mjs
 
 Use **Replay capture** for the output. Feeding an existing file stamps its ingestion into the CLI. Preserve the original capture envelope when the original receipt timing matters. Replay follows elapsed timestamps and retains the original timing evidence. The origin is self-reported and cannot authenticate a device.
 
+## Industrial sources
+
+The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured register blocks, MQTT topics, OPC UA variables and CAN frames. It produces the same replay format as the browser. The gateway runs separately from the web server. Its clients send connection, subscription and read requests. They expose no write operations for device values. Use the [offline fixture](examples/industrial-capture.json) before connecting any equipment.
+
 ## Phase 8 delivery plan
 
 | Stage | Current baseline | Acceptance work |
 | --- | --- | --- |
-| 8.1 Hardware adapter SDK | Typed read-only sources, Web Serial, JSON lines and gateway CLI | Add tested USB, SCPI/VISA, Modbus, CAN/CANopen, MQTT, OPC UA, ROS 2/DDS and EtherCAT translators with explicit capabilities |
+| 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate physical devices, extend secure endpoint support and add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
 | 8.2 Acquisition and clock synchronization | Source and receipt timestamps, offsets, uncertainty and sequence checks | Validate drift, jitter, hardware triggers and PTP/NTP clock quality across devices |
 | 8.3 Live display | Independent refresh, shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
 | 8.4 Storage and replay | Bounded local capture and paced replay | Add indexed time-series storage, retention, recovery and project references |
@@ -68,4 +72,4 @@ Use **Replay capture** for the output. Feeding an existing file stamps its inges
 | 8.7 Hardware in the loop | Separate acquisition from control | Test an isolated deterministic controller with deadline, disconnect and fault scenarios |
 | 8.8 MCP and BYOK | Captures stay local | Add explicitly authorized, redacted time windows and model evaluation |
 | 8.9 Safety and permissions | User-selected port and read-only interface | Validate physical interlocks, watchdogs, permissions and independent shutdown before considering actuation |
-| 8.10 Instrument compatibility | Simulated device and browser regression fixtures | Publish measured hardware, OS, firmware, browser and sampling-rate results with independent references |
+| 8.10 Instrument compatibility | Simulated devices, loopback peers, virtual CAN and browser regression fixtures | Publish measured hardware, OS, firmware, browser and sampling-rate results with independent references |

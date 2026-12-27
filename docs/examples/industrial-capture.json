@@ -1,0 +1,96 @@
+{
+  "format": "mechspc.capture/1",
+  "origin": "gateway",
+  "packets": [
+    {
+      "raw": "{\"v\":1,\"device\":\"Drive\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"value\":2150,\"seq\":0,\"clock\":\"Modbus gateway receipt\",\"t_us\":1700000000001000}",
+      "received_us": 1700000000001000,
+      "elapsed_ms": 1
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Drive\",\"channel\":\"Torque\",\"unit\":\"N·m\",\"value\":-0.25,\"seq\":0,\"clock\":\"Modbus gateway receipt\",\"t_us\":1700000000001000}",
+      "received_us": 1700000000001000,
+      "elapsed_ms": 1
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply\",\"channel\":\"Voltage\",\"unit\":\"V\",\"value\":24.1,\"seq\":0,\"clock\":\"MQTT source\",\"t_us\":1699999999999500,\"offset_us\":300,\"uncertainty_us\":75}",
+      "received_us": 1700000000002000,
+      "elapsed_ms": 2
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply\",\"channel\":\"Current\",\"unit\":\"A\",\"value\":3.2,\"seq\":0,\"clock\":\"MQTT source\",\"t_us\":1699999999999500,\"offset_us\":300,\"uncertainty_us\":75}",
+      "received_us": 1700000000002000,
+      "elapsed_ms": 2
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Bearing\",\"channel\":\"Temperature\",\"unit\":\"°C\",\"value\":38,\"seq\":0,\"clock\":\"OPC UA source\",\"t_us\":1700000000001200}",
+      "received_us": 1700000000003000,
+      "elapsed_ms": 3
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder\",\"channel\":\"Position\",\"unit\":\"deg\",\"value\":90,\"seq\":0,\"clock\":\"CAN interface receipt\",\"t_us\":1700000000002100}",
+      "received_us": 1700000000004000,
+      "elapsed_ms": 4
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Drive\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"value\":2200,\"seq\":1,\"clock\":\"Modbus gateway receipt\",\"t_us\":1700000000201000}",
+      "received_us": 1700000000201000,
+      "elapsed_ms": 201
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Drive\",\"channel\":\"Torque\",\"unit\":\"N·m\",\"value\":-0.26,\"seq\":1,\"clock\":\"Modbus gateway receipt\",\"t_us\":1700000000201000}",
+      "received_us": 1700000000201000,
+      "elapsed_ms": 201
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply\",\"channel\":\"Voltage\",\"unit\":\"V\",\"value\":24.2,\"seq\":1,\"clock\":\"MQTT source\",\"t_us\":1700000000199500,\"offset_us\":300,\"uncertainty_us\":75}",
+      "received_us": 1700000000202000,
+      "elapsed_ms": 202
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply\",\"channel\":\"Current\",\"unit\":\"A\",\"value\":3.1,\"seq\":1,\"clock\":\"MQTT source\",\"t_us\":1700000000199500,\"offset_us\":300,\"uncertainty_us\":75}",
+      "received_us": 1700000000202000,
+      "elapsed_ms": 202
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Bearing\",\"channel\":\"Temperature\",\"unit\":\"°C\",\"value\":38.1,\"seq\":1,\"clock\":\"OPC UA source\",\"t_us\":1700000000201200}",
+      "received_us": 1700000000203000,
+      "elapsed_ms": 203
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder\",\"channel\":\"Position\",\"unit\":\"deg\",\"value\":180,\"seq\":1,\"clock\":\"CAN interface receipt\",\"t_us\":1700000000202100}",
+      "received_us": 1700000000204000,
+      "elapsed_ms": 204
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Drive\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"value\":2250,\"seq\":2,\"clock\":\"Modbus gateway receipt\",\"t_us\":1700000000401000}",
+      "received_us": 1700000000401000,
+      "elapsed_ms": 401
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Drive\",\"channel\":\"Torque\",\"unit\":\"N·m\",\"value\":-0.27,\"seq\":2,\"clock\":\"Modbus gateway receipt\",\"t_us\":1700000000401000}",
+      "received_us": 1700000000401000,
+      "elapsed_ms": 401
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply\",\"channel\":\"Voltage\",\"unit\":\"V\",\"value\":24,\"seq\":3,\"clock\":\"MQTT source\",\"t_us\":1700000000399500,\"offset_us\":300,\"uncertainty_us\":75}",
+      "received_us": 1700000000402000,
+      "elapsed_ms": 402
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply\",\"channel\":\"Current\",\"unit\":\"A\",\"value\":3.5,\"seq\":3,\"clock\":\"MQTT source\",\"t_us\":1700000000399500,\"offset_us\":300,\"uncertainty_us\":75}",
+      "received_us": 1700000000402000,
+      "elapsed_ms": 402
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Bearing\",\"channel\":\"Temperature\",\"unit\":\"°C\",\"value\":38.2,\"seq\":2,\"clock\":\"OPC UA source\",\"t_us\":1700000000401200}",
+      "received_us": 1700000000403000,
+      "elapsed_ms": 403
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder\",\"channel\":\"Position\",\"unit\":\"deg\",\"value\":270,\"seq\":2,\"clock\":\"CAN interface receipt\",\"t_us\":1700000000402100}",
+      "received_us": 1700000000404000,
+      "elapsed_ms": 404
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "format": "mechspc.industrial/1",
+  "sources": [
+    {
+      "device": "Drive",
+      "protocol": "modbus",
+      "host": "127.0.0.1",
+      "port": 1502,
+      "unit_id": 1,
+      "function": 4,
+      "address": 20,
+      "count": 2,
+      "period_ms": 200,
+      "channels": [
+        {
+          "channel": "Speed",
+          "unit": "rpm",
+          "byte": 0,
+          "type": "u16",
+          "order": "big"
+        },
+        {
+          "channel": "Torque",
+          "unit": "N·m",
+          "byte": 2,
+          "type": "i16",
+          "order": "big",
+          "scale": 0.01
+        }
+      ]
+    },
+    {
+      "device": "Supply",
+      "protocol": "mqtt",
+      "host": "127.0.0.1",
+      "port": 1883,
+      "tls": false,
+      "topic": "bench/supply",
+      "source_time": true,
+      "channels": [
+        {
+          "channel": "Voltage",
+          "unit": "V",
+          "field": "volts"
+        },
+        {
+          "channel": "Current",
+          "unit": "A",
+          "field": "amps"
+        }
+      ]
+    },
+    {
+      "device": "Bearing",
+      "protocol": "opcua",
+      "endpoint": "opc.tcp://127.0.0.1:4840/bench/",
+      "node": "ns=2;s=Temperature",
+      "period_ms": 200,
+      "channels": [
+        {
+          "channel": "Temperature",
+          "unit": "°C"
+        }
+      ]
+    },
+    {
+      "device": "Encoder",
+      "protocol": "can",
+      "interface": "vcan0",
+      "frame_id": 385,
+      "extended": false,
+      "length": 2,
+      "channels": [
+        {
+          "channel": "Position",
+          "unit": "deg",
+          "byte": 0,
+          "type": "u16",
+          "order": "little",
+          "scale": 0.1
+        }
+      ]
+    }
+  ]
+}

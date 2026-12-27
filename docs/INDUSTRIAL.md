@@ -1,0 +1,65 @@
+# Industrial measurement gateway
+
+A Python process on the instrument computer reads an explicit list of sources. It converts each frame into one or more [MECHSPC v1 readings](INSTRUMENTS.md#connect-a-measurement-source) and saves a local capture for **Instruments**. The web server needs no drivers or device credentials. No readings go to a database, MCP tool or model provider.
+
+## Start offline
+
+Download the [synthetic motor capture](examples/industrial-capture.json) and select **Instruments → Replay capture**. Six channels appear. The last readings include 2,250 rpm, −0.27 N·m, 24 V, 3.5 A, 38.2 °C and 270°. The MQTT counter skips one sample on each of two channels. Expect two sequence gaps and **Clock alignment unknown**. Only the two supply channels have clock bounds.
+
+To reproduce it with Python 3.12, run these commands from the repository root. No third-party packages, device access or network are needed.
+
+```sh
+mkdir -p instrument-runs
+python -m tools.industrial docs/examples/industrial.json --check
+python -m tools.industrial docs/examples/industrial.json --events docs/examples/industrial.ndjson --output instrument-runs/example.json
+python -m unittest -v tools.test_industrial
+```
+
+The [mapping](examples/industrial.json) defines the sources. Each [offline event](examples/industrial.ndjson) pairs a decoded transport frame with its device name, host Unix receipt time in microseconds and monotonic elapsed milliseconds. The same translators process live frames. Offline mode never opens a device connection. Choose a fresh output name for every run. The repository ignores `instrument-runs/` at its root.
+
+## Map a source
+
+Use `{"format":"mechspc.industrial/1","sources":[…]}`. Keep only the sources you intend to read. Assign a unique device label to each source block. Use separate labels for multiple register ranges, topics, nodes or identifiers on a single physical instrument. Review all addresses, units, encodings and limits against the equipment manual. The example addresses are fictional.
+
+| Protocol | Connection and selection | Accepted measurements | Clock evidence |
+| --- | --- | --- | --- |
+| `modbus` | TCP host, port, unit_id 1–247, function 3 (holding) or 4 (input), zero-based address, count 1–125 | One contiguous register block. Bytes within each received word start in network order | Gateway receipt |
+| `mqtt` | Host, port, explicit tls boolean, one literal topic, MQTT 3.1.1, QoS 0 | One UTF-8 JSON object up to 4,096 bytes. Each channel names a numeric field. Retained snapshots are skipped | Set source_time to true for publisher time or false for gateway receipt |
+| `opcua` | Anonymous opc.tcp endpoint with explicit port. One NodeId such as ns=2;s=Temperature or ns=2;i=17 | One numeric scalar with Good status 0 and SourceTimestamp. Repeated cached polls are suppressed | SourceTimestamp in Unix microseconds |
+| `can` | Linux SocketCAN interface already configured by the operator. Decimal frame_id and explicit extended flag | Classic data frames with exactly length bytes (1–8). Remote, error and FD frames are ignored | Interface receipt timestamp rounded to microseconds |
+
+Modbus TCP and OPC UA require `period_ms` from 100 to 60,000. This is the wait after each read. Network delays add to it. Each source runs independently. For MQTT source time, include integer `seq` and `t_us` in the object. A publisher may supply both `offset_us` and `uncertainty_us` following the [clock contract](INSTRUMENTS.md#what-the-timing-indicator-means). In receipt mode omit all four. Other sources use a local frame counter. A continuous local counter cannot show losses before ingestion. Neither a host timestamp nor the presence of an OPC UA source time proves clock alignment.
+
+Each channel specifies `channel` and `unit`. Binary channels also specify a zero-based `byte` within the returned block, `type` (u8, i8, u16, i16, u32, i32, f32 or f64) and `order` (big or little). For 32-bit values, word-swap reverses two big-endian 16-bit words. This supports byte-aligned fields. CANopen object dictionaries, DBC bitfields and CAN FD need separate translators.
+
+The conversion is `raw × scale + bias` with defaults 1 and 0. Optional `calibration` and `u` carry a label and standard uncertainty in the output unit. The gateway does not verify certificates or compensate drift. Use a known reference before trusting a conversion.
+
+## Connect deliberately
+
+**Use only authorized measurement interfaces.** Read requests, subscriptions and polling still generate traffic. Some devices change internal state on read. Use an isolated test network, least-privilege permissions and independent protection. For CAN, configure a hardware listen-only interface if the bus must remain passive. The gateway sends no CAN frames, changes no interface settings and provides no actuation or device write commands.
+
+Install optional clients in a separate Python 3.12 virtual environment. The [requirements](../tools/industrial/requirements-live.txt) pin the direct clients. [PyModbus](https://github.com/pymodbus-dev/pymodbus), [aiomqtt](https://github.com/empicano/aiomqtt), [Paho](https://github.com/eclipse-paho/paho.mqtt.python), [asyncua](https://github.com/FreeOpcUa/opcua-asyncio) and [python-can](https://github.com/hardbyte/python-can) retain their respective licenses. The following commands assume a POSIX shell.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install --only-binary=:all: -r tools/industrial/requirements-live.txt
+python -m unittest -v tools.test_industrial_live
+```
+
+The client tests use local TCP peers and an in-memory CAN bus. No real equipment is required. Copy the example to `instrument-runs/bench.json`, remove unused sources and replace the remaining settings with verified ones. Run the first command to validate the mapping. Run the second only after reviewing the targets.
+
+```sh
+python -m tools.industrial instrument-runs/bench.json --check
+python -m tools.industrial instrument-runs/bench.json --live --seconds 30 --output instrument-runs/run.json --stream instrument-runs/run.ndjson
+```
+
+Only `--live` connects. Unencrypted network clients default to literal 127.0.0.1. Prefer an authenticated local proxy or tunnel. The explicit `--allow-plaintext` flag allows remote unencrypted traffic for isolated measurement networks. MQTT with `tls: true` uses the system CA store and verifies the host. Direct authenticated MQTT and OPC UA security profiles are outside this client set. Do not put credentials into the mapping. Use DNS names or IPv4 addresses. Set broker message size and rate limits. QoS 0, bounded incoming queues and OS buffers can lose measurements under load.
+
+## Capture limits and recovery
+
+The optional stream is append-only UTF-8 JSON Lines with a run header, normalized packets and a final count and reason. The JSON output is a complete replay document. Files contain normalized observations, clock and calibration metadata. Keep them private. Retain the mapping and original equipment logs separately if you need an audit trail.
+
+The mapping permits 16 sources, 64 channels and 64 KiB. Offline events are limited to 32 KiB per line. A live run lasts 1–3,600 seconds (default 30) or stops before a complete frame would exceed 5,000 packets or 4 MB. The final recording must contain data from every configured source. An invalid frame, a disconnect or a missing source fails the run. Inspect the source settings and availability, then use new filenames. A stream ending in error or missing its final record is incomplete. A stopped browser cannot stop the separate Python process.
+
+This diagnostic path is for bench observations. Timing certification, high-rate archival, hardware interlocks and closed-loop control remain separate work in the [delivery plan](INSTRUMENTS.md#phase-8-delivery-plan).

@@ -1,0 +1,12 @@
+{"device":"Drive","elapsed_ms":1,"received_us":1700000000001000,"frame":{"registers":[2150,65511]}}
+{"device":"Supply","elapsed_ms":2,"received_us":1700000000002000,"frame":{"topic":"bench/supply","retained":false,"payload":"{\"volts\":24.1,\"amps\":3.2,\"t_us\":1699999999999500,\"seq\":0,\"offset_us\":300,\"uncertainty_us\":75}"}}
+{"device":"Bearing","elapsed_ms":3,"received_us":1700000000003000,"frame":{"node":"ns=2;s=Temperature","status":0,"source_us":1700000000001200,"value":38}}
+{"device":"Encoder","elapsed_ms":4,"received_us":1700000000004000,"frame":{"frame_id":385,"extended":false,"data":"8403","timestamp_us":1700000000002100}}
+{"device":"Drive","elapsed_ms":201,"received_us":1700000000201000,"frame":{"registers":[2200,65510]}}
+{"device":"Supply","elapsed_ms":202,"received_us":1700000000202000,"frame":{"topic":"bench/supply","retained":false,"payload":"{\"volts\":24.2,\"amps\":3.1,\"t_us\":1700000000199500,\"seq\":1,\"offset_us\":300,\"uncertainty_us\":75}"}}
+{"device":"Bearing","elapsed_ms":203,"received_us":1700000000203000,"frame":{"node":"ns=2;s=Temperature","status":0,"source_us":1700000000201200,"value":38.1}}
+{"device":"Encoder","elapsed_ms":204,"received_us":1700000000204000,"frame":{"frame_id":385,"extended":false,"data":"0807","timestamp_us":1700000000202100}}
+{"device":"Drive","elapsed_ms":401,"received_us":1700000000401000,"frame":{"registers":[2250,65509]}}
+{"device":"Supply","elapsed_ms":402,"received_us":1700000000402000,"frame":{"topic":"bench/supply","retained":false,"payload":"{\"volts\":24,\"amps\":3.5,\"t_us\":1700000000399500,\"seq\":3,\"offset_us\":300,\"uncertainty_us\":75}"}}
+{"device":"Bearing","elapsed_ms":403,"received_us":1700000000403000,"frame":{"node":"ns=2;s=Temperature","status":0,"source_us":1700000000401200,"value":38.2}}
+{"device":"Encoder","elapsed_ms":404,"received_us":1700000000404000,"frame":{"frame_id":385,"extended":false,"data":"8c0a","timestamp_us":1700000000402100}}
