@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import io
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
 import tempfile
@@ -49,7 +49,9 @@ def build(output, targets):
                           "tools/mission_study.py", "apps/web/app/Mission.tsx"):
             if not (source / component).is_file():
                 raise ValueError(f"Incomplete workbench source: {component}")
-        files = sorted(p for p in source.rglob("*") if p.is_file())
+        # Native WindowsPath sorting folds case. Use the same component order on every host.
+        files = sorted((p for p in source.rglob("*") if p.is_file()),
+                       key=lambda p: PurePosixPath(p.relative_to(source).as_posix()))
         for target in targets:
             system, arch = TARGETS[target]
             exe = Path(tmp) / ("mechspc.exe" if system == "windows" else "mechspc")
