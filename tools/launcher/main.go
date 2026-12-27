@@ -17,7 +17,7 @@ const url = "http://127.0.0.1:3810"
 const usage = "Usage: mechspc [start|stop|status|logs|check|--version]\nWithout arguments, start the workbench and open the browser."
 
 func composeArgs(action string) ([]string, error) {
-	args := []string{"compose", "--project-name", "mechspc-alpha", "-f", "compose.yaml", "-f", "tools/launcher/platform.yaml"}
+	args := []string{"compose", "--project-name", "mechspc-development", "-f", "compose.yaml", "-f", "tools/launcher/platform.yaml"}
 	switch action {
 	case "start":
 		return append(args, "up", "--build", "--detach", "--wait"), nil

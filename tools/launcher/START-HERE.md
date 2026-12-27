@@ -1,6 +1,6 @@
 # MECHSPC development launcher
 
-This unsigned alpha is for local evaluation with example data. Engineering validation and independent review are still in progress. Use a trusted machine and a local Docker engine. The example stack uses local development credentials.
+This unsigned development build is for local evaluation with example data. Engineering validation and independent review are still in progress. Use a trusted machine and a local Docker engine. The example stack uses local development credentials.
 
 ## Before you start
 
@@ -27,13 +27,19 @@ The launcher builds and starts the containers, then opens [the workbench](http:/
 
 | Command after the executable name | Effect |
 | --- | --- |
-| `--version` | Print source commit, platform and alpha version without Docker |
+| `--version` | Print source commit, platform and development identifier without Docker |
 | `check` | Validate the Compose configuration without starting services |
 | `start` | Start without opening a browser |
 | `status` | List services |
 | `logs` | Show the last 100 log lines per service. Check for private information before sharing |
 | `stop` | Stop services and keep data |
 
-For example, use `./mechspc stop` or `.\mechspc.exe stop`. The launcher uses the Compose project `mechspc-alpha` and port 3810. Launches on the same Docker engine share the project's database. Back up data before changing builds. Do not run multiple copies together. The standard source setup uses a separate project by default.
+For example, use `./mechspc stop` or `.\mechspc.exe stop`. The launcher uses the Compose project `mechspc-development` and port 3810. Launches on the same Docker engine share the project's database. Back up data before changing builds. Do not run multiple copies together. The standard source setup uses a separate project by default.
 
 For scientific workers, MCP, security notes and build instructions see the [repository](https://github.com/mcesamet/mechspc). This download contains the core workbench and its build inputs. It does not include prebuilt containers or optional workers.
+
+## Workbench and optional integrations
+
+Stop an older alpha instance before using port 3810. Development builds use a separate Compose project and database. Existing alpha records remain in the alpha volume. Transfer a project through Exchange or back up prior data before migration.
+
+Open the included workbench folder for the [MCP bridge](workbench/docs/MCP.md), [mission tools](workbench/docs/RADIO.md#offline-mission-search) and [simulation workers](workbench/docs/SIMULATION.md). Set MECHSPC_PORT to 3810 for the bridge. These optional tools require their own dependencies. The launcher starts the core stack only.

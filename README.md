@@ -70,9 +70,11 @@ Of the 33 sampled temperature changes, 21 keep the spacer inside the specified l
 
 ## Development downloads
 
+Recent successful [development launcher workflows](https://github.com/mcesamet/mechspc/actions/workflows/launchers.yml) on main provide unsigned evaluation artifacts for 14 days. Sign in to GitHub and choose the target platform. Extract the artifact, verify the inner ZIP against SHA256SUMS.txt and extract that ZIP. Builds marked `dev-<commit>` include the mission tools, bridge and optional simulation worker source. They use the separate `mechspc-development` Compose project on port 3810. Stop older builds using that port first.
+
 [Download the v0.1.0-alpha.1 launchers](https://github.com/mcesamet/mechspc/releases/tag/v0.1.0-alpha.1) for Windows x64, Linux x64, Intel macOS or Apple silicon. **Docker with Compose v2 is required.** These unsigned evaluation packages include the executable and the core workbench source. The first launch builds Linux x86-64 containers. Apple silicon requires emulation.
 
-Extract the entire ZIP and follow [the launcher guide](tools/launcher/START-HERE.md). The launcher uses [port 3810](http://127.0.0.1:3810) and saves data separately from the default source setup below. Use example data while the software is in alpha.
+Extract the entire ZIP and follow the bundled START-HERE.md for your build. The launcher uses [port 3810](http://127.0.0.1:3810) and saves data separately from the default source setup below. Use example data while the software is in alpha.
 
 ## Run locally with Docker
 

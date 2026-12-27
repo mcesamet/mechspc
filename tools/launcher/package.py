@@ -11,7 +11,6 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "v0.1.0-alpha.1"
 TARGETS = {
     "windows-x64": ("windows", "amd64"),
     "linux-x64": ("linux", "amd64"),
@@ -21,7 +20,9 @@ TARGETS = {
 PATHS = [
     "LICENSE", "README.md", "SECURITY.md", ".dockerignore", "compose.yaml",
     "Cargo.toml", "Cargo.lock", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
-    "crates", "verification", "tools", "services/api", "apps/web", "docs",
+    "compose.ca.yaml", "compose.simulation.yaml", "crates", "verification",
+    "tools", "services/api", "services/bridge", "services/scientific",
+    "services/simulation", "apps/web", "docs",
 ]
 
 
@@ -34,6 +35,7 @@ def put(archive, path, data, executable=False):
 
 def build(output, targets):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    version = "dev-" + commit[:12]
     tree = subprocess.check_output(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", commit, *PATHS], cwd=ROOT)
     goroot = Path(subprocess.check_output(["go", "env", "GOROOT"], text=True).strip())
     output.mkdir(parents=True, exist_ok=True)
@@ -42,17 +44,22 @@ def build(output, targets):
         source = Path(tmp) / "workbench"
         with tarfile.open(fileobj=io.BytesIO(tree)) as tar:
             tar.extractall(source, filter="data")
+        for component in ("services/bridge/bridge.py", "services/simulation/axisymmetric.py",
+                          "services/scientific/worker.py", "docs/examples/mission.json",
+                          "tools/mission_study.py", "apps/web/app/Mission.tsx"):
+            if not (source / component).is_file():
+                raise ValueError(f"Incomplete workbench source: {component}")
         files = sorted(p for p in source.rglob("*") if p.is_file())
         for target in targets:
             system, arch = TARGETS[target]
             exe = Path(tmp) / ("mechspc.exe" if system == "windows" else "mechspc")
             subprocess.run([
                 "go", "build", "-trimpath", "-buildvcs=false",
-                "-ldflags", f"-s -w -X main.version={VERSION} -X main.revision={commit}",
+                "-ldflags", f"-s -w -X main.version={version} -X main.revision={commit}",
                 "-o", str(exe), ".",
             ], cwd=source / "tools/launcher", check=True,
                 env=dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0"))
-            name = f"mechspc-{VERSION}-{target}"
+            name = f"mechspc-{version}-{target}"
             path = output / (name + ".zip")
             with zipfile.ZipFile(path, "w") as archive:
                 put(archive, name + "/" + exe.name, exe.read_bytes(), True)
