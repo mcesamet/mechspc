@@ -4,6 +4,9 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import sys
+import tempfile
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -55,6 +58,57 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), (
             width
         )
+    # Feed the Python translator's real output back to the browser.
+    root = example.parents[2]
+    with tempfile.TemporaryDirectory() as folder:
+        mixed = Path(folder) / "industrial.json"
+        subprocess.run([
+            sys.executable, "-m", "tools.industrial", "docs/examples/industrial.json",
+            "--events", "docs/examples/industrial.ndjson", "--output", mixed,
+        ], cwd=root, check=True, timeout=10)
+        page.get_by_label("Replay capture").set_input_files(mixed)
+        expect(summary).to_contain_text("Replay · Gateway input")
+        expect(panel.get_by_role("status")).to_have_text("Replay complete")
+        expect(summary).to_contain_text("18 packets · 0 invalid · 0 late or duplicate · 2 sequence gaps")
+        expect(summary).to_contain_text("Clock alignment unknown")
+        expect(page.locator(".instrument-grid section")).to_have_count(6)
+        expect(panel).to_contain_text("Position · Encoder")
+        expect(panel).to_contain_text("270 deg")
+        packets = json.loads(mixed.read_bytes())["packets"]
+
+    # Only the OS file picker is simulated. Exercise growing Blob snapshots.
+    page.evaluate("""packets => {
+      const header = JSON.stringify({format: "mechspc.stream/1", run: "f".repeat(32)}) + "\\n";
+      window.current = header + packets.slice(0, 6).map(p => JSON.stringify(p) + "\\n").join("");
+      window.nextPart = packets.slice(6).map(p => JSON.stringify(p) + "\\n").join("");
+      Object.defineProperty(window, "showOpenFilePicker", {
+        configurable: true,
+        value: async () => [{getFile: async () => new Blob([window.current])}]
+      });
+    }""", packets)
+    click("Follow gateway")
+    expect(panel.get_by_role("status")).to_have_text("Receiving")
+    expect(summary).to_contain_text("6 packets")
+    expect(summary).to_contain_text("Stale channel")
+    expect(page.locator(".instrument-value").first).to_have_text("Stale")
+    page.evaluate("window.current += window.nextPart")
+    expect(summary).to_contain_text("18 packets")
+    page.evaluate("""window.current += JSON.stringify({end:"duration", packets:18}) + "\\n" """)
+    expect(panel.get_by_role("status")).to_have_text("Gateway complete")
+    with page.expect_download() as event:
+        click("Export capture")
+    assert json.loads(event.value.path().read_bytes())["packets"] == packets
+    page.evaluate("""window.current = window.current.split("\\n").slice(0, 3).join("\\n") + "\\n" """)
+    click("Follow gateway")
+    expect(panel.get_by_role("status")).to_have_text("Receiving")
+    click("Stop")
+    expect(panel.get_by_role("status")).to_have_text("Stopped")
+    page.evaluate("delete window.showOpenFilePicker")
+    # Leave the previous session intact if a user cannot open a new one.
+    page.evaluate("Object.defineProperty(window, 'showOpenFilePicker', {value: undefined})")
+    click("Follow gateway")
+    expect(panel.get_by_role("status")).to_contain_text("File access unavailable")
+    expect(summary).to_contain_text("2 packets")
     click("Connect serial")
     expect(summary).to_contain_text("Clock alignment unknown")
     expect(summary).to_contain_text("Stale channel")
@@ -63,4 +117,4 @@ with sync_playwright() as pw:
     page.wait_for_function("window.closedPort === true")
     assert not errors, errors
     browser.close()
-    print("Simulation, replay, alignment, serial cleanup and stale displays passed")
+    print("Industrial translation, live file snapshots, simulation, replay, timing and serial cleanup passed")

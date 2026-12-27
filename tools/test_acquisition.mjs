@@ -6,7 +6,7 @@ import {
   recording,
   timing,
 } from "../apps/web/app/instruments/acquisition.ts";
-import { motor, serial, replay } from "../apps/web/app/instruments/adapters.ts";
+import { gateway, motor, serial, replay } from "../apps/web/app/instruments/adapters.ts";
 
 const reading = {
   v: 1,
@@ -186,4 +186,101 @@ test("channels retain independent histories and enforce count and memory caps", 
   const p = { ...packet(), raw: "x".repeat(4096) };
   while (run.push(p)) {}
   assert(run.packets.length < 1100);
+});
+
+import { readFileSync } from "node:fs";
+
+const mixed = recording(
+  readFileSync(
+    new URL("../docs/examples/industrial-capture.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+test("industrial fixture uses common replay, preserves gaps and keeps unbounded clocks separate", () => {
+  const cap = new Capture();
+  for (const p of mixed.packets) assert(cap.push(p));
+  const channels = [...cap.channels.values()];
+  assert.equal(cap.rejected + cap.late, 0);
+  assert.equal(channels.length, 6);
+  assert.equal(channels.reduce((n, c) => n + c.gaps, 0), 2);
+  assert.equal(timing(channels, 404, 1000), "Clock alignment unknown");
+  const supply = channels.filter((c) => c.latest.device === "Supply");
+  assert.equal(timing(supply, 404, 150), "Within tolerance · 150 µs bound");
+  assert.equal(timing(supply, 404, 149), "Outside tolerance · 150 µs bound");
+  assert.deepEqual(
+    channels.map((c) => c.latest.value),
+    [2250, -0.27, 24, 3.5, 38.2, 270],
+  );
+});
+
+const line = (o) => JSON.stringify(o) + "\n";
+const header = line({ format: "mechspc.stream/1", run: "a".repeat(32) });
+const end = (packets) => line({ end: "duration", packets });
+
+function snapshots(...items) {
+  return gateway(async () => ({
+    async getFile() {
+      assert(items.length > 0, "Unexpected additional read");
+      const next = items.shift();
+      if (next instanceof Error) throw next;
+      return new Blob([next]);
+    },
+  }), 1);
+}
+
+test("gateway tails split UTF-8, retries an invalidated snapshot and stops on a complete footer", async () => {
+  const data = header + mixed.packets.map(line).join("");
+  const bytes = new TextEncoder().encode(data);
+  const part = bytes.slice(0, bytes.indexOf(194) + 1);
+  const source = snapshots(
+    header,
+    part,
+    new DOMException("changed", "NotReadableError"),
+    part,
+    data,
+    data + end(18),
+  );
+  const cap = new Capture();
+  await source.run(new AbortController().signal, (p) => cap.push(p));
+  assert.deepEqual(cap.packets, mixed.packets);
+});
+
+test("gateway refuses replacement, truncation, oversize and incomplete or conflicting runs", async () => {
+  const row = header + line(packet());
+  for (const files of [
+    [row, header],
+    [row, row.replace("a".repeat(32), "b".repeat(32))],
+    ["not a stream\n"],
+    [header + "x".repeat(33000)],
+    [header + line({ raw: "partial" })],
+    [row + end(2)],
+    [row + end(1) + line(packet())],
+    [row + line({ end: "error", packets: 1 })],
+    ["x".repeat(4_000_257)],
+  ]) {
+    await assert.rejects(
+      snapshots(...files).run(new AbortController().signal, () => {}),
+      /gateway|stream|Gateway/,
+    );
+  }
+});
+
+test("gateway cancellation avoids opening or further reads and reports recording limits", async () => {
+  const ctl = new AbortController();
+  const row = header + line(packet());
+  let count = 0;
+  await snapshots(row + line(packet())).run(ctl.signal, () => {
+    count++;
+    ctl.abort();
+  });
+  await gateway(() => assert.fail("must not open")).run(ctl.signal, () => {});
+  assert.equal(count, 1);
+  assert.equal(
+    await snapshots(row + line({ end: "limit", packets: 1 })).run(
+      new AbortController().signal,
+      () => {},
+    ),
+    "limit",
+  );
 });

@@ -9,7 +9,7 @@ import {
   type Recording,
   type Channel,
 } from "./acquisition";
-import { motor, replay, serial } from "./adapters";
+import { gateway, motor, replay, serial } from "./adapters";
 import "./instruments.css";
 
 function Trace({
@@ -75,14 +75,20 @@ export default function Instruments() {
       first = true;
     let offset = 0;
     setRunning(true);
-    message(source.mode === "serial" ? "Waiting for serial input" : "Starting");
+    message(
+      source.mode === "gateway"
+        ? "Waiting for gateway input"
+        : source.mode === "serial"
+          ? "Waiting for serial input"
+          : "Starting",
+    );
     // Publishing snapshots is separate from collecting each measurement.
     const timer = setInterval(() => {
       if (!first) tick(Math.floor(performance.now() - started - offset));
     }, 100);
-    let final = "Replay complete";
+    let final = source.mode === "gateway" ? "Gateway complete" : "Replay complete";
     try {
-      await source.run(control.signal, (p) => {
+      const reason = await source.run(control.signal, (p) => {
         if (control.signal.aborted) return;
         if (!capture.push(p)) {
           full = true;
@@ -90,21 +96,31 @@ export default function Instruments() {
           return;
         }
         if (first) {
+          // A local stream can contain older readings when the user attaches.
+          const age =
+            source.mode === "gateway"
+              ? Math.max(0, Date.now() - Math.floor(p.received_us / 1000))
+              : 0;
           offset =
             source.mode === "replay"
               ? 0
-              : performance.now() - started - p.elapsed_ms;
+              : performance.now() - started - p.elapsed_ms - age;
           setSession(next);
           first = false;
           message("Receiving");
-          tick(p.elapsed_ms);
+          tick(p.elapsed_ms + age);
         }
       });
+      if (reason === "limit") final = "Gateway capture full";
       if (control.signal.aborted)
         final = full ? "Capture full · stopped" : "Stopped";
     } catch (error) {
       final =
-        error instanceof Error ? error.message : "Acquisition interrupted";
+        control.signal.aborted || (error instanceof DOMException && error.name === "AbortError")
+          ? "Stopped"
+          : error instanceof Error
+            ? error.message
+            : "Acquisition interrupted";
     } finally {
       clearInterval(timer);
       if (active.current === control) {
@@ -193,6 +209,12 @@ export default function Instruments() {
           >
             Connect serial
           </button>
+          <button
+            disabled={running}
+            onClick={() => start(gateway(), "gateway")}
+          >
+            Follow gateway
+          </button>
           <label>
             Replay capture
             <input
@@ -233,6 +255,11 @@ export default function Instruments() {
           Use only a compatible measurement output streaming MECHSPC v1 JSON
           lines. Opening a serial port can reset a device. Check its manual
           first. No commands are sent.
+        </p>
+        <p>
+          <b>Follow gateway</b> reads a local .ndjson stream from the industrial
+          recorder. Stop ends viewing only. For a finished run, replay its
+          .json capture.
         </p>
         <p>
           Stop and export before leaving or starting another run. The capture

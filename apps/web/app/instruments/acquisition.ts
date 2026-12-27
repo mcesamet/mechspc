@@ -5,7 +5,7 @@ export type Adapter = {
   run: (
     signal: AbortSignal,
     receive: (packet: Packet) => void,
-  ) => Promise<void>;
+  ) => Promise<void | "limit">;
 };
 export type Reading = {
   v: 1;

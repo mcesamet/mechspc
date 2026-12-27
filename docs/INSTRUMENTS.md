@@ -44,7 +44,7 @@ Acquisition and display run independently. The interface requests display update
 
 The [acquisition module](../apps/web/app/instruments/acquisition.ts) defines the versioned reading, packet, adapter, capture and clock comparison. The [source adapters](../apps/web/app/instruments/adapters.ts) handle transport and cancellation. [Instruments](../apps/web/app/instruments/Instruments.tsx) presents the data. None of these paths writes to the project database or sends readings to MCP or a model provider.
 
-Implement an adapter's `run(signal, receive)` to emit a packet for each line and release resources on cancellation or disconnect. The envelope contains `raw`, `received_us` (host Unix time in microseconds with millisecond resolution), and `elapsed_ms` (monotonic time since capture start). The browser and CLI use the same decoding and validation rules. Preserve the hardware timestamp when translating a vendor protocol. If only a gateway timestamp exists, label the clock accordingly.
+An adapter can return `"limit"` when a bounded source is full. Implement its `run(signal, receive)` to emit a packet for each line and release resources on cancellation or disconnect. The envelope contains `raw`, `received_us` (host Unix time in microseconds with millisecond resolution), and `elapsed_ms` (monotonic time since capture start). The browser and CLI use the same decoding and validation rules. Preserve the hardware timestamp when translating a vendor protocol. If only a gateway timestamp exists, label the clock accordingly.
 
 A local process can pipe translated readings into [the capture tool](../tools/instrument_capture.mjs) with Node 24. This example uses a finite file of JSON lines. End the stream to finalize the recording.
 
@@ -65,7 +65,7 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 | --- | --- | --- |
 | 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate physical devices, extend secure endpoint support and add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
 | 8.2 Acquisition and clock synchronization | Source and receipt timestamps, offsets, uncertainty and sequence checks | Validate drift, jitter, hardware triggers and PTP/NTP clock quality across devices |
-| 8.3 Live display | Independent refresh, shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
+| 8.3 Live display | Independent refresh, [local gateway viewing](INDUSTRIAL.md#watch-a-local-run), shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
 | 8.4 Storage and replay | Bounded local capture and paced replay | Add indexed time-series storage, retention, recovery and project references |
 | 8.5 Calibration | Calibration labels and standard uncertainties | Validate certificates, correction curves, covariance and uncertainty propagation |
 | 8.6 Digital twins | Optional same-event reference and difference | Bind models to project revisions, support FMI/FMU and define resampling policies |

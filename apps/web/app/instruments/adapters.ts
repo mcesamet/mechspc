@@ -152,3 +152,134 @@ export function serial(
     },
   };
 }
+
+type GatewayFile = { getFile: () => Promise<Blob> };
+type Picker = () => Promise<GatewayFile>;
+
+async function chooseStream(): Promise<GatewayFile> {
+  const browser = window as Window & {
+    showOpenFilePicker?: (options: {
+      multiple: boolean;
+      types: { description: string; accept: Record<string, string[]> }[];
+    }) => Promise<GatewayFile[]>;
+  };
+  if (!browser.showOpenFilePicker)
+    throw Error(
+      "File access unavailable · use Replay capture with the final JSON",
+    );
+  const [handle] = await browser.showOpenFilePicker({
+    multiple: false,
+    types: [
+      {
+        description: "MECHSPC gateway stream",
+        accept: { "application/x-ndjson": [".ndjson"] },
+      },
+    ],
+  });
+  return handle;
+}
+
+function row(bytes: Uint8Array): Record<string, unknown> {
+  try {
+    const obj = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    );
+    if (obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
+  } catch {
+    // Do not display file contents or parser excerpts.
+  }
+  throw Error("Invalid gateway stream");
+}
+
+// A file snapshot may be invalidated by the writer before either read finishes.
+// Validate its run identifier before consuming the new, newline-terminated rows.
+async function snapshot(handle: GatewayFile, cursor: number) {
+  const file = await handle.getFile();
+  if (file.size < cursor) throw Error("Gateway stream truncated");
+  if (file.size > 4_000_256) throw Error("Gateway stream exceeds 4 MB");
+  const first = new Uint8Array(await file.slice(0, 128).arrayBuffer());
+  const end = first.indexOf(10);
+  if (end === -1) throw Error("Select a running MECHSPC gateway stream");
+  const header = row(first.subarray(0, end));
+  if (
+    header.format !== "mechspc.stream/1" ||
+    typeof header.run !== "string" ||
+    !/^[0-9a-f]{32}$/.test(header.run) ||
+    Object.keys(header).length !== 2
+  )
+    throw Error("Select a MECHSPC .ndjson stream");
+  const start = cursor || end + 1;
+  const bytes = new Uint8Array(await file.slice(start).arrayBuffer());
+  return { run: header.run, start, bytes };
+}
+
+export function gateway(pick: Picker = chooseStream, pollMs = 250): Adapter {
+  return {
+    mode: "gateway",
+    async run(signal, receive) {
+      if (signal.aborted) return;
+      const handle = await pick();
+      let run: string | undefined;
+      let cursor = 0,
+        count = 0,
+        retries = 0;
+      while (!signal.aborted) {
+        let part;
+        try {
+          part = await snapshot(handle, cursor);
+          retries = 0;
+        } catch (error) {
+          if (
+            !(error instanceof DOMException) ||
+            error.name !== "NotReadableError" ||
+            ++retries > 8
+          )
+            throw error;
+          await pause(pollMs, signal);
+          continue;
+        }
+        if (signal.aborted) return;
+        if (run && run !== part.run) throw Error("Gateway stream replaced");
+        run = part.run;
+        cursor = part.start;
+        let from = 0;
+        const bytes = part.bytes;
+        for (let i = 0; i < bytes.length; i++) {
+          if (i - from > 32768) throw Error("Gateway row too long");
+          if (bytes[i] !== 10) continue;
+          const item = row(bytes.subarray(from, i));
+          if ("end" in item) {
+            if (
+              i + 1 !== bytes.length ||
+              !count ||
+              item.packets !== count ||
+              Object.keys(item).length !== 2 ||
+              (item.end !== "duration" && item.end !== "limit")
+            )
+              throw Error("Gateway capture incomplete · check the recorder");
+            if (item.end === "limit") return "limit" as const;
+            return;
+          }
+          if (++count > 5000) throw Error("Too many gateway packets");
+          if (
+            Object.keys(item).length !== 3 ||
+            typeof item.raw !== "string" ||
+            typeof item.received_us !== "number" ||
+            typeof item.elapsed_ms !== "number"
+          )
+            throw Error("Invalid gateway packet");
+          receive({
+            raw: item.raw,
+            received_us: item.received_us,
+            elapsed_ms: item.elapsed_ms,
+          });
+          if (signal.aborted) return;
+          from = i + 1;
+        }
+        // Retry only the incomplete suffix, including any split UTF-8 character.
+        cursor += from;
+        await pause(pollMs, signal);
+      }
+    },
+  };
+}

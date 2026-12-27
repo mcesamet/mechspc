@@ -56,6 +56,14 @@ python -m tools.industrial instrument-runs/bench.json --live --seconds 30 --outp
 
 Only `--live` connects. Unencrypted network clients default to literal 127.0.0.1. Prefer an authenticated local proxy or tunnel. The explicit `--allow-plaintext` flag allows remote unencrypted traffic for isolated measurement networks. MQTT with `tls: true` uses the system CA store and verifies the host. Direct authenticated MQTT and OPC UA security profiles are outside this client set. Do not put credentials into the mapping. Use DNS names or IPv4 addresses. Set broker message size and rate limits. QoS 0, bounded incoming queues and OS buffers can lose measurements under load.
 
+## Watch a local run
+
+1. Start the recorder with `--stream` and `--output` on the same computer as the browser.
+2. In **Instruments → Follow gateway**, choose the new **run.ndjson** file. Use a browser with the File System Access picker on localhost or HTTPS. The browser reads the selected file locally every 250 ms. The initial age includes time since the first packet arrived. Keep the system clock stable during the run.
+3. **Stop** only detaches the viewer. The recorder ends at its own duration or capacity limit. Opening a finished stream later can show stale readings. Use **Replay capture** with **run.json** to inspect the original timeline or if file access is unavailable.
+
+The viewer checks the run identifier and packet count, waits for complete lines and rejects truncation. A hard process failure can leave the viewer waiting without an end marker. Stop viewing if the recorder has exited. Do not replace, edit or share an active file. The run identifier detects accidental file changes and does not authenticate the writer. An export while a run is incomplete is a partial record. Sampling rate, file polling and display refresh all differ. This path does not provide deterministic real-time behavior.
+
 ## Capture limits and recovery
 
 The optional stream is append-only UTF-8 JSON Lines with a run header, normalized packets and a final count and reason. The JSON output is a complete replay document. Files contain normalized observations, clock and calibration metadata. Keep them private. Retain the mapping and original equipment logs separately if you need an audit trail.
