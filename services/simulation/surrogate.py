@@ -2,6 +2,7 @@
 
 import json
 import sys
+from time import perf_counter
 import torch
 from physicsnemo.models.mlp import FullyConnected
 from importlib.metadata import version
@@ -10,6 +11,14 @@ from importlib.metadata import version
 def fit(report, device="cpu"):
     if report["model"] != "fixed-ends-1" or len(report["rise_k"]) != 65:
         raise ValueError("Expected the 64-cell FEniCSx result")
+    if device not in ("cpu", "cuda") or (
+        device == "cuda" and not torch.cuda.is_available()
+    ):
+        raise ValueError("Requested device unavailable")
+    if device == "cuda":
+        torch.cuda.synchronize()
+        torch.cuda.reset_peak_memory_stats()
+    started = perf_counter()
     torch.set_num_threads(1)
     torch.manual_seed(23)
     y = torch.tensor(report["rise_k"], dtype=torch.float64, device=device).reshape(
@@ -19,6 +28,8 @@ def fit(report, device="cpu"):
         raise ValueError("Invalid temperature profile")
     x = torch.linspace(-1, 1, len(y), dtype=y.dtype, device=device).reshape(-1, 1)
     scale = y[::2].max()
+    if scale <= 0:
+        raise ValueError("Training nodes contain no positive rise")
     net = FullyConnected(
         in_features=1, out_features=1, layer_size=24, num_layers=2, activation_fn="tanh"
     ).to(device=device, dtype=y.dtype)
@@ -42,7 +53,15 @@ def fit(report, device="cpu"):
         relative = float(error.max() / scale)
     if not relative <= 0.005:
         raise ArithmeticError("Held-out error exceeds 0.5% of peak")
+    if device == "cuda":
+        torch.cuda.synchronize()
+    elapsed = perf_counter() - started
     return dict(
+        training_and_validation_s=elapsed,
+        gpu_name=torch.cuda.get_device_name() if device == "cuda" else None,
+        peak_allocated_bytes=torch.cuda.max_memory_allocated()
+        if device == "cuda"
+        else None,
         model=report["model"],
         stock=report["stock"],
         heat_w=report["heat_w"],

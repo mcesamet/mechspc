@@ -40,3 +40,20 @@ See [FEniCSx](https://github.com/FEniCS/dolfinx) and [NVIDIA PhysicsNeMo](https:
 The CPU worker uses the paired PyTorch 2.14.0 and torchvision 0.29.0 CPU wheels. The simulated profile enters as JSON. Never load an externally supplied checkpoint into this worker.
 
 Both Python worker images exclude the optional native Pillow ImageMath module affected by [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). The build checks its absence in a fresh interpreter. Pillow 13.0.0 remains a transitive requirement, so version scanners may still report it. Use the provided images for this mitigation. A direct requirements installation retains the module. Replace both pins with a patched version and remove the exclusion once both solver suites pass with the new wheels.
+
+## Axisymmetric benchmark
+
+For axial and radial heat flow in a cylinder or annulus, the second FEniCSx worker problem uses a manufactured source and a known solution. Use a constant conductivity. Set axial length between 0.05 and 20 wall thicknesses. Run the following commands from the repository root after building the workers.
+
+```sh
+docker compose -f compose.simulation.yaml run --rm -T --entrypoint python3 fenicsx axisymmetric.py 1 < services/simulation/example.json > field2d.json
+python -c 'import json; print(json.dumps(json.load(open("field2d.json"))["lab"]))' > peak.json
+```
+
+The argument after the filename is total heat in watts. For a real draft, substitute an exported project with the correct dimensions, selected stock and constant conductivity. Inspect `nodes_r_m_z_m_rise_k` as rows of radius, axial position and temperature rise. In Exchange, preview `peak.json` as a lab or simulation JSON file against the same stock. This transfers only the peak as a uniform temperature change. Preserve the full field for spatial analysis. Never treat the manufactured source as an observed heat distribution.
+
+The outer radius b and both end faces have zero rise. The bore at radius a is insulated, with symmetry at the axis for a solid cylinder. The reference shape is [(b−a)²−(r−a)²] × 4z(L−z)/L². Applying the cylindrical Laplacian gives the distributed source. Its volume integral normalizes the requested heat. Quadratic elements on meshes with 8, 16 and 32 divisions per direction must decrease the relative volume-weighted L² error, ending below 0.2%. The peak must agree within 0.5%. A separate surface-flux calculation verifies the reference.
+
+## Training measurements
+
+The one-dimensional PhysicsNeMo worker records elapsed training and validation time and rejects training sets with no positive signal. With a separately provisioned CUDA-enabled PyTorch environment, pass `cuda` to `surrogate.py` to synchronize timing and record GPU name and peak allocated bytes. The supplied Compose image is CPU-only. An unavailable device fails explicitly. Compare repeated runs on the same input, software versions and hardware. Timing alone cannot qualify the learned approximation.

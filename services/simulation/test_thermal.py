@@ -2,6 +2,7 @@ import json
 import unittest
 from pathlib import Path
 from thermal import simulate
+import axisymmetric
 
 
 class ThermalTests(unittest.TestCase):
@@ -23,6 +24,27 @@ class ThermalTests(unittest.TestCase):
         self.assertAlmostEqual(
             simulate(self.data, 1)["peak_rise_k"], base["peak_rise_k"] / 2
         )
+
+    def test_radial_and_axial(self):
+        from math import pi
+
+        for bore in (0, 24):
+            data = dict(self.data, inner_mm=bore)
+            result = axisymmetric.simulate(data, 1)
+            self.assertEqual(len(result["nodes_r_m_z_m_rise_k"]), 65**2)
+            # Integrate the outward flux directly over the outer wall and both ends.
+            a, b, length = bore / 2000, 0.015, 0.02
+            w = b - a
+            wall = 2 * pi * b * length * 2 / w * 2 / 3
+            ends = 2 * 2 * pi * 4 / length * (a * w * 2 / 3 + w**2 / 4)
+            expected = 1 / (100 * (wall + ends))
+            self.assertAlmostEqual(result["meshes"][-1]["reference_peak_k"], expected)
+            self.assertAlmostEqual(
+                result["lab"]["samples"][0]["value"], expected, delta=0.005 * expected
+            )
+        for kwargs in [dict(inner_mm=30), dict(length_mm=1000), dict(selected=-1)]:
+            with self.assertRaises(ValueError):
+                axisymmetric.simulate(dict(self.data, **kwargs), 1)
 
     def test_input_contract(self):
         for power in [0, -1, True, float("nan"), float("inf")]:

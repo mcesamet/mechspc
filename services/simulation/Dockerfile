@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV HOME=/home/solver
 USER solver
 WORKDIR /home/solver
-COPY --chmod=644 thermal.py test_thermal.py example.json ./
+COPY --chmod=644 thermal.py axisymmetric.py test_thermal.py example.json ./
 ENTRYPOINT ["python3","thermal.py"]
 
 FROM python:3.12-slim AS physicsnemo

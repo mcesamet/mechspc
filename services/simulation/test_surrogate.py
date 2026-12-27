@@ -7,6 +7,7 @@ class SurrogateTests(unittest.TestCase):
         for values in [
             [],
             [0] * 65,
+            [0, 1] * 32 + [0],
             [-1] * 65,
             [float("nan")] * 65,
             [float("inf")] * 65,
@@ -15,6 +16,10 @@ class SurrogateTests(unittest.TestCase):
                 fit(dict(model="fixed-ends-1", rise_k=values))
         with self.assertRaises(ValueError):
             fit(dict(model="other"))
+
+    def test_unavailable_device(self):
+        with self.assertRaises(ValueError):
+            fit(dict(model="fixed-ends-1", rise_k=[1] * 65), "unknown")
 
     def test_bad_interpolation(self):
         # A sharp unresolved jump at every held-out point must fail the gate.

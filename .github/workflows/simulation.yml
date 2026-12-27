@@ -17,5 +17,7 @@ jobs:
       - name: Verify mesh convergence and interpolation
         run: |
           docker compose -f compose.simulation.yaml run --rm -T fenicsx 1 < services/simulation/example.json > field.json
+          docker compose -f compose.simulation.yaml run --rm -T --entrypoint python3 fenicsx axisymmetric.py 1 < services/simulation/example.json > field2d.json
+          python -c 'import json; print(json.load(open("field2d.json"))["meshes"])'
           docker compose -f compose.simulation.yaml run --rm -T physicsnemo < field.json > prediction.json
           python -c 'import json; print(json.load(open("prediction.json"))["max_error_over_peak"])'

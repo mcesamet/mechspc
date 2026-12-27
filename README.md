@@ -278,3 +278,5 @@ Run `cargo test --locked --release --workspace` for Rust and `tools/test-physics
 Created and maintained by [mcesamet](https://github.com/mcesamet).
 
 The [worker dependency restrictions](docs/SIMULATION.md#worker-dependency-restrictions) describe the CPU solver pins and the temporary Pillow ImageMath exclusion in the offline images.
+
+The optional [two-dimensional conduction benchmark](docs/SIMULATION.md#axisymmetric-benchmark) checks radial and axial temperatures against a known solution and exports the peak for Exchange. The separate PhysicsNeMo worker reports training and validation time.
