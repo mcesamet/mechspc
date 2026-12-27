@@ -14,7 +14,8 @@ from library import initialize_library, router
 from materials import Decision, Review, Specification, fingerprint
 from science import CATALOG, Design, Stock, compare, native
 from storage import database
-from mission import Mission, evaluate_mission
+from mission import Mission, MissionKey, MissionSummary, evaluate_mission
+from review_log import authorize_summary, mission_user
 from studies import inspect_design, run_study
 
 
@@ -144,7 +145,7 @@ def preview_mission(mission: Mission):
 
 @app.post("/api/missions", status_code=201)
 def save_mission(mission: Mission, authorization: str | None = Header(default=None)):
-    author = authenticate(authorization)
+    author = mission_user(authorization)
     snapshot = dict(id=str(uuid4()), created=datetime.now(UTC).isoformat(), author=author,
                     name=mission.name, mission=mission.model_dump(), result=evaluate_mission(mission))
     with database() as (db, param):
@@ -156,7 +157,7 @@ def save_mission(mission: Mission, authorization: str | None = Header(default=No
 
 @app.get("/api/missions")
 def mission_history(authorization: str | None = Header(default=None)):
-    authenticate(authorization)
+    mission_user(authorization)
     with database() as (db, _):
         rows = db.execute("SELECT id,created,name,author FROM missions ORDER BY created DESC LIMIT 50")
         return [dict(id=i, created=c, name=n, author=a) for i,c,n,a in rows.fetchall()]
@@ -164,9 +165,23 @@ def mission_history(authorization: str | None = Header(default=None)):
 
 @app.get("/api/missions/{identifier}")
 def mission_revision(identifier: str, authorization: str | None = Header(default=None)):
-    authenticate(authorization)
+    mission_user(authorization)
+    return read_mission(identifier)
+
+
+def read_mission(identifier):
     with database() as (db, param):
         row = db.execute(f"SELECT snapshot FROM missions WHERE id={param}", (identifier,)).fetchone()
     if row is None:
         raise HTTPException(404, "Unknown mission revision")
     return json.loads(row[0])
+
+@app.post("/api/mission-summary")
+def mission_summary(key: MissionKey, authorization: str | None = Header(default=None)):
+    authorize_summary(key.identifier, authorization)
+    result = read_mission(key.identifier)["result"]
+    return MissionSummary(identifier=key.identifier,
+                          adjusted_margin_db=result["contact"]["adjusted_margin_db"],
+                          reserve_margin_wh=result["battery"]["reserve_margin_wh"],
+                          visibility_min=result["contact"]["visibility_min"],
+                          issue_count=len(result["issues"])).model_dump()

@@ -79,3 +79,19 @@ jobs:
             echo "Running $suite"
             python "$suite"
           done
+      - name: Rehearse PostgreSQL recovery in a separate CI database
+        run: |
+          set -euo pipefail
+          docker compose exec -T db createdb -U mechspc recovery_ci
+          docker compose exec -T db pg_dump -U mechspc -Fc mechspc |
+            docker compose exec -T db pg_restore -U mechspc --exit-on-error -d recovery_ci
+          for db in mechspc recovery_ci; do
+            docker compose exec -T db psql -U mechspc -d "$db" -XAt -v ON_ERROR_STOP=1 > "$RUNNER_TEMP/$db.rows" <<'SQL'
+          SELECT row_to_json(t) FROM missions t ORDER BY id;
+          SELECT row_to_json(t) FROM revisions t ORDER BY id;
+          SELECT row_to_json(t) FROM material_versions t ORDER BY id;
+          SELECT row_to_json(t) FROM source_reviews t ORDER BY seq;
+          SQL
+          done
+          test -s "$RUNNER_TEMP/mechspc.rows"
+          cmp "$RUNNER_TEMP/mechspc.rows" "$RUNNER_TEMP/recovery_ci.rows"

@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from mission import Exposure, Mission, Slot, Lens, Radio
+from mission import MissionKey, Exposure, Mission, Slot, Lens, Radio
 from math import inf, nan, log10
 
 from pydantic import ValidationError
@@ -84,6 +84,7 @@ bench = dict(stock="A", target="movement_um", instrument="Gauge", calibration="T
 design.update(camera=None,bench=bench)
 mission = json.loads((Path(__file__).resolve().parents[2]/"docs/examples/mission.json").read_text())
 samples = {
+    MissionKey: dict(identifier="12345678-1234-1234-1234-123456789abc"),
     Mission: mission,
     Slot: mission["schedule"][0],
     Radio: mission["radio"],

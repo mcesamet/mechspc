@@ -99,3 +99,14 @@ For [polymer screening](MATERIALS.md#polymer-grade-screening), use `search_refer
 Call `preview_exchange` with the current base and [evidence JSON or series CSV](EXCHANGE.md#property-evidence) as text with format `evidence` or `series`. Inspect the returned design and read the row's `source_comparison`. After an operator chooses a record, preview `select_source` using JSON text with stock, quantity, zero-based index, snapshot from that group and rationale. Keep the original readings. The snapshot guards against using an older comparison.
 
 Inspect a [stack project](examples/camera-stack.json) using its inner design. The row carries `stack`, a setup `binding` and a `bench` result when applicable. Use the binding from the measured setup when recording a new run. Never refresh a stale binding to reinterpret old readings.
+
+## Read one archived summary
+
+Archive access is disabled in the bridge by default. The optional `mission_summary` tool takes no arguments. It returns an identifier plus adjusted link margin in dB, battery reserve margin in Wh, ideal visibility in minutes and an issue count. It cannot list the archive. It excludes mission names, reviewer names, geometry, readings, issue text and source records.
+
+1. Configure [reviewer authentication](MATERIALS.md) on the API and save a mission. Copy its revision UUID from the save confirmation. Review the whole deployment's access controls before sharing any results. The workbench's ordinary design and material interfaces still assume a trusted deployment.
+2. Generate a separate random token for the revision using the reviewer guide's procedure. On the API set `MECHSPC_MISSION_READERS` to a JSON object mapping each permitted revision UUID to its own lowercase SHA-256 token digest. Keep `MECHSPC_REVIEWERS` configured. Reader and reviewer digests must be distinct. Recreate the API service after configuration changes. An invalid reader configuration can block mission archive access.
+3. In the trusted MCP host's secret store, set `MECHSPC_MCP_MISSION_ID` to the chosen UUID and `MECHSPC_MCP_MISSION_TOKEN` to the matching raw reader token. Restart the bridge. Never paste a credential into a model conversation, project file or tool arguments. Leave library search off unless separately needed.
+4. The bridge sends the fixed identifier to `POST /api/mission-summary` with a bearer token. It checks the returned identifier and rejects extra fields. The token cannot authorize archive browsing, full reads, writes or reviewer decisions. Remove the reader mapping and restart the API to revoke it. Remove the matching host secret as well.
+
+The summary reflects the stored calculation. Reopen the revision and recalculate before relying on a result after a solver update. This static token mechanism has no automatic expiry or delegated consent flow.

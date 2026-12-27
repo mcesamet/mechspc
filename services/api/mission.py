@@ -291,3 +291,16 @@ def evaluate_mission(m: Mission):
         lightest_first=sorted(candidates, key=lambda v: v["mass_g"]),
         issues=issues,
     )
+
+
+class MissionKey(Record):
+    identifier: str = Field(pattern=r"^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$")
+
+
+class MissionSummary(MissionKey):
+    """Numeric disclosure boundary. Omit names, original data and free text."""
+
+    adjusted_margin_db: float
+    reserve_margin_wh: float
+    visibility_min: float
+    issue_count: int = Field(ge=0)

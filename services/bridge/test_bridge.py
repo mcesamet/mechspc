@@ -213,9 +213,12 @@ def test_startup_on_closed_pipe(monkeypatch):
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO()))
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO()))
     monkeypatch.setenv("MECHSPC_MCP_LIBRARY", "1")
+    monkeypatch.setenv("MECHSPC_MCP_MISSION_ID", "12345678-0000-0000-0000-000000000000")
+    monkeypatch.setenv("MECHSPC_MCP_MISSION_TOKEN", "example" * 6)
     monkeypatch.setenv("MECHSPC_PORT", "3000")
     launched = runpy.run_path(b.__file__, run_name="__main__")
     assert launched["TOOLS"]["search_materials"][1] == "materials"
+    assert launched["TOOLS"]["mission_summary"][1] == "mission-summary"
 
 
 def test_live_tools(backend):
@@ -256,3 +259,22 @@ def test_mission_preview():
     data = b.json.loads((b.Path(__file__).resolve().parents[2]/"docs/examples/mission.json").read_text())
     assert call("preview_mission", data).structuredContent["link"]["bus_w"] == 6
     assert "Invalid" in error("preview_mission", dict(data, schedule=[]))
+
+
+def test_summary_scope(monkeypatch,backend):
+    replies,seen=backend
+    key="12345678-0000-0000-0000-000000000000"
+    monkeypatch.setenv("MECHSPC_MCP_MISSION_ID",key)
+    monkeypatch.setenv("MECHSPC_MCP_MISSION_TOKEN","example"*6)
+    monkeypatch.setitem(b.TOOLS,"mission_summary",(b.Record,"mission-summary","Summary"))
+    data=dict(identifier=key,adjusted_margin_db=1,reserve_margin_wh=2,visibility_min=3,issue_count=0)
+    assert "Invalid" in error("mission_summary",{"identifier":key})
+    assert not seen
+    replies.append(httpx.Response(200,json=data))
+    assert call("mission_summary",{}).structuredContent==data
+    assert seen[0].headers["Authorization"]=="Bearer "+"example"*6
+    assert b.json.loads(seen[0].content)=={"identifier":key}
+    replies.append(httpx.Response(200,json=dict(data,design="private")))
+    assert "private" not in error("mission_summary",{})
+    replies.append(httpx.Response(200,json=dict(data,identifier="0"+key[1:])))
+    assert "revision" in error("mission_summary",{})

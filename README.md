@@ -149,7 +149,7 @@ Look in `rows[0]` for approximately 13.74 g, 18.4 µm of axial movement and a $3
 
 ### 5. Save, stop and resume
 
-Use **Save revision** for a design and **Save to library** for reusable stock. Both live in the PostgreSQL volume called `designs` within the Compose project. Everyone on this installation can read saved data. Radio drafts live in the browser. Export JSON before switching devices or clearing browser storage.
+Use **Save revision** for a design and **Save to library** for reusable stock. Both live in the PostgreSQL volume called `designs` within the Compose project. Ordinary design and stock data are shared across the installation. Mission snapshots can require reviewer credentials. Radio drafts live in the browser. Export JSON before switching devices or clearing browser storage.
 
 ```sh
 docker compose stop
@@ -162,11 +162,13 @@ For a database backup on a trusted host, run the following from the repository r
 docker compose exec -T db pg_dump -U mechspc -d mechspc -Fc > "../mechspc-$(date +%Y%m%d-%H%M%S).dump"
 ```
 
+The browser CI job rehearses restoration of its synthetic database into a separate PostgreSQL database and compares the saved records. A production backup still needs its own recovery test. Restore trusted dumps only, in an isolated environment, before directing traffic to the restored service.
+
 Before updating, export important studies and back up the database. With a clean checkout, use `git pull --ff-only` followed by `docker compose up --build -d --wait`. Removing volumes with `down -v` deletes saved database records.
 
 ## Connect a local AI assistant
 
-The optional [Model Context Protocol bridge](docs/MCP.md) lets a compatible assistant run engineering calculations using the same services as the workbench. It uses local standard input and output. It has no write tools. Library search is off by default.
+The optional [Model Context Protocol bridge](docs/MCP.md) lets a compatible assistant run engineering calculations using the same services as the workbench. It uses local standard input and output. It has no write tools. Library search and [single-revision mission summaries](docs/MCP.md#read-one-archived-summary) are off by default.
 
 With the Compose stack running, install [uv](https://docs.astral.sh/uv/) and run this check from the repository root.
 

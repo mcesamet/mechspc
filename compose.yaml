@@ -29,6 +29,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      MECHSPC_MISSION_READERS: ${MECHSPC_MISSION_READERS:-}
       MECHSPC_REVIEWERS: ${MECHSPC_REVIEWERS:-}
       DATABASE_URL: postgresql://mechspc:${DB_PASSWORD:-local-dev}@db/mechspc
     healthcheck:

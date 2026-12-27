@@ -98,3 +98,54 @@ def test_contact_span():
     slots = [dict(s, transmit_min=4) for s in mission["schedule"]]
     case = Mission(**dict(mission, schedule=slots))
     assert evaluate_mission(case)["contact"]["span_min"] == 39
+
+
+def test_scoped_summary(tmp_path, monkeypatch):
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "restricted.db"))
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("MECHSPC_MISSION_READERS", raising=False)
+    user, reader = "writer" * 6, "reader" * 6
+    user_hash = sha256(user.encode()).hexdigest()
+    reader_hash = sha256(reader.encode()).hexdigest()
+    monkeypatch.setenv("MECHSPC_REVIEWERS", json.dumps({"team": user_hash}))
+    with TestClient(app) as client:
+        path = "/api/mission-summary"
+        client.headers["Authorization"] = "Bearer " + user
+        item = client.post("/api/missions", json=mission).json()
+        identifier = item["id"]
+        key = dict(identifier=identifier)
+        assert client.post(path, json=key).status_code == 404
+        for invalid in [
+            "{",
+            "[]",
+            "{}",
+            json.dumps({identifier: user_hash}),
+            json.dumps({identifier: reader_hash, "other": reader_hash}),
+        ]:
+            monkeypatch.setenv("MECHSPC_MISSION_READERS", invalid)
+            assert client.get("/api/missions").status_code == 503
+        monkeypatch.setenv(
+            "MECHSPC_MISSION_READERS", json.dumps({identifier: reader_hash})
+        )
+        assert client.post(path, json=key).status_code == 401
+        client.headers["Authorization"] = "Bearer " + reader
+        assert client.get("/api/missions/" + identifier).status_code == 401
+        assert client.post("/api/missions", json=mission).status_code == 401
+        assert (
+            client.post(
+                path, json=dict(identifier="00000000-0000-0000-0000-000000000000")
+            ).status_code
+            == 401
+        )
+        data = client.post(path, json=key).json()
+        assert set(data) == {
+            "identifier",
+            "issue_count",
+            "adjusted_margin_db",
+            "reserve_margin_wh",
+            "visibility_min",
+        }
+        assert data["issue_count"] == 1 and data["identifier"] == identifier
+        monkeypatch.delenv("MECHSPC_REVIEWERS")
+        client.headers.clear()
+        assert client.get("/api/missions").status_code == 503
