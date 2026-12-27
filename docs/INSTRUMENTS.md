@@ -63,7 +63,7 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 
 | Stage | Current baseline | Acceptance work |
 | --- | --- | --- |
-| 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate physical devices, extend secure endpoint support and add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
+| 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate physical devices, [certificate profiles](INDUSTRIAL.md#protected-connections) on deployed systems and revocation procedures and add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
 | 8.2 Acquisition and clock synchronization | Source and receipt timestamps, offsets, uncertainty and sequence checks | Validate drift, jitter, hardware triggers and PTP/NTP clock quality across devices |
 | 8.3 Live display | Independent refresh, [local gateway viewing](INDUSTRIAL.md#watch-a-local-run), shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
 | 8.4 Storage and replay | Bounded local capture and paced replay | Add indexed time-series storage, retention, recovery and project references |

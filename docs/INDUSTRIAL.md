@@ -25,7 +25,7 @@ Use `{"format":"mechspc.industrial/1","sources":[…]}`. Keep only the sources y
 | --- | --- | --- | --- |
 | `modbus` | TCP host, port, unit_id 1–247, function 3 (holding) or 4 (input), zero-based address, count 1–125 | One contiguous register block. Bytes within each received word start in network order | Gateway receipt |
 | `mqtt` | Host, port, explicit tls boolean, one literal topic, MQTT 3.1.1, QoS 0 | One UTF-8 JSON object up to 4,096 bytes. Each channel names a numeric field. Retained snapshots are skipped | Set source_time to true for publisher time or false for gateway receipt |
-| `opcua` | Anonymous opc.tcp endpoint with explicit port. One NodeId such as ns=2;s=Temperature or ns=2;i=17 | One numeric scalar with Good status 0 and SourceTimestamp. Repeated cached polls are suppressed | SourceTimestamp in Unix microseconds |
+| `opcua` | An explicit opc.tcp endpoint and port. Anonymous user, optional signed and encrypted application channel. One NodeId such as ns=2;s=Temperature or ns=2;i=17 | One numeric scalar with Good status 0 and SourceTimestamp. Repeated cached polls are suppressed | SourceTimestamp in Unix microseconds |
 | `can` | Linux SocketCAN interface already configured by the operator. Decimal frame_id and explicit extended flag | Classic data frames with exactly length bytes (1–8). Remote, error and FD frames are ignored | Interface receipt timestamp rounded to microseconds |
 
 Modbus TCP and OPC UA require `period_ms` from 100 to 60,000. This is the wait after each read. Network delays add to it. Each source runs independently. For MQTT source time, include integer `seq` and `t_us` in the object. A publisher may supply both `offset_us` and `uncertainty_us` following the [clock contract](INSTRUMENTS.md#what-the-timing-indicator-means). In receipt mode omit all four. Other sources use a local frame counter. A continuous local counter cannot show losses before ingestion. Neither a host timestamp nor the presence of an OPC UA source time proves clock alignment.
@@ -54,7 +54,39 @@ python -m tools.industrial instrument-runs/bench.json --check
 python -m tools.industrial instrument-runs/bench.json --live --seconds 30 --output instrument-runs/run.json --stream instrument-runs/run.ndjson
 ```
 
-Only `--live` connects. Unencrypted network clients default to literal 127.0.0.1. Prefer an authenticated local proxy or tunnel. The explicit `--allow-plaintext` flag allows remote unencrypted traffic for isolated measurement networks. MQTT with `tls: true` uses the system CA store and verifies the host. Direct authenticated MQTT and OPC UA security profiles are outside this client set. Do not put credentials into the mapping. Use DNS names or IPv4 addresses. Set broker message size and rate limits. QoS 0, bounded incoming queues and OS buffers can lose measurements under load.
+Only `--live` connects. Unencrypted network clients default to literal 127.0.0.1. Prefer an authenticated local proxy or tunnel. The explicit `--allow-plaintext` flag allows remote unencrypted traffic for isolated measurement networks. MQTT with `tls: true` uses the system CA store by default and verifies the host. For remote equipment, use the protected connections below. Keep credentials out of the mapping. Use DNS names or IPv4 addresses. Set broker message size and rate limits. QoS 0, bounded incoming queues and OS buffers can lose measurements under load.
+
+## Protected connections
+
+For MQTT, set `"tls": true` and add `"profile": "SUPPLY"` to the source. For secure OPC UA, add `"profile": "BEARING"`. Use uppercase names of up to 32 characters with digits and underscores allowed after the first letter. Match the host and port or entire endpoint exactly in a separate, operator-controlled profile file. The following example assumes a local broker on port 8883 and a secure server on 4840. Replace them and the referenced files with your lab's settings.
+
+```json
+{
+  "format": "mechspc.profiles/1",
+  "profiles": {
+    "SUPPLY": {
+      "host": "127.0.0.1",
+      "port": 8883,
+      "ca": "broker-ca.pem",
+      "client_certificate": "reader.pem",
+      "client_key": "reader-key.pem"
+    },
+    "BEARING": {
+      "endpoint": "opc.tcp://127.0.0.1:4840/bench/",
+      "application_uri": "urn:lab:mechspc",
+      "client_certificate": "station.der",
+      "client_key": "station-key.pem",
+      "server_certificate": "bearing-server.der"
+    }
+  }
+}
+```
+
+Keep this file and its keys in a private directory outside the repository. Paths must resolve inside that directory. Add `--profiles /path/to/connections.json` to the live command. Mapping checks and offline conversions do not access the profiles. A selected profile is mandatory for live use, even on loopback. Failure does not trigger an unprotected retry.
+
+- **MQTT** can use a private CA bundle, a client certificate and key pair, or both. Omit `ca` to use the system roots. A profile with `username` requires the corresponding `MECHSPC_SUPPLY_MQTT_PASSWORD` environment variable. Set it through a trusted secret manager. Prefer a subscribe-only broker account restricted to the configured topic.
+- **OPC UA** uses Basic256Sha256 with SignAndEncrypt. Obtain the exact server certificate through a trusted channel and register the station certificate with the server. The client pins the peer, checks its validity interval, application URI and key usage. The client application URI must match its certificate. User access is anonymous within that protected channel. Enforce read-only access on the server. Review certificate renewal and revocation separately. This mode does not fetch a revocation list.
+- For encrypted PEM keys use `MECHSPC_SUPPLY_KEY_PASSWORD` or `MECHSPC_BEARING_KEY_PASSWORD`, substituting your profile name. Never commit a key, password or real deployment profile.
 
 ## Watch a local run
 

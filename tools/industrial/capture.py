@@ -22,6 +22,7 @@ class Capture:
         self.counts = dict.fromkeys(sources, 0)
         self.packets = []
         self.size = 0
+        self.full = False
         self.stream = stream
         self.started = time.monotonic_ns()
         if stream:
@@ -32,7 +33,9 @@ class Capture:
         self.stream.flush()
 
     def receive(self, device, frame, *, elapsed_ms=None, received_us=None):
-        if elapsed_ms is None:
+        if self.full:
+            raise Full("Capture limit exceeded")
+        if elapsed_ms is None and received_us is None:
             elapsed_ms = (time.monotonic_ns() - self.started) // 1_000_000
             received_us = time.time_ns() // 1000
         require(isinstance(device, str) and device in self.sources, "Unmapped device")
@@ -42,6 +45,7 @@ class Capture:
         batch = [{"raw": encode(r), "received_us": received_us, "elapsed_ms": elapsed_ms} for r in readings]
         size = sum(len(encode(p).encode()) + 1 for p in batch)
         if len(self.packets) + len(batch) > 5000 or self.size + size > 4_000_000:
+            self.full = True
             raise Full("Capture limit exceeded")
         self.counts[device] += 1
         self.packets.extend(batch)
@@ -58,6 +62,9 @@ class Capture:
                 require(len(raw) <= 32_768, "Oversized event")
                 event = parse(raw.decode("utf-8"))
                 fields(event, "device frame received_us elapsed_ms")
+                # Nulls must never select the live clock fallback.
+                integer(event["elapsed_ms"])
+                integer(event["received_us"])
                 self.receive(**event)
             except (ValueError, Full) as exc:
                 raise ValueError(f"Event {line}: {exc}") from exc

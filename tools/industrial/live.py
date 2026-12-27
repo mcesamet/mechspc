@@ -27,13 +27,18 @@ async def modbus(s, emit):
         client.close()
 
 
-async def mqtt(s, emit):
+async def mqtt(s, emit, *, tls_context=None, username=None, password=None):
     import aiomqtt
 
-    tls = ssl.create_default_context() if s["tls"] else None
+    require("profile" not in s or tls_context is not None, "Missing MQTT security profile")
+    tls = tls_context
+    if s["tls"] and tls is None:
+        tls = ssl.create_default_context()
+    require(username is None or tls is not None, "MQTT credentials require TLS")
     async with aiomqtt.Client(
         s["host"], s["port"], protocol=aiomqtt.ProtocolVersion.V311, clean_session=True,
-        tls_context=tls, timeout=4, max_queued_incoming_messages=128,
+        tls_context=tls, username=username, password=password, timeout=4,
+        max_queued_incoming_messages=128,
     ) as client:
         codes = await client.subscribe(s["topic"], qos=0)
         require(len(codes) == 1 and codes[0] == 0, "Broker denied MQTT subscription")
@@ -44,11 +49,24 @@ async def mqtt(s, emit):
             emit({"topic": str(message.topic), "retained": False, "payload": message.payload.decode("utf-8")})
 
 
-async def opcua(s, emit):
+async def opcua(s, emit, *, application_uri=None, security=None):
     from asyncua import Client, ua
 
     node_id = ua.NodeId.from_string(s["node"])
-    async with Client(s["endpoint"], timeout=4) as client:
+    require("profile" not in s or security is not None, "Missing OPC UA security profile")
+    client = Client(s["endpoint"], timeout=4)
+    if security is not None:
+        from asyncua.crypto.security_policies import SecurityPolicyBasic256Sha256
+        from asyncua.crypto.validator import CertificateValidator, CertificateValidatorOptions
+
+        client.application_uri = application_uri
+        checks = CertificateValidatorOptions.EXT_VALIDATION | CertificateValidatorOptions.PEER_SERVER
+        client.certificate_validator = CertificateValidator(checks).validate
+        # Always provide the locally pinned server certificate. No insecure discovery.
+        require(security.get("server_certificate"), "Missing OPC UA server certificate")
+        await client.set_security(SecurityPolicyBasic256Sha256,
+                                  mode=ua.MessageSecurityMode.SignAndEncrypt, **security)
+    async with client:
         node = client.get_node(node_id)
         previous = None
         while True:
@@ -97,7 +115,7 @@ DRIVERS = {
 def prepare(sources, allow_plaintext):
     for s in sources.values():
         protocol = s["protocol"]
-        if protocol == "can" or (protocol == "mqtt" and s["tls"]):
+        if "profile" in s or protocol == "can" or (protocol == "mqtt" and s["tls"]):
             continue
         host = urlsplit(s["endpoint"]).hostname if protocol == "opcua" else s["host"]
         require(allow_plaintext or host == "127.0.0.1",
@@ -109,13 +127,14 @@ def prepare(sources, allow_plaintext):
             raise ValueError(f"Install the optional {protocol} client from requirements-live.txt") from exc
 
 
-async def collect(sources, capture, seconds):
+async def collect(sources, capture, seconds, options=None):
     async def run(s):
         def receive(frame):
             capture.receive(s["device"], frame)
 
         try:
-            await DRIVERS[s["protocol"]][1](s, receive)
+            kwargs = (options or {}).get(s["device"], {})
+            await DRIVERS[s["protocol"]][1](s, receive, **kwargs)
             raise ValueError("Unexpected disconnect")
         except Full:
             return "limit"

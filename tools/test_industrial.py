@@ -3,6 +3,7 @@
 from copy import deepcopy
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +14,7 @@ from unittest.mock import patch
 from tools.industrial.capture import Capture, Full
 from tools.industrial.live import prepare
 from tools.industrial.mapping import configuration, parse
+from tools.industrial.profiles import connections
 from tools.industrial.translate import translate
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "docs/examples"
@@ -76,6 +78,40 @@ class Industrial(unittest.TestCase):
                 prepare({key: source}, True)
                 client.assert_called_once()
 
+    def test_connection_profiles_are_explicit_scoped_and_separate(self):
+        raw = parse(MAP.read_text(encoding="utf-8"))
+        raw["sources"][1]["profile"] = "TEST"
+        with self.assertRaises(ValueError):
+            configuration(json.dumps(raw))  # No credentials on cleartext MQTT.
+        raw["sources"][1]["tls"] = True
+        sources = configuration(json.dumps(raw))
+        with self.assertRaises(ValueError):
+            connections(sources, None)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "connection.json"
+
+            def load(options):
+                path.write_text(json.dumps({"format": "mechspc.profiles/1", "profiles": {"TEST": options}}))
+                return connections(sources, path)
+
+            broker = {"host": "127.0.0.1", "port": 1883, "username": "reader"}
+            for opts in [broker, broker | {"host": "another.example"}, broker | {"port": 1884},
+                         broker | {"password": "forbidden"}, broker | {"ca": "../unknown"}]:
+                with patch.dict(os.environ, {}, clear=True), self.assertRaises(ValueError):
+                    load(opts)
+            with patch.dict(os.environ, {"MECHSPC_TEST_MQTT_PASSWORD": "test-only"}):
+                options = load(broker)
+                self.assertEqual(options["Supply"]["password"], "test-only")
+                self.assertEqual(list(options), ["Supply"])
+                for changes in [{"host": "other.example"}, {"port": 8883}, {"password": "forbidden"}]:
+                    with self.assertRaises(ValueError):
+                        load(broker | changes)
+            cap = Capture(sources)
+            with EVENTS.open("rb") as f:
+                cap.offline(f)
+            self.assertNotIn("test-only", cap.finish())
+            self.assertNotIn("reader", cap.finish())
+
     def test_binary_order_calibration_and_nonfinite(self):
         s = self.sources["Drive"]
         s["channels"] = [dict(s["channels"][0], type="f32", order="word-swap", scale=2,
@@ -121,6 +157,15 @@ class Industrial(unittest.TestCase):
         a, b = translate(source, self.frames[1] | {"payload": '{"volts":10,"amps":1}'}, 3, 200)
         self.assertEqual((a["clock"], a["t_us"], b["seq"]), ("MQTT gateway receipt", 200, 3))
         self.assertNotIn("offset_us", a)
+
+    def test_offline_never_fabricates_receipt_or_elapsed_time(self):
+        for changes in [{"elapsed_ms": None}, {"received_us": None},
+                        {"elapsed_ms": None, "received_us": None}, {"received_us": False}]:
+            cap = Capture(self.sources)
+            event = parse(EVENTS.read_bytes().splitlines()[0]) | changes
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "Event 1"):
+                cap.offline(BytesIO(json.dumps(event).encode()))
+            self.assertFalse(cap.packets)
 
     def test_stream_envelope_and_capacity(self):
         stream = BytesIO()

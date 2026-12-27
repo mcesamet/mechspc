@@ -2,9 +2,11 @@
 
 import asyncio
 from datetime import UTC, datetime
+import ipaddress
 import json
 from pathlib import Path
 import socket
+import ssl
 import struct
 import sys
 import tempfile
@@ -14,14 +16,44 @@ from unittest.mock import patch
 from tools.industrial import live
 from tools.industrial.capture import Capture
 from tools.industrial.mapping import configuration
+from tools.industrial.profiles import connections
 from tools.test_industrial import MAP
+
+
+def certificates(folder, server_uri):
+    # Disposable credentials for the two local peers. Nothing is checked in.
+    from asyncua.crypto import cert_gen
+    from cryptography import x509
+    from cryptography.hazmat.primitives.serialization import Encoding
+    from cryptography.x509.oid import ExtendedKeyUsageOID as Usage
+
+    for name, uri, usage in [
+        ("client", "urn:mechspc:test", Usage.CLIENT_AUTH),
+        ("server", server_uri, Usage.SERVER_AUTH),
+    ]:
+        key = cert_gen.generate_private_key()
+        cert = cert_gen.generate_self_signed_app_certificate(
+            key, name, {}, [
+                x509.UniformResourceIdentifier(uri), x509.DNSName(socket.gethostname()),
+                x509.IPAddress(ipaddress.ip_address("127.0.0.1")),
+            ], [usage],
+        )
+        (folder / f"{name}-key.pem").write_bytes(cert_gen.dump_private_key_as_pem(key))
+        (folder / f"{name}.pem").write_bytes(cert.public_bytes(Encoding.PEM))
+        (folder / f"{name}.der").write_bytes(cert.public_bytes(Encoding.DER))
+
+
+def profile(folder, source, settings):
+    path = folder / "connections.json"
+    path.write_text(json.dumps({"format": "mechspc.profiles/1", "profiles": {"TEST": settings}}))
+    return connections({source["device"]: source}, path)[source["device"]]
 
 
 class Clients(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.sources = configuration(MAP.read_text(encoding="utf-8"))
 
-    async def peer(self, handle):
+    async def peer(self, handle, tls=None):
         done = asyncio.get_running_loop().create_future()
 
         async def serve(reader, writer):
@@ -34,12 +66,12 @@ class Clients(unittest.IsolatedAsyncioTestCase):
                 writer.close()
                 await writer.wait_closed()
 
-        server = await asyncio.start_server(serve, "127.0.0.1", 0)
+        server = await asyncio.start_server(serve, "127.0.0.1", 0, ssl=tls)
         self.addAsyncCleanup(server.wait_closed)
         self.addCleanup(server.close)
         return server.sockets[0].getsockname()[1], done
 
-    async def sample(self, source):
+    async def sample(self, source, **options):
         event = asyncio.Event()
         cap = Capture({source["device"]: source})
 
@@ -48,7 +80,7 @@ class Clients(unittest.IsolatedAsyncioTestCase):
             event.set()
 
         driver = live.DRIVERS[source["protocol"]][1]
-        task = asyncio.create_task(driver(source, emit))
+        task = asyncio.create_task(driver(source, emit, **options))
         ready = asyncio.create_task(event.wait())
         try:
             await asyncio.wait([task, ready], timeout=8, return_when=asyncio.FIRST_COMPLETED)
@@ -118,6 +150,76 @@ class Clients(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(done, 3)
         self.assertEqual([(p["value"], p["seq"], p["t_us"]) for p in got], [(24, 8, 550), (3, 8, 550)])
 
+    async def test_mqtt_mutual_tls_and_device_scoped_options(self):
+        async def serve(reader, writer):
+            self.assertTrue(writer.get_extra_info("peercert"))
+            kind, size = await reader.readexactly(2)
+            self.assertEqual(kind, 0x10)
+            await reader.readexactly(size)
+            writer.write(b"\x20\x02\x00\x00")
+            kind, size = await reader.readexactly(2)
+            self.assertEqual(kind, 0x82)
+            request = await reader.readexactly(size)
+            writer.write(b"\x90\x03" + request[:2] + b"\x00")
+            body = b'\x00\x0cbench/supply{"volts":23,"amps":2,"seq":5,"t_us":100}'
+            writer.write(bytes([0x30, len(body)]) + body)
+            await writer.drain()
+            self.assertEqual(await reader.readexactly(2), b"\xe0\x00")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            certificates(folder, "urn:mechspc:broker")
+            tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            tls.load_cert_chain(folder / "server.pem", folder / "server-key.pem")
+            tls.load_verify_locations(cafile=folder / "client.pem")
+            tls.verify_mode = ssl.CERT_REQUIRED
+            port, done = await self.peer(serve, tls)
+            source = self.sources["Supply"] | {"port": port, "tls": True, "profile": "TEST"}
+            options = profile(folder, source, {
+                "host": "127.0.0.1", "port": port, "ca": "server.pem",
+                "client_certificate": "client.pem", "client_key": "client-key.pem",
+            })
+            self.assertTrue(options["tls_context"].check_hostname)
+            got = await self.sample(source, **options)
+            await asyncio.wait_for(done, 3)
+            self.assertEqual([p["value"] for p in got], [23, 2])
+
+    async def test_opcua_signed_encrypted_channel_and_pinned_peer(self):
+        from asyncua import Server, ua
+
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            endpoint = f"opc.tcp://127.0.0.1:{sock.getsockname()[1]}/secure/"
+        server = Server()
+        await server.init()
+        server.set_endpoint(endpoint)
+        server.set_security_policy([ua.SecurityPolicyType.Basic256Sha256_SignAndEncrypt])
+        ns = await server.register_namespace("urn:mechspc:fixture")
+        variable = await server.nodes.objects.add_variable(ns, "Temperature", 39.25)
+        await variable.write_value(39.25)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            certificates(folder, server.get_application_uri())
+            await server.load_certificate(folder / "server.der")
+            await server.load_private_key(folder / "server-key.pem")
+            source = self.sources["Bearing"] | {
+                "node": variable.nodeid.to_string(), "endpoint": endpoint, "profile": "TEST",
+            }
+            settings = {
+                "endpoint": endpoint, "application_uri": "urn:mechspc:test",
+                "client_certificate": "client.der", "client_key": "client-key.pem",
+                "server_certificate": "server.der",
+            }
+            async with server:
+                got = await self.sample(source, **profile(folder, source, settings))
+                self.assertEqual([p["value"] for p in got], [39.25])
+                wrong = profile(folder, source, settings | {"server_certificate": "client.der"})
+                sources = {"Bearing": source}
+                cap = Capture(sources)
+                with self.assertRaisesRegex(ValueError, "opcua source stopped"):
+                    await live.collect(sources, cap, 8, {"Bearing": wrong})
+                self.assertFalse(cap.packets)
+
     async def test_opcua_preserves_source_time_and_ignores_cached_polls(self):
         from asyncua import Server, ua
 
@@ -160,6 +262,43 @@ class Clients(unittest.IsolatedAsyncioTestCase):
                     got = await self.sample(source)
             self.assertEqual([p["value"] for p in got], [90])
             self.assertEqual(got[0]["clock"], "CAN interface receipt")
+
+    async def test_concurrent_sources_keep_batch_times_and_stop_at_the_boundary(self):
+        observed = set()
+        closed = set()
+
+        async def generate(s, emit):
+            frames = {
+                "modbus": {"registers": [2000, 44]},
+                "mqtt": {"topic": "bench/supply", "retained": False,
+                         "payload": '{"t_us":400,"seq":3,"volts":22,"amps":3}'},
+                "opcua": {"node": "ns=2;s=Temperature", "status": 0, "value": 42, "source_us": 400},
+                "can": {"extended": False, "frame_id": 385, "timestamp_us": 400, "data": "0700"},
+            }
+            kind = s["protocol"]
+            try:
+                observed.add(kind)
+                while True:
+                    emit(frames[kind])
+                    await asyncio.sleep(0)
+            finally:
+                closed.add(kind)
+
+        drivers = {k: ("", generate) for k in live.DRIVERS}
+        with patch.dict(live.DRIVERS, drivers):
+            cap = Capture(self.sources)
+            cap.size = 4_000_000 - 3000
+            self.assertEqual(await live.collect(self.sources, cap, 2), "limit")
+            self.assertEqual(observed, set(drivers))
+            self.assertEqual(closed, observed)
+            self.assertLessEqual(cap.size, 4_000_000)
+            packets = json.loads(cap.finish())["packets"]
+            for i, packet in enumerate(packets):
+                reading = json.loads(packet["raw"])
+                if reading["channel"] in ("Speed", "Voltage"):
+                    self.assertEqual(packet["received_us"], packets[i+1]["received_us"])
+                    self.assertEqual(packet["elapsed_ms"], packets[i+1]["elapsed_ms"])
+                    self.assertEqual(reading["device"], json.loads(packets[i+1]["raw"])["device"])
 
     async def test_disconnect_stops_other_sources_without_leaking_payload(self):
         closed = asyncio.Event()

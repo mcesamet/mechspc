@@ -11,6 +11,7 @@ import sys
 from .capture import Capture
 from .live import collect, prepare
 from .mapping import configuration, integer, require
+from .profiles import connections
 
 
 def create(path):
@@ -25,13 +26,14 @@ def main():
     mode.add_argument("--check", action="store_true", help="validate only, without connecting")
     mode.add_argument("--events", type=Path, help="offline JSON Lines input")
     mode.add_argument("--live", action="store_true", help="connect to all mapped sources")
+    parser.add_argument("--profiles", type=Path, help="local connection profiles for --live")
     parser.add_argument("--output", type=Path, help="new capture JSON file")
     parser.add_argument("--stream", type=Path, help="new local live stream for Follow gateway")
     parser.add_argument("--seconds", type=int, help="live duration in seconds (1–3600, default 30)")
     parser.add_argument("--allow-plaintext", action="store_true", help="allow non-loopback unencrypted connections")
     args = parser.parse_args()
-    if not args.live and (args.stream or args.seconds is not None or args.allow_plaintext):
-        parser.error("--stream, --seconds and --allow-plaintext require --live")
+    if not args.live and (args.profiles or args.stream or args.seconds is not None or args.allow_plaintext):
+        parser.error("--profiles, --stream, --seconds and --allow-plaintext require --live")
     if args.check == bool(args.output):
         parser.error("supply --output only for --events or --live")
     seconds = integer(30 if args.seconds is None else args.seconds, 1, 3600)
@@ -43,8 +45,11 @@ def main():
         print(f"Valid mapping for {len(sources)} source(s). No connections opened.")
         return
     require(not args.output.exists() and not args.output.is_symlink(), "Choose a new output path")
+    require(args.output.parent.is_dir() and os.access(args.output.parent, os.W_OK),
+            "Choose a writable output directory")
     if args.live:
         require(not args.stream or args.output.resolve() != args.stream.resolve(), "Choose distinct output paths")
+        options = connections(sources, args.profiles)
         prepare(sources, args.allow_plaintext)
     with ExitStack() as stack:
         stream = stack.enter_context(create(args.stream)) if args.stream else None
@@ -54,7 +59,7 @@ def main():
             if args.live:
                 # aiomqtt requires add_reader on Windows too.
                 with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
-                    reason = runner.run(collect(sources, capture, seconds))
+                    reason = runner.run(collect(sources, capture, seconds, options))
             else:
                 with args.events.open("rb") as f:
                     capture.offline(f)

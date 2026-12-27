@@ -62,7 +62,11 @@ def validate_source(s):
     require(isinstance(s, dict) and isinstance(s.get("protocol"), str)
             and s["protocol"] in OPTIONS, "Unsupported protocol")
     protocol = s["protocol"]
-    fields(s, "device protocol channels " + OPTIONS[protocol])
+    fields(s, "device protocol channels " + OPTIONS[protocol],
+           "profile" if protocol in ("mqtt", "opcua") else "")
+    if "profile" in s:
+        require(re.fullmatch(r"[A-Z][A-Z0-9_]{0,31}", label(s["profile"])), "Invalid connection profile")
+        require(protocol != "mqtt" or s["tls"] is True, "MQTT profiles require TLS")
     label(s["device"])
     if protocol in ("modbus", "mqtt"):
         host(s["host"])
