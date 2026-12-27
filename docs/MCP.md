@@ -64,6 +64,7 @@ At 40 K the alloy has 6.6 µm of drift margin. At 60 K its 27.6 µm movement exc
 | `search_references` | Search offline identities by `kind` (chemical, polymer or mixture), `q`, `limit` and `offset`. Separate from private stock. |
 | `verify_design` | Recompute selected engineering outputs with Lean. Report skips, disagreement and unavailable checks explicitly. |
 | `glass_catalog` | Empty object. Returns twelve optical grades with source and temperature limits. Prices remain unknown. |
+| `preview_mission` | A [mission input](examples/mission.json). Computes a local screening result without reading or saving revisions. No reviewer credentials are needed. |
 | `radio_budget` | A radio scenario. Returns the solver, inputs, budget and 61-point range curve. The example uses 0.8 Wh over eight minutes. Check far-field distance and occupied bandwidth before using the margin. |
 | `search_materials` | Optional. Search latest saved stocks with a nonempty `q`. Filters include `status`, `priced`, `max_price`, `offset` and `limit` (1–10). |
 
@@ -72,7 +73,7 @@ The read-only resource `mechspc://guides/equations` returns the local JSON regis
 
 ## Trust and limits
 
-- All calculations target fixed routes at `127.0.0.1`. The host chooses the port. Tool arguments cannot supply URLs, paths or HTTP methods. The bridge ignores proxy settings and refuses redirects. It exposes no file browser, command execution, revision history, review or save tools.
+- Remote calculations target fixed routes at `127.0.0.1`. The host chooses the port. Tool arguments cannot supply URLs, paths or HTTP methods. The bridge ignores proxy settings and refuses redirects. It exposes no file browser, command execution, revision history, review or save tools.
 - To enable saved materials, set `MECHSPC_MCP_LIBRARY` to `"1"` in the client's server environment. This grants search across the shared library, including source notes, quotes and lot details. Pagination limits response size and provides no access control. Remove the setting and restart to disable it.
 - Local execution does not ensure local processing by the assistant. Check [security guidance](../SECURITY.md) before sending sensitive designs. Treat free text as untrusted. Model output cannot establish flight readiness.
 - Per process, at most four workbench calls run concurrently. A 15-second deadline includes waiting for a slot. The bridge checks decoded tool arguments up to 256 KiB and limits upstream bodies and serialized results to 512 KiB each. The MCP envelope and duplicate text representation add overhead. Split large comparisons, reduce sample count or request smaller pages.

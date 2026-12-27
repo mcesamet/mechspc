@@ -33,7 +33,7 @@ async def verify(library=False):
             for t in tools
         )
         names = {t.name for t in tools}
-        assert len(names) == 11 + library and ("search_materials" in names) == library
+        assert len(names) == 12 + library and ("search_materials" in names) == library
 
         async def call(name, args):
             r = await session.call_tool(name, args)
@@ -104,6 +104,10 @@ async def verify(library=False):
         )
         budget = results["radio"]["budget"]
         assert math.isclose(budget["energy_wh"], 0.8) and budget["doppler_hz"] < 0
+        mission = json.loads((Path(__file__).resolve().parents[2]/"docs/examples/mission.json").read_text())
+        study = await call("preview_mission", mission)
+        for k in ("bus_w", "margin_db", "field_v_m", "screen_m"):
+            assert math.isclose(study["link"][k], budget[k], rel_tol=1e-11)
         stocks = (await call("glass_catalog", {}))["stocks"]
         assert len(stocks) == 12
         design = results["spacer"]["design"]

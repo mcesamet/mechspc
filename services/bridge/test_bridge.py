@@ -250,3 +250,9 @@ def test_local_exchange():
                 text='{"format":"mechspc.patch/1","changes":{"outer_mm":36}}')
     assert call("preview_exchange", data).structuredContent["changed"] == ["outer_mm"]
     assert "Invalid exchange" in error("preview_exchange", dict(data, text="private"))
+
+
+def test_mission_preview():
+    data = b.json.loads((b.Path(__file__).resolve().parents[2]/"docs/examples/mission.json").read_text())
+    assert call("preview_mission", data).structuredContent["link"]["bus_w"] == 6
+    assert "Invalid" in error("preview_mission", dict(data, schedule=[]))

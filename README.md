@@ -23,6 +23,10 @@ Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or revie
 - Start with the default spacer. Import [two synthetic density records](docs/examples/property-evidence.json) as **Property evidence**. Apply, reopen Exchange and choose **Compare sources**. Record 2 changes the mass from 13.74 to 14.25 g after you give a reason and apply it. A [mixed-unit temperature series](docs/examples/temperature-series.csv) gives 8 µm of movement. See [source review](docs/EXCHANGE.md#property-evidence).
 - Import the [two-plate project](docs/examples/camera-stack.json) or [spacer trial](docs/examples/spacer-bench.json) as a project. Open **Camera and bench** to compare predictions against repeated readings. Both runs use simulated data. Read the [optical assumptions](docs/GLASS.md#parallel-plate-stacks) and [measurement procedure](docs/CAMERA.md#record-a-trial).
 
+## Run a mission study
+
+In **Radio & power → Mission study**, open the [synthetic camera pass](docs/examples/mission.json). Its 8-minute transmission has 5.33 dB adjusted margin but exceeds the 7.94-minute overhead window. Review the [assumptions](docs/RADIO.md#mission-study) before replacing the current workbench and link. Preview again to cross-check radio calculations, then export or save a shared revision.
+
 ## Check polymer grade evidence
 
 Open the [synthetic polymer study](docs/examples/polymer.json) in **Exchange**. Use **Identity and grade** to inspect the family, test method and supported conditions. Increase the temperature change from 100 K to 120 K to see the uncertainty-adjusted glass transition margin reach zero. [Screening assumptions](docs/MATERIALS.md#polymer-grade-screening) · [Lab transfer and BYOK](docs/EXCHANGE.md#polymer-evidence)

@@ -1,5 +1,8 @@
 """One explicit sample for each declared API input field, with negative controls."""
 
+import json
+from pathlib import Path
+from mission import Exposure, Mission, Slot, Lens, Radio
 from math import inf, nan, log10
 
 from pydantic import ValidationError
@@ -79,7 +82,13 @@ setup = dict(f_number=4,tolerance_mm=.01,additional=[plate])
 bench = dict(stock="A", target="movement_um", instrument="Gauge", calibration="Test",
              zero_um=1, scale=1, calibration_u_um=.2, readings_um=[2,3], binding="a"*64)
 design.update(camera=None,bench=bench)
+mission = json.loads((Path(__file__).resolve().parents[2]/"docs/examples/mission.json").read_text())
 samples = {
+    Mission: mission,
+    Slot: mission["schedule"][0],
+    Radio: mission["radio"],
+    Exposure: mission["exposure"],
+    Lens: mission["lenses"][0],
     Plate: plate,
     Camera: setup,
     Bench: bench,

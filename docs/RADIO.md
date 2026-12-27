@@ -61,3 +61,24 @@ This is a far-field free-space link estimate. It does not establish line of sigh
 ## Independent calculations
 
 Expand **Lean** in Radio & power to inspect 15 rational checks, save a snapshot locally or download verification evidence. The [verification guide](VERIFICATION.md#radio-and-power-dashboard) gives the supported quantities and replay procedure. A negative margin can coexist with complete arithmetic agreement.
+
+## Mission study
+
+Open **Radio & power → Mission study**. Preview uses the current workbench design and current radio settings. Review the station name, orbit, loss allowances, battery and material assumptions. The thin-lens list and exposure record accept JSON as shown in [the worked example](examples/mission.json). Missing exposure evidence stays visible. Defaults are illustrative. Recheck the entered strength, modulus and exposure data against the selected grade.
+
+1. Import the example with **Open mission JSON**. The study shows the imported station and payload. Its 8-minute pass exceeds the ideal visibility duration by about 3.52 seconds even though the radio margin is positive.
+2. **Replace workbench and link** changes both drafts. Set the radio duration and the first slot's `transmit_min` to 7.5 to fit this ideal pass. Preview again. Before saving, the browser compares base margin, power, far-field boundary and field strength with the independent Rust implementation. Disagreement blocks the local preview. This check applies to the browser draft, not standalone API requests.
+3. Export mission JSON for recovery, or save a shared revision. Save before switching views. The shared history lists the latest 50 records. Loading one calculates a fresh preview. A digest mismatch means inputs have changed. It does not establish authorship or guarantee identical solvers.
+
+### Engineering limits
+
+- **Radio** uses the existing free-space inputs. Enter additional atmospheric loss, linear polarization angle and fade allowance only once. The polarization loss is −20 log₁₀(cos θ) dB. The rate ceiling is the minimum of the adjusted Shannon capacity, raised-cosine BPSK channel limit and the bit rate at zero adjusted margin. Requested MB excludes coding and protocol overhead. A single field limit at the receiver does not qualify equipment for EMC.
+- **Visibility** uses Earth radius 6371 km, gravitational parameter 398600.4418 km³/s², a stationary observer and a circular overhead track. For elevation mask e and orbit radius r, the half-angle is acos(6371 cos(e)/r) − e. Divide twice this angle by orbital angular speed. Station is a label. This ideal duration ignores rotation, terrain, real orbital elements and acquisition delays. All transmissions must fit within one pass from first start to last end.
+- **Energy** follows 1–96 ordered slots over at most one day. Transmission starts at each slot boundary. Solar power equals panel peak times the slot percentage. Subtract other loads and the active radio bus draw. Multiply surplus by one-way efficiency and divide deficits by it. The minimum includes the initial state and each change in load. Negative energy represents unmet demand. See [power assumptions](POWER.md).
+- **Structure** uses tensile force divided by annular area and linear axial strain. The first fixed-free rod mode is √(E/ρ)/(4L). Check slenderness, supports and material suitability independently. The rod approximation is particularly limited for windows. The mass ranking uses only workbench constraints. Apply mission checks separately to each candidate.
+- **Exposure** compares reported total mass loss and collected volatile condensable material against illustrative 1% and 0.1% thresholds. Dose and UV duration use supplied limits. Oxygen fluence times erosion yield gives lost thickness. No environmental loads are inferred from orbit altitude.
+- **Optics** propagates height and slope in air by a translation followed by thin refraction at each element. A positive focal length converges. Zero system power leaves focal length and back focus undefined. The example gives a 4× afocal telescope. The thin-lens matrix is separate from the three-line window analysis and omits aberrations and vignetting.
+
+### Storage and trust
+
+Send the mission object to `POST /api/missions/preview` for normalized inputs and results. Use `POST /api/missions` to append a snapshot. Read summaries at `GET /api/missions` and individual snapshots at `GET /api/missions/{identifier}`. With [reviewers configured](MATERIALS.md), each archive operation requires a bearer token. All configured reviewers can read the entire archive. The UI clears the credential after each action. Without configured reviewers, access is shared within the deployment. Keep it private. The preview and local MCP tool have no archive write capability. Never put secrets into mission fields. Saving includes all stocks, references and bench data.

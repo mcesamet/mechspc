@@ -21,30 +21,7 @@ from exchange import Exchange, exchange_preview
 from materials import Record, Specification
 from science import Design, Stock
 from studies import Sweep
-
-
-class Radio(Record):
-    frequency_mhz: float = Field(ge=1, le=100000)
-    range_km: float = Field(ge=0.001, le=1e9)
-    radial_kms: float = Field(ge=-100, le=100, description="Positive for recession")
-    phase_index: float = Field(default=1, ge=1, le=100)
-    aperture_m: float = Field(default=1, ge=0.001, le=1000)
-    rolloff: float = Field(default=0, ge=0, le=1)
-    tx_w: float = Field(ge=1e-6, le=1e5)
-    tx_dbi: float = Field(ge=-50, le=100)
-    rx_dbi: float = Field(ge=-50, le=100)
-    losses_db: float = Field(ge=0, le=300)
-    channel_khz: float | None = Field(default=None, ge=0.001, le=1e7)
-    bandwidth_khz: float = Field(ge=0.001, le=1e7)
-    bitrate_kbps: float = Field(ge=0.001, le=1e7)
-    noise_k: float = Field(ge=0.1, le=1e6)
-    required_db: float = Field(ge=-10, le=100)
-    voltage_v: float = Field(ge=0.01, le=1000)
-    efficiency_pct: float = Field(ge=0.01, le=100)
-    overhead_w: float = Field(ge=0, le=1e5)
-    duration_min: float = Field(ge=0, le=1440)
-    load_ohm: float = Field(ge=0.01, le=1e6)
-    line_ohm: float = Field(ge=0.01, le=1e6)
+from mission import Mission, Radio, evaluate_mission
 
 
 class Search(Record):
@@ -144,6 +121,10 @@ EXAMPLES = {
 
 # Only entries in this table can be dispatched. No client-provided URL or method.
 TOOLS = {
+    "preview_mission": (
+        Mission, None,
+        "Compare one mission draft locally. Returns link, energy, exposure, mechanics and optics screens. No storage or hardware access.",
+    ),
     "preview_exchange": (
         Exchange,
         None,
@@ -318,6 +299,8 @@ async def run(name, arguments):
         raise Failure("Input exceeds 256 KiB. Reduce the study size.")
     model, route, _ = TOOLS[name]
     obj = model.model_validate(arguments)
+    if name == "preview_mission":
+        return evaluate_mission(obj)
     if name == "preview_exchange":
         try:
             return exchange_preview(obj)

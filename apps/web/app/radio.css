@@ -121,3 +121,14 @@
     font-size: 18px;
   }
 }
+.mission {padding:18px; margin:0 0 18px; overflow-wrap:anywhere}
+.mission fieldset,.mission dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;min-width:0;padding:0;border:0}
+.mission label {display:grid;gap:6px;min-width:0;font-size:13px}
+.mission input,.mission textarea {width:100%;min-width:0;padding:9px;border:1px solid var(--border);background:var(--ground);color:var(--ink);border-radius:6px}
+.mission details,.mission button,.mission h3 {margin:12px 0}
+.mission-actions {display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+.mission-actions button {margin:0;white-space:normal}
+.mission-results {border-top:1px solid var(--border);margin-top:16px}
+.mission dl div {background:var(--tint);border-radius:8px;padding:12px}
+.mission dd {margin:6px 0 0;font-size:20px;font-weight:600}
+.mission p {color:var(--secondary);line-height:1.55}

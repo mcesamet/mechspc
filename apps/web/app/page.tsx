@@ -725,7 +725,7 @@ export default function Page() {
       </header>
       <main>
         {view === "radio" ? (
-          <Radio />
+          <Radio design={d} apply={next=>{dimensions.current={};set(next);}}/>
         ) : view === "developer" ? (
           <Developer
             design={d}

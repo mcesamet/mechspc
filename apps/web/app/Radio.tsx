@@ -1,4 +1,6 @@
 "use client";
+import { Mission } from "./Mission";
+import type { Design } from "./design";
 import { useEffect, useState } from "react";
 import {
   Antenna,
@@ -39,7 +41,7 @@ const initial = {
   line_ohm: 50,
   load_ohm: 50,
 };
-type Scenario = typeof initial;
+export type Scenario = typeof initial;
 type Key = keyof Scenario;
 type Report = {
   solver: string;
@@ -217,7 +219,7 @@ function Curve({ curve }: { curve: Report["curve"] }) {
   );
 }
 
-export default function Radio() {
+export default function Radio({design,apply}:{design:Design; apply:(d:Design)=>void}) {
   const [draft, update] = useState<Scenario>(initial);
   const [ready, start] = useState(false);
   const [state, set] = useState<{
@@ -315,6 +317,7 @@ export default function Radio() {
           </button>
         </div>
       </div>
+      <Mission design={design} radio={draft} budget={b} restore={(d,r)=>{apply(d);update(r);}}/>
       <div className="rf-layout">
         <div className="panel rf-controls">
           {groups.map(([label, Icon, fields], i) => (

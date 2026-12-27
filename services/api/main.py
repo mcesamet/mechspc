@@ -14,6 +14,7 @@ from library import initialize_library, router
 from materials import Decision, Review, Specification, fingerprint
 from science import CATALOG, Design, Stock, compare, native
 from storage import database
+from mission import Mission, evaluate_mission
 from studies import inspect_design, run_study
 
 
@@ -21,6 +22,8 @@ from studies import inspect_design, run_study
 async def lifespan(app):
     with database() as (db, param):
         initialize_library(db)
+        db.execute("CREATE TABLE IF NOT EXISTS missions (id TEXT PRIMARY KEY, "
+                   "created TEXT, name TEXT, author TEXT, snapshot TEXT)")
         initialize_reviews(db, param)
         db.execute(
             "CREATE TABLE IF NOT EXISTS revisions (id TEXT PRIMARY KEY, created TEXT, snapshot TEXT)"
@@ -133,3 +136,37 @@ def preview_exchange(request: Exchange):
         return exchange_preview(request)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+
+@app.post("/api/missions/preview")
+def preview_mission(mission: Mission):
+    return dict(mission=mission.model_dump(), result=evaluate_mission(mission))
+
+
+@app.post("/api/missions", status_code=201)
+def save_mission(mission: Mission, authorization: str | None = Header(default=None)):
+    author = authenticate(authorization)
+    snapshot = dict(id=str(uuid4()), created=datetime.now(UTC).isoformat(), author=author,
+                    name=mission.name, mission=mission.model_dump(), result=evaluate_mission(mission))
+    with database() as (db, param):
+        db.execute("INSERT INTO missions VALUES (" + ",".join([param]*5) + ")",
+                   (snapshot["id"], snapshot["created"], mission.name, author,
+                    json.dumps(snapshot, allow_nan=False)))
+    return snapshot
+
+
+@app.get("/api/missions")
+def mission_history(authorization: str | None = Header(default=None)):
+    authenticate(authorization)
+    with database() as (db, _):
+        rows = db.execute("SELECT id,created,name,author FROM missions ORDER BY created DESC LIMIT 50")
+        return [dict(id=i, created=c, name=n, author=a) for i,c,n,a in rows.fetchall()]
+
+
+@app.get("/api/missions/{identifier}")
+def mission_revision(identifier: str, authorization: str | None = Header(default=None)):
+    authenticate(authorization)
+    with database() as (db, param):
+        row = db.execute(f"SELECT snapshot FROM missions WHERE id={param}", (identifier,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Unknown mission revision")
+    return json.loads(row[0])
