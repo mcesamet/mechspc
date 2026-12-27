@@ -107,6 +107,15 @@ async def verify(library=False):
         stocks = (await call("glass_catalog", {}))["stocks"]
         assert len(stocks) == 12
         design = results["spacer"]["design"]
+        link = dict(kind="polymer", key="PEEK", formula=refs["items"][0]["formula"])
+        resin = dict(design, humidity_pct=50, stocks=[dict(design["stocks"][0], identity=link)])
+        evidence = dict(family="PEEK", grade="Test", basis="measurement", reference="Trial", method="DSC",
+                        conditions="Test", lower_c=0, upper_c=100, min_rh_pct=0, max_rh_pct=60,
+                        tg_c=63, tg_uncertainty_k=3)
+        doc = dict(format="mechspc.polymer/1",stock=resin["stocks"][0]["name"],evidence=evidence)
+        proposal = await call("preview_exchange", dict(base=resin,format="polymer",text=json.dumps(doc)))
+        polymer = (await call("inspect_design", proposal["design"]))["result"]["rows"][0]
+        assert polymer["identity_report"]["tg_margin_k"] == 0 and polymer["missing"]
         pack = dict(bar_length_mm=100, bar_outer_mm=32, bar_inner_mm=0, trim_mm=4,
                     kerf_mm=1, minimum_packs=3, shipping_usd=5, setup_usd=6, machining_usd=2)
         batch = dict(design, quantity=7, stocks=[dict(design["stocks"][0], pack=pack)])

@@ -108,13 +108,14 @@ with sync_playwright() as pw:
         expect(dialog).to_contain_text("Changes · last_lab_import")
     fmt.select_option("lab")
     calls = []
+    auth = None
 
     def peer(route):
         r = route.request
         headers = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"*"}
         if r.method != "POST":
             return route.fulfill(status=405,headers=headers)
-        assert "authorization" not in r.headers and "x-api-key" not in r.headers
+        assert r.headers.get("authorization") == auth and "x-api-key" not in r.headers
         req = r.post_data_json
         calls.append(req)
         method = req["method"]
@@ -139,6 +140,24 @@ with sync_playwright() as pw:
     expect(text).to_have_value("density 3000 kg/m3")
     assert len(received) == 2
     assert calls[-1]["params"]["arguments"] == {}
+    click("Disconnect MCP")
+    token = dialog.get_by_label("MCP bearer token")
+    url = dialog.get_by_label("Streamable HTTP URL")
+    url.fill("http://127.0.0.1:1/mcp")
+    token.fill("test-mcp-secret")
+    click("List tools")
+    expect(dialog).to_contain_text("Connection failed")
+    expect(token).to_have_value("")
+    url.fill("https://lab.example/mcp")
+    auth = "Bearer test-mcp-secret"
+    token.fill("test-mcp-secret")
+    click("List tools")
+    click("Call read-only tool")
+    expect(token).to_have_value("")
+    click("Replace exchange data with result")
+    click("Disconnect MCP")
+    dialog.get_by_role("combobox", name="Provider", exact=True).select_option("Anthropic")
+    dialog.get_by_label("Model ID").fill("test-model")
     dialog.get_by_label("Map lab data").check()
     samples = [dict(quantity="density",value=3000,unit="kg/m3")]
     for bad in (True,False):
@@ -150,6 +169,7 @@ with sync_playwright() as pw:
             expect(dialog).to_contain_text("Expected only a nonempty")
             expect(dialog.get_by_text("Apply to draft")).to_have_count(0)
     expect(dialog).to_contain_text("model · Anthropic test-model")
+    assert "test-mcp-secret" not in str(received) + str(calls) + p.evaluate("JSON.stringify(localStorage)")
     assert "density 3000 kg/m3" in received[-1][2]["messages"][0]["content"]
     expect(p.locator(".results")).to_contain_text("13.74")
     click("Apply to draft")

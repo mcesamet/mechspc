@@ -60,7 +60,7 @@ Supported FCMat layouts include older INI cards with General and Mechanical sect
 
 ## API and MCP
 
-Read the OpenAPI schema at `GET /api/schema`. Send `POST /api/exchange/preview` with a complete `base` design, a `format` of `project`, `patch`, `dxf`, `materials`, `csv`, `fcmat`, `lab`, `lab_csv` or `fenics`, and the original UTF-8 content in `text`. The response contains `design`, `changed` and `warnings`. For example, with jq, a downloaded project and a partial project file:
+Read the OpenAPI schema at `GET /api/schema`. Send `POST /api/exchange/preview` with a complete `base` design, a `format` of `project`, `patch`, `dxf`, `materials`, `csv`, `fcmat`, `lab`, `lab_csv`, `polymer` or `fenics`, and the original UTF-8 content in `text`. The response contains `design`, `changed` and `warnings`. For example, with jq, a downloaded project and a partial project file:
 
 ```sh
 jq -n --slurpfile p project.json --rawfile t geometry.json \
@@ -117,10 +117,18 @@ Use `measurement`, `simulation`, `model` or `design` for kind. A label makes no 
 
 For the repository's [FEniCSx solver](../services/simulation/thermal.py), pass a downloaded project containing constant thermal properties to the solver. Choose **FEniCSx** and open its output JSON. The adapter checks stock, length, cross-sectional area, conductivity, heat input, peak and 65 nodal rises against the fixed-end analytical solution. It uses the peak as a uniform temperature change for screening. This approximation discards the gradient. It cannot predict constrained stresses or replace the field solution.
 
+## Polymer evidence
+
+1. Link a stock to its exact polymer family in **Identity and grade**. The [sample project](examples/polymer.json) contains a complete synthetic profile.
+2. Choose **Export grade JSON** to share the selected stock's evidence. The envelope contains `format` set to `mechspc.polymer/1`, the exact stock name in `stock` and the [polymer profile](MATERIALS.md#polymer-grade-screening) in `evidence`. Export the project separately for the design environment, thermal curves and review history.
+3. To import, select **Polymer grade evidence** and load the JSON. The API rejects mismatched stock names, families and existing grade labels. Check all conditions, source and retained bulk properties. Applying replaces the entire grade profile and updates the latest transfer receipt. Keep the original laboratory record separately.
+4. For an unstructured report, choose the same format, place the report in Exchange data and enable **Map lab data**. Only explicitly documented fields from a single grade belong in the proposal. A separate extraction prompt asks for matching conditions, explicit units and uncertainty. The wrapper enforces allowed fields, assigns the model reference and labels the basis as `model`. The server validates all values. A preview can be wrong even when structurally valid.
+5. Model-derived profiles block a complete assessment. Verify against the original, correct any values, change the basis and replace the model label with the source citation in **Identity and grade**. Review or save a library version separately. Labels supplied by imported files remain declarations.
+
 ## External MCP and guided mapping
 
-1. Choose the intended import format. Under **External MCP tools**, enter a trusted Streamable HTTP URL over HTTPS or loopback HTTP. The server must support browser CORS and anonymous access. Redirects, credentials in URLs, queries and fragments are blocked.
+1. Choose the intended import format. Under **External MCP tools**, enter a trusted Streamable HTTP URL over HTTPS or loopback HTTP. The server must support browser CORS. Anonymous access works over HTTPS or loopback HTTP. The optional **MCP bearer token** requires HTTPS and permission for the Authorization header. Use a separate short-lived, read-only token scoped to the server. The browser clears the input on connect, retains the credential in memory during the connection and rejects redirects and alternate request URLs. **Disconnect MCP**, changing the endpoint or closing Exchange clears the client credential. Revoke it at the issuer when needed. This flow does not perform OAuth login or refresh. Redirects, credentials in URLs, queries and fragments are blocked.
 2. **List tools** sends client metadata. The first page is filtered to explicit read-only hints without a destructive hint. A malicious server can mislabel a tool. Inspect the input schema, enter only the required JSON arguments and select **Call read-only tool**. No project or model credential is attached automatically.
 3. Review the text or structured result and select **Replace exchange data with result**. Use **Preview import** directly for compatible data. For other formats, remove sensitive information before using a model.
 4. Under **AI assistance**, check **Map lab data**. This sends the entire exchange field (up to 32,000 characters) in place of the ordinary geometry question. Inspect the exact request and verify stock identity. The wrapper separates system instructions from untrusted readings. It gives the model no capability to call tools or choose servers.
-5. **Preview suggestion** accepts only a samples envelope, labels the proposal as model output and validates it against the selected stock through the same API. Compare each number and unit against the original. **Apply to draft** recalculates. Save a revision separately. Model output may be wrong even when its shape and units pass validation.
+5. **Preview suggestion** accepts a samples envelope or the restricted polymer profile for grade mode, labels the proposal as model output and validates it against the selected stock through the same API. Compare each number and unit against the original. **Apply to draft** recalculates. Save a revision separately. Model output may be wrong even when its shape and units pass validation.

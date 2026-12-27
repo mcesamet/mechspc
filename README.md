@@ -18,6 +18,10 @@ Exchange laboratory and simulation values through JSON or CSV. Transfer mass fra
 
 Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
 
+## Check polymer grade evidence
+
+Open the [synthetic polymer study](docs/examples/polymer.json) in **Exchange**. Use **Identity and grade** to inspect the family, test method and supported conditions. Increase the temperature change from 100 K to 120 K to see the uncertainty-adjusted glass transition margin reach zero. [Screening assumptions](docs/MATERIALS.md#polymer-grade-screening) · [Lab transfer and BYOK](docs/EXCHANGE.md#polymer-evidence)
+
 ## Compare supplier orders
 
 Open the [seven-spacer project](docs/examples/procurement.json) in **Exchange**, apply the preview, then choose **Procurement → Preview order**. A $15 bar supplies the order for **$78**. The $12 alternative costs **$85** because it requires a three-bar minimum. The [calculation guide](docs/MATERIALS.md#compare-supplier-orders) explains the shared charges, machining, cut loss, remaining stock and quote checks. These are illustrative estimates. No order is placed.

@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from equations import trace
+from polymers import Humidity, MaterialIdentity, PolymerEvidence, check_link, screen
 from procurement import Pack, order
 from math import isclose, pi
 from pydantic import AfterValidator, Field, model_validator
@@ -133,6 +134,8 @@ class LibraryOrigin(Record):
 
 
 class Stock(Record):
+    identity: MaterialIdentity | None = Field(default=None, exclude_if=lambda v: v is None)
+    polymer: PolymerEvidence | None = Field(default=None, exclude_if=lambda v: v is None)
     pack: Pack | None = Field(default=None, exclude_if=lambda v: v is None)
     curve: TemperatureCurve | None = None
     library_origin: LibraryOrigin | None = None
@@ -153,6 +156,8 @@ class Stock(Record):
 
     @model_validator(mode="after")
     def validate_mixture(self):
+        if self.polymer:
+            check_link(self.identity, self.polymer, self.provenance)
         if (self.min_c is None) != (self.max_c is None) or (
             self.min_c is not None and self.min_c >= self.max_c
         ):
@@ -194,7 +199,7 @@ class Stock(Record):
         if self.review and not self.provenance:
             raise ValueError("A review requires traceable stock")
         if self.optics and self.model_dump(
-            exclude={"price_usd", "library_origin", "curve"}
+            exclude={"price_usd", "library_origin", "curve", "pack"}
         ) != CATALOG.get(self.name):
             raise ValueError("Catalog properties do not match the reference record")
         if self.composition:
@@ -263,6 +268,7 @@ class SourceLink(Record):
 
 
 class Design(Record):
+    humidity_pct: Humidity | None = Field(default=None, exclude_if=lambda v: v is None)
     quantity: int = Field(default=1, ge=1, le=1_000_000, exclude_if=lambda v: v == 1)
     last_lab_import: str | None = Field(default=None, min_length=1, max_length=500, exclude_if=lambda v: v is None)
     source_link: SourceLink | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -462,6 +468,7 @@ def compare(design: Design):
                 and abs(value) <= limit < abs(value) + uncertainty
             ):
                 missing.append(f"{label} margin at 1σ")
+        identity_report = screen(stock, design, missing, exceeded)
         status = review_status(stock)
         if status in ("stale", "disputed") or (
             design.require_review and status != "accepted"
@@ -483,6 +490,7 @@ def compare(design: Design):
         total = sum(moles.values())
         rows.append(
             dict(
+                identity_report=identity_report,
                 review_status=status,
                 review_authenticated=bool(stock.review and stock.review.event_id and status != "stale"),
                 evidence_profile=evidence_profile(stock),
@@ -511,8 +519,8 @@ def compare(design: Design):
         )
     return dict(
         engine="rust" if native else "python",
-        solver="axisymmetric-8",
-        equation_register=trace("axisymmetric-8"),
+        solver="axisymmetric-9",
+        equation_register=trace("axisymmetric-9"),
         volume_mm3=volume,
         rows=rows,
     )

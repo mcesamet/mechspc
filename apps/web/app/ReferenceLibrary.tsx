@@ -3,7 +3,7 @@ import { request, type Design } from "./design";
 import elements from "./elements.json";
 
 type Entry = {
-  kind: string;
+  kind: "polymer" | "chemical" | "mixture";
   name: string;
   formula?: string;
   cas?: string;
@@ -107,6 +107,9 @@ export function ReferenceLibrary({
               ...design.stocks,
               {
                 name,
+                identity: stock.kind === "mixture" ? undefined : {
+                  kind:stock.kind, key:(stock.code ?? stock.cas)!, formula:stock.formula ?? null,
+                },
                 source,
                 density_g_cm3: Number(f.get("density")),
                 cte_um_mk: null,
@@ -254,12 +257,13 @@ export function ReferenceLibrary({
                 {item.source}
                 {item.cid && " · PubChem CID " + item.cid}
               </small>
-              <button
+              {item.kind === "chemical" && (item.cas?.length ?? 0) > 12 ?
+                <p>Database placeholder · no standard CAS link</p> : <button
                 disabled={design.stocks.length >= 30 || item.name.length > 240}
                 onClick={() => select(item)}
               >
                 Use identity
-              </button>
+              </button>}
             </article>
           ))}
           <div className="stock-buttons">

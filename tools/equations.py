@@ -18,6 +18,7 @@ SOURCES = (
     "verification/Audit.lean", "services/api/audit.py",
     THERMAL, "verification/ThermalVectors.lean", "services/api/temperature.py",
     "services/api/test_temperature.py",
+    "services/api/polymers.py", "services/api/reference_index.py", "services/api/identities.json.gz",
     "crates/core/src/lib.rs", "crates/core/src/radio.rs", "crates/native/src/lib.rs",
     "crates/radio/src/main.rs", "services/api/science.py", "services/api/procurement.py", "services/api/equations.py",
     "verification/Physics.lean", "verification/Vectors.lean", "lean-toolchain",

@@ -11,6 +11,7 @@ from main import app
 from exchange import Exchange
 from science import SourceLink
 from procurement import Pack
+from polymers import MaterialIdentity, PolymerEvidence
 from audit import RadioInputs, RadioBudget, RadioReport, Revision
 from materials import Band, Decision, Review, Specification, Thermal
 from science import (
@@ -31,7 +32,7 @@ from test_temperature import profile
 pack = dict(bar_length_mm=100, bar_outer_mm=32, bar_inner_mm=0, trim_mm=4,
             kerf_mm=1, minimum_packs=3, shipping_usd=5, setup_usd=6, machining_usd=2)
 design = dict(
-    profile(), quantity=7,
+    profile(), quantity=7, humidity_pct=45,
     purchase_date="2024-03-01",
     require_review=False,
     shape="spacer",
@@ -64,7 +65,13 @@ revision = dict(revision="a"*64)
 link = dict(application="CAD", document="Part A", revision="A", sha256="c"*64)
 design["source_link"] = link
 design["last_lab_import"] = "Example"
+link_peek = dict(kind="polymer", key="PEEK", formula="C19H12O3")
+grade = dict(family="PEEK", grade=identity["grade"], basis="measurement",
+             reference="Sample", method="DSC", conditions="Dry", lower_c=0, upper_c=160,
+             min_rh_pct=10, max_rh_pct=70, tg_c=143, tg_uncertainty_k=3, degradation_c=400)
 samples = {
+    MaterialIdentity: link_peek,
+    PolymerEvidence: grade,
     Pack: pack,
     SourceLink: link,
     Exchange: dict(base=design, format="project", text="{}"),
@@ -88,7 +95,7 @@ samples = {
     SaveMaterial: dict(stock=stock, expected_version=0),
     Specification: dict(basis="mass", bands=[band], balance="Al"),
     Stock: dict(
-        stock, pack=pack,
+        stock, pack=pack, identity=link_peek, polymer=grade,
         library_origin=dict(id="b" * 32, version=1),
         review=review,
         specification=dict(basis="mass", bands=[band], balance="Al"),

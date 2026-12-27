@@ -37,6 +37,10 @@ class SaveMaterial(Record):
 
 def search_terms(stock):
     terms = [stock.name, stock.source]
+    if stock.identity:
+        terms.extend([stock.identity.key, stock.identity.formula])
+    if stock.polymer:
+        terms.extend([stock.polymer.grade, stock.polymer.reference, stock.polymer.conditions])
     if stock.curve:
         terms.append(stock.curve.reference)
     if stock.provenance:

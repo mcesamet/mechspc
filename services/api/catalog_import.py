@@ -14,6 +14,7 @@ class ImportRequest(Record):
     existing: list[Label] = Field(default_factory=list, max_length=30)
 
 
+LINK = {"identity_kind", "identity_key", "identity_formula"}
 REQUIRED = {"name", "density_g_cm3", "source"}
 NUMBERS = {"density_g_cm3", "cte_um_mk", "price_usd", "min_c", "max_c", "end_cte"}
 IDENTITY = {
@@ -39,7 +40,7 @@ def preview(request: ImportRequest):
             raise ValueError(
                 "Provide unique columns including name, density_g_cm3 and source"
             )
-        unknown = set(header) - REQUIRED - NUMBERS - IDENTITY - Pack.model_fields.keys()
+        unknown = set(header) - REQUIRED - NUMBERS - IDENTITY - Pack.model_fields.keys() - LINK
         if unknown:
             raise ValueError(f"Unknown columns: {', '.join(sorted(unknown))}")
         for cells in reader:
@@ -59,7 +60,9 @@ def preview(request: ImportRequest):
                     key: (int(row[key]) if key == "minimum_packs" else float(row[key]))
                     for key in Pack.model_fields if row.get(key)
                 }
+                link = {key.removeprefix("identity_"): row[key] for key in LINK if row.get(key)}
                 stock = Stock(
+                    identity=link or None,
                     pack=pack or None,
                     name=row["name"],
                     source=row["source"],

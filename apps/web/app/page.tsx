@@ -1,4 +1,5 @@
 "use client";
+import { Grade } from "./Grade";
 import { Procurement } from "./Procurement";
 import { Exchange } from "./Exchange";
 import { TraceFields, traceData } from "./Traceability";
@@ -245,6 +246,8 @@ function Mixture({
                 reference: text("thermal_ref"),
               }
             : null,
+          identity: initial?.identity,
+          polymer: initial?.polymer,
           pack: initial?.pack,
           review: initial?.review,
           library_origin: initial?.library_origin,
@@ -626,6 +629,7 @@ export default function Page() {
   function field(
     key: Exclude<
       keyof Design,
+      | "humidity_pct"
       | "quantity"
       | "source_link"
       | "last_lab_import"
@@ -853,6 +857,11 @@ export default function Page() {
                   <b>{stock.name}</b>
                   <Status row={row} />
                 </div>
+                {row?.identity_report && <small className="gap">
+                  {row.identity_report.key} · {row.identity_report.name} {row.identity_report.grade}
+                  {row.identity_report.tg_margin_k != null && <> · Tg margin {number(row.identity_report.tg_margin_k)} K</>}
+                </small>}
+                {!stock.optics && <button className="link" onClick={() => open("Identity and grade")}>Identity and grade</button>}
                 {row?.diffusivity_m2_s != null && (
                   <small className="gap">
                     Thermal diffusivity · {row.diffusivity_m2_s.toPrecision(4)}{" "}
@@ -1066,6 +1075,9 @@ export default function Page() {
             <X />
           </button>
         </div>
+        {modal === "Identity and grade" && (
+          <Grade design={d} apply={next => { set(next); notice("Identity applied to draft"); open(""); }} />
+        )}
         {modal === "Procurement" && (
           <Procurement design={d} apply={next => { set(next); notice("Order applied to draft"); open(""); }} />
         )}

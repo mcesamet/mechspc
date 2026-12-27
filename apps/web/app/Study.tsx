@@ -115,6 +115,7 @@ export function Study({ design, apply }: Context) {
         "diffusivity_u",
         "sensible_j_kg",
         "quote_status",
+        "humidity_pct", "tg_margin_k",
         "quantity", "purchased_packs", "cut_loss_mm", "unit_usd",
       ],
       ...points.map((p) => [
@@ -133,6 +134,7 @@ export function Study({ design, apply }: Context) {
         p.curve_result?.diffusivity_u,
         p.curve_result?.sensible_j_kg,
         p.quote_status,
+        design.humidity_pct, p.identity_report?.tg_margin_k,
         design.quantity ?? 1,
         ...(p.procurement && !("issue" in p.procurement)
           ? [p.procurement.purchased_packs, p.procurement.cut_loss_mm, p.procurement.unit_usd]

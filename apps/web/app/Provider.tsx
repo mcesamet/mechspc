@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { Design, Row } from "./design";
 
-import { providers, requestBody, complete, proposal } from "./llm";
+import { providers, requestBody, complete, proposal, gradeProposal } from "./llm";
 
-export function Provider({ design, row, data, stage }: { data:string; stage:(value:string)=>void; design: Design; row?: Row }) {
+export function Provider({ design, row, data, stage, gradeMode, clearPreview }: { clearPreview:()=>void; gradeMode:boolean; data:string; stage:(value:string)=>void; design: Design; row?: Row }) {
   const [provider, choose] = useState<keyof typeof providers>("OpenAI");
   const [model, setModel] = useState("");
   const [question, ask] = useState("What engineering checks should I perform before relying on this geometry?");
@@ -25,10 +25,11 @@ export function Provider({ design, row, data, stage }: { data:string; stage:(val
         plan:row?.procurement, cost_usd:row?.cost_usd,
       } : undefined,
       mass_g:row?.mass_g, movement_um:row?.movement_um, question });
-  const payload = requestBody(provider, model, content, map);
+  const payload = requestBody(provider, model, content, map, gradeMode);
   useEffect(() => { show(""); report(""); active.current?.abort(); }, [payload]);
 
   async function send() {
+    if (map) clearPreview();
     const key = secret.current!.value.trim();
     secret.current!.value = "";
     if (!key) return show("Enter your own provider key.");
@@ -53,6 +54,7 @@ export function Provider({ design, row, data, stage }: { data:string; stage:(val
     }}>{Object.keys(providers).map(k => <option key={k}>{k}</option>)}</select></label>
     <label>Model ID<input value={model} disabled={busy} maxLength={120} onChange={e => { setModel(e.target.value); show(""); }} /></label>
     <label><input type="checkbox" checked={map} disabled={busy} onChange={e => { mode(e.target.checked); shareOrder(false); }} />Map lab data</label>
+    {map && gradeMode && <p>Extract a polymer grade profile. Proposed data stays unverified until checked against the original measurement or datasheet.</p>}
     {map ? <p>Sends the entire Exchange data field including any MCP output. Remove confidential information and verify it belongs to {design.stocks[design.selected]?.name}. Limit 32,000 characters.</p> : <label>Question<textarea rows={3} disabled={busy} maxLength={4000} value={question}
       onChange={e => { ask(e.target.value); show(""); }} /></label>}
     {!map && stock?.pack && <label className="trace-toggle">
@@ -68,8 +70,11 @@ export function Provider({ design, row, data, stage }: { data:string; stage:(val
     {reply && <div role="status"><h3>Advisory only · no changes applied</h3>
       <pre className="exchange-data">{reply}</pre>
       {map && <button onClick={() => {
-        try { stage(proposal(reply, design.stocks[design.selected].name, (provider+" "+model.trim()).slice(0,80))); }
-        catch { report("Expected only a nonempty samples array. Check the original data."); }
+        try {
+          const source = (provider+" "+model.trim()).slice(0,80);
+          stage(gradeMode ? gradeProposal(reply, stock.name, source) : proposal(reply, stock.name, source));
+        }
+        catch { report(gradeMode ? "Incomplete or unexpected grade evidence. Check the original source." : "Expected only a nonempty samples array. Check the original data."); }
       }}>Preview suggestion</button>}
       {issue && <p role="alert">{issue}</p>}</div>}
   </section>;

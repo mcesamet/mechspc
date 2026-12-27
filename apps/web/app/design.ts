@@ -20,7 +20,15 @@ export type Pack = {
   setup_usd: number;
   machining_usd: number;
 };
+export type MaterialIdentity = { kind:"polymer"|"chemical"; key:string; formula?:string|null };
+export type PolymerEvidence = {
+  family:string; grade:string; basis:"measurement"|"datasheet"|"model";
+  reference:string; method:string; conditions:string; lower_c:number; upper_c:number;
+  min_rh_pct:number; max_rh_pct:number; tg_c:number; tg_uncertainty_k:number; degradation_c?:number|null;
+};
 export type Stock = {
+  identity?: MaterialIdentity | null;
+  polymer?: PolymerEvidence | null;
   pack?: Pack | null;
   curve?: Curve | null;
   library_origin?: { id: string; version: number } | null;
@@ -102,11 +110,13 @@ export const example = {
   ),
 };
 export type Design = typeof example & {
+  humidity_pct?: number | null;
   quantity?: number;
   last_lab_import?: string | null;
   source_link?: { application: string; document: string; revision?: string | null; sha256?: string | null } | null;
 };
 export type Row = {
+  identity_report?: { key:string; name:string; formula:string|null; grade?:string; tg_margin_k?:number } | null;
   curve_result?: CurveResult | null;
   peak_um: number | null;
   evidence_profile?: Record<string, {basis: string; certificates: string[]}>;

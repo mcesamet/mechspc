@@ -10,13 +10,14 @@ from pydantic import ConfigDict, Field, ValidationError
 from catalog_import import ImportRequest, preview
 from materials import Record
 from science import Design, Stock
+from polymers import apply_evidence
 from laboratory import apply_run, read_csv
 
 
 class Exchange(Record):
     model_config = ConfigDict(str_strip_whitespace=False)
     base: Design
-    format: Literal["project", "patch", "materials", "csv", "fcmat", "dxf", "lab", "lab_csv", "fenics"]
+    format: Literal["project", "patch", "materials", "csv", "fcmat", "dxf", "lab", "lab_csv", "fenics", "polymer"]
     text: str = Field(min_length=1, max_length=2_000_000)
 
 
@@ -114,6 +115,8 @@ def changes(request, warnings):
     base = request.base.model_dump()
     kind = request.format
     text = request.text.removeprefix("\ufeff")
+    if kind == "polymer":
+        return apply_evidence(base, json.loads(text, object_pairs_hook=unique_keys), text, warnings)
     if kind in ("lab", "lab_csv", "fenics"):
         data = read_csv(text) if kind == "lab_csv" else json.loads(text, object_pairs_hook=unique_keys)
         return apply_run(base, data, kind, text, warnings)

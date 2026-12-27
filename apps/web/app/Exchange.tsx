@@ -7,6 +7,7 @@ import { Peer } from "./Peer";
 import { labData, labCSV } from "./lab";
 
 const formats = {
+  polymer: "Polymer grade evidence · JSON",
   lab: "Lab or simulation · JSON",
   lab_csv: "Lab or simulation · CSV",
   fenics: "FEniCSx · fixed-ends-1 JSON",
@@ -67,6 +68,7 @@ export function Exchange({ design, row, apply }: {
     if (!response.ok) throw Error("Material source returned HTTP " + response.status);
     edit(await readText(response.body));
   }
+  const selected = design.stocks[design.selected];
   function save(name: string, content: object) {
     file(name + ".json", JSON.stringify(content, null, 2), "application/json");
   }
@@ -75,6 +77,9 @@ export function Exchange({ design, row, apply }: {
     <div className="exchange-buttons">
       <button disabled={!row} onClick={() => save("project",{ format:"mechspc.project/1", design })}>Download project</button>
       <button disabled={!row} onClick={() => save("materials",{ format:"mechspc.materials/1", stocks:design.stocks })}>Download materials</button>
+      {selected?.polymer && <button disabled={!row} onClick={() => save("polymer",{
+        format:"mechspc.polymer/1", stock:selected.name, evidence:selected.polymer,
+      })}>Export grade JSON</button>}
       <button disabled={!row} onClick={() => save("lab", labData(design))}>Export lab JSON</button>
       <button disabled={!row} onClick={() => {
         try { file("lab.csv", labCSV(labData(design)), "text/csv"); } catch (e) { warn(String(e)); }
@@ -102,6 +107,7 @@ export function Exchange({ design, row, apply }: {
       <button disabled={busy || !url} onClick={() => { edit(""); void run(retrieve); }}>Fetch materials</button>
       <p>The source must allow browser access (CORS). Otherwise download the file and open it here. Check its license and provenance.</p>
     </>}
+    {format === "polymer" && <p>Link the selected stock to its exact polymer family in Identity and grade first. Upload a grade record or use Map lab data to extract grade evidence for review.</p>}
     <label>Exchange data<textarea disabled={busy} value={text} rows={5} maxLength={2000000}
       onChange={e => { edit(e.target.value); reset(); }} /></label>
     <button disabled={busy || !text} onClick={() => run(async () =>
@@ -121,8 +127,8 @@ export function Exchange({ design, row, apply }: {
     </section>}
     <Peer busy={busy} stage={value => { reset(); edit(value); }} />
     <details><summary>AI assistance · BYOK</summary>
-      <Provider design={design} row={row} data={text} stage={value => {
-        if (!busy) void run(async () => show(await post<Preview>("exchange/preview",{ base:design, format:"lab", text:value })));
+      <Provider clearPreview={reset} key={format} gradeMode={format === "polymer"} design={design} row={row} data={text} stage={value => {
+        if (!busy) void run(async () => show(await post<Preview>("exchange/preview",{ base:design, format:format === "polymer" ? "polymer" : "lab", text:value })));
       }} />
     </details>
   </div>;

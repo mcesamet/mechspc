@@ -167,7 +167,7 @@ Select **Material library → Browse chemical references**. Search by name, form
 
 | Collection | Scope |
 |---|---|
-| Chemicals | 74,174 unique CAS identifiers across five input tables, including ions and elements. Formula, reported molar mass and PubChem CID when available. |
+| Chemicals | 74,174 distinct source identifiers across five input tables, including ions and elements. Formula, reported molar mass and PubChem CID when available. |
 | Mixtures | All 90 rows of the bundled source mixture table. Component CAS numbers and separate mass and mole fractions. These are reference compositions, primarily refrigerants and gases. |
 | Polymers | 107 family and variant records in the [family index](../tools/polymers.tsv). Some share a repeat unit. Copolymer ratios, fillers, crosslinking, additives and molecular weight distributions are grade-specific. |
 
@@ -176,3 +176,33 @@ These are identity references. The catalog does not cover every polymer, compoun
 The [builder](../tools/identities.py) reads [chemicals 1.5.2](https://pypi.org/project/chemicals/1.5.2/) under its [MIT license](CHEMICALS-LICENSE.txt). It retains the first named record per CAS from the small PubChem, inorganic, large PubChem, anion and cation tables, in that order. Data is stored in a compressed offline snapshot. The mixture records preserve the source table's references and rounding. Regenerate with `uv run --no-project --python 3.12 --with chemicals==1.5.2 python tools/identities.py` from the repository root. Review changes before distributing a new snapshot.
 
 Use `GET /api/identities?kind=polymer&q=PEEK` for paged lookup. Other kinds are `chemical` and `mixture`. The limit ranges from 1 to 25. The response includes per-kind counts and a filtered total.
+
+## Polymer grade screening
+
+Use the [synthetic PEEK project](examples/polymer.json) with **Exchange → Project or saved revision**. Preview and apply it. Open **Identity and grade** under Analysis. The example uses invented values for software testing. Obtain grade-specific data before evaluating a part.
+
+### Link the correct record
+
+A stock can carry `identity` with `kind` (`polymer` or `chemical`), `key` and an optional `formula`. The same fields in supplier CSV are `identity_kind`, `identity_key` and `identity_formula`. Reference lookup supplies the family code or CAS number. A linked stock remains searchable in the local material library by identifier, supplied formula, grade, conditions and reference.
+
+* Polymer codes are exact and case-sensitive. PE, HDPE, LDPE and UHMWPE all share C2H4. An elemental formula cannot resolve the grade or the polymer structure.
+* Chemical links check the CAS format, check digit and presence in the bundled data. Eight long database identifiers remain searchable but cannot serve as standard CAS links. A catalog match alone cannot authenticate a specimen.
+* A supplied formula must match the catalog string exactly. Alternative spellings, rearranged formulas and missing family formulas require manual review. Omit the formula when no entry is provided. Mixtures keep their component records.
+* An unlinked legacy material retains its original behavior. No grade or thermal limit is inferred from a name. Linking a polymer makes the grade profile necessary for a complete comparison.
+
+### Evaluate the operating path
+
+The optional stock field `polymer` records one grade, its family code, basis, reference, method, test conditions, supported temperature interval and relative humidity interval. Enter a measured glass transition temperature (Tg) and its reported uncertainty in kelvin. Leave evidence unattached when bounds or uncertainty are unknown. A reported degradation onset is optional. A grade must agree with any grade in supplier provenance. A change to the evidence invalidates an earlier stock review.
+
+The operating relative humidity (`humidity_pct`) applies to the entire design. Use a separate study for each environment. Both ends of the temperature path and both humidity boundaries count. The screening margin in kelvin equals **Tg − stated uncertainty − hottest path temperature** using temperatures in °C. The hottest temperature can be the starting temperature during cooling.
+
+| Condition | Decision |
+| --- | --- |
+| Operating temperature or humidity outside the reported interval | Incomplete. Obtain applicable measurements. |
+| Missing humidity, missing grade or model-only evidence | Incomplete. Supply the missing inputs or verify against the original source. |
+| Zero or negative Tg margin | Incomplete. Review the material response around or above the transition. |
+| Reaching or exceeding reported degradation onset | Exceeded. Check the test method, atmosphere and exposure history. |
+
+For the example, Tg is 143 °C and the stated uncertainty is 3 K. At 45% RH, heating from 20 °C to 120 °C leaves a 20 K margin. Heating to 140 °C triggers review. At 61% RH even the original path is outside the supplied humidity interval. Change the temperature in either direction and inspect **Developer → Parameter sweep**. The CSV export includes humidity and Tg margin. Incomplete or exceeded candidates cannot dominate feasible alternatives.
+
+This screening rule leaves physical calculations visible for diagnosis. It does not model moisture uptake, creep, aging, crystallinity, reinforcement, reaction kinetics, decomposition products or useful life. Tg depends on the method and conditioning. Some polymers are used above Tg. A positive margin alone cannot establish service suitability. The Lean checks cover selected physical quantities separately.
