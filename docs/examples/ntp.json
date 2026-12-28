@@ -1,0 +1,12 @@
+{
+  "method": "ntp",
+  "reference": "Lab UTC B (synthetic)",
+  "t1": 2000,
+  "t2": 1800000000000040,
+  "t3": 1800000000000060,
+  "t4": 2120,
+  "rate_ppb": 250,
+  "residual_ppb": 30,
+  "uncertainty_us": 30,
+  "valid_for_us": 3600000000
+}

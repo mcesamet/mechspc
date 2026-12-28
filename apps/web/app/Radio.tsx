@@ -1,5 +1,5 @@
 "use client";
-import { Mission } from "./Mission";
+import { Mission, type MissionDraft } from "./Mission";
 import type { Design } from "./design";
 import { useEffect, useState } from "react";
 import {
@@ -219,25 +219,34 @@ function Curve({ curve }: { curve: Report["curve"] }) {
   );
 }
 
-export default function Radio({design,apply}:{design:Design; apply:(d:Design)=>void}) {
-  const [draft, update] = useState<Scenario>(initial);
-  const [ready, start] = useState(false);
+export default function Radio({ design, apply, scenario, update, restoreLocal, mission, editMission }: {
+  design: Design;
+  apply: (d: Design) => void;
+  scenario?: Scenario;
+  restoreLocal: boolean;
+  update: (value: Scenario) => void;
+  mission?: MissionDraft;
+  editMission: (draft: MissionDraft) => void;
+}) {
+  const draft = scenario ?? initial;
   const [state, set] = useState<{
     input: Scenario;
     report?: Report;
     error?: string;
   }>();
   useEffect(() => {
+    if (scenario) return;
+    if (!restoreLocal) return update(initial);
     try {
       const data = JSON.parse(localStorage.getItem(storageKey) ?? "null");
       const merged = { ...initial, channel_khz: data?.bandwidth_khz ?? initial.channel_khz, ...data };
       if (data && Object.keys(initial).every((k) => Number.isFinite(merged[k])))
-        update(merged);
+        return update(Object.fromEntries(Object.keys(initial).map(k => [k, merged[k]])) as Scenario);
     } catch {}
-    start(true);
-  }, []);
+    update(initial);
+  }, [scenario, update, restoreLocal]);
   useEffect(() => {
-    if (!ready) return;
+    if (!scenario) return;
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       try {
@@ -275,7 +284,7 @@ export default function Radio({design,apply}:{design:Design; apply:(d:Design)=>v
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [draft, ready]);
+  }, [draft, scenario]);
   const current = state?.input === draft ? state : null;
   const report = current?.report,
     b = report?.budget;
@@ -317,7 +326,7 @@ export default function Radio({design,apply}:{design:Design; apply:(d:Design)=>v
           </button>
         </div>
       </div>
-      <Mission design={design} radio={draft} budget={b} restore={(d,r)=>{apply(d);update(r);}}/>
+      <Mission draft={mission} setDraft={editMission} design={design} radio={draft} budget={b} restore={(d,r)=>{apply(d);update(r);}}/>
       <div className="rf-layout">
         <div className="panel rf-controls">
           {groups.map(([label, Icon, fields], i) => (

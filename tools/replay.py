@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services/api"))
 from audit import RadioReport, check_result, verify_radio, verify
 from fastapi import HTTPException
 from science import Design, compare
+from timing import TimingReport, verify_timing
 from equations import REGISTER
 
 
@@ -18,15 +19,20 @@ def dashboard(snapshot):
     revision = previous["register_revision"]
     current = REGISTER["revision"]
     radio = "budget" in data
+    timed = "capture_sha256" in data
     try:
-        evidence = (verify_radio(RadioReport.model_validate(data))
-                    if radio else verify(Design.model_validate(data)))
+        if timed:
+            evidence = verify_timing(TimingReport.model_validate(data))
+        elif radio:
+            evidence = verify_radio(RadioReport.model_validate(data))
+        else:
+            evidence = verify(Design.model_validate(data))
     except HTTPException as exc:
         if exc.status_code not in (409, 503):
             raise
         evidence = {"status": "stale" if exc.status_code == 409 else "unavailable"}
     return {
-        "scope": "submitted radio values" if radio else "selected design checks",
+        "scope": "submitted timing intervals" if timed else "submitted radio values" if radio else "selected design checks",
         "register": "current" if revision == current else "stale",
         "saved_revision": revision,
         "current_revision": current,

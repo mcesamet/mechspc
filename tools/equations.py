@@ -16,6 +16,9 @@ THERMAL = "verification/thermal.csv"
 SOURCES = (
     "crates/core/src/units.rs", "crates/core/tests/precision.csv", "tools/precision.py",
     "verification/Audit.lean", "services/api/audit.py",
+    "verification/Timing.lean", "services/api/timing.py", "apps/web/app/instruments/acquisition.ts",
+    "apps/web/app/strictJson.mjs", "apps/web/app/instruments/adapters.ts",
+    "tools/industrial/clock.py", "services/api/confirmation.py",
     THERMAL, "verification/ThermalVectors.lean", "services/api/temperature.py",
     "services/api/test_temperature.py",
     "services/api/polymers.py", "services/api/reference_index.py", "services/api/identities.json.gz",
@@ -80,6 +83,7 @@ def inputs(path, row):
 
 
 def validate(data):
+    assert (ROOT / "lean-toolchain").read_text().strip() == "leanprover/lean4:v" + data["lean_version"]
     items = data["equations"]
     proof = (ROOT / "verification/Physics.lean").read_text()
     assert len(items) == len({e["id"] for e in items})
@@ -128,13 +132,32 @@ def revision(data):
     return digest.hexdigest()
 
 
+def check_release(release, data):
+    """Compare the pinned compiler and Linux archive to GitHub's stable-release record."""
+    version = data["lean_version"]
+    if (release.get("draft") is not False or release.get("prerelease") is not False
+            or release.get("tag_name") != f"v{version}"):
+        raise ValueError(f"Review the stable Lean release before approving the pinned compiler {version}")
+    archive = f"lean-{version}-linux.tar.zst"
+    digests = [a.get("digest") for a in release["assets"] if a["name"] == archive]
+    installer = (ROOT / "tools/install-lean.sh").read_text()
+    pins = re.findall(r'echo "([0-9a-f]{64})  \$archive"', installer)
+    if len(pins) != 1 or digests != ["sha256:" + pins[0]]:
+        raise ValueError("Lean archive does not match the official SHA-256 digest")
+    print("Stable Lean release and Linux archive match", version, pins[0])
+
+
 if __name__ == "__main__":
     register = json.loads(REGISTER.read_text())
     validate(register)
     current = revision(register)
-    if sys.argv[1:] == ["--refresh"]:
+    if sys.argv[1:] == ["--check-release"]:
+        check_release(json.load(sys.stdin), register)
+    elif sys.argv[1:] == ["--refresh"]:
         register["revision"] = current
         REGISTER.write_text(json.dumps(register, ensure_ascii=False, indent=2) + "\n")
+    elif sys.argv[1:]:
+        sys.exit("Use --refresh or provide the stable release JSON on stdin with --check-release")
     if register["revision"] != current:
         sys.exit("Stale equation evidence. Review changes and follow docs/VERIFICATION.md")
     print("Checked SI dimensions, rational vectors and register", current)

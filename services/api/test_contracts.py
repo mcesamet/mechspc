@@ -18,6 +18,8 @@ from science import SourceLink
 from procurement import Pack
 from polymers import MaterialIdentity, PolymerEvidence
 from audit import RadioInputs, RadioBudget, RadioReport, Revision
+from timing import ClockBasis, ClockObservation, TimingReport
+from confirmation import Confirmation
 from materials import Band, Decision, Review, Specification, Thermal
 from science import (
     ProcessStep, Certificate,
@@ -83,7 +85,18 @@ bench = dict(stock="A", target="movement_um", instrument="Gauge", calibration="T
              zero_um=1, scale=1, calibration_u_um=.2, readings_um=[2,3], binding="a"*64)
 design.update(camera=None,bench=bench)
 mission = json.loads((Path(__file__).resolve().parents[2]/"docs/examples/mission.json").read_text())
+clock = dict(method="ptp", reference="rig A", event=None, anchor_us=1000, utc_us=2000,
+             rate_ppb=-100, residual_ppb=200, uncertainty_us=10, valid_for_us=20000)
+observation = dict(t_us=10000, age_ms=5, lower_us=10987, upper_us=11011, sync=clock,
+                   offset_us=None, uncertainty_us=None)
+timing = dict(channels=[observation, dict(t_us=10500, offset_us=10, uncertainty_us=40,
+                                          lower_us=10470, upper_us=10550, age_ms=0)],
+              expected_channels=2, tolerance_us=1000, bound_us=541, capture_sha256="b"*64)
 samples = {
+    ClockBasis: clock,
+    ClockObservation: observation,
+    TimingReport: timing,
+    Confirmation: dict(subject=timing, evidence_id="b"*64, previous=0, decision="approve", reason="Checked"),
     MissionKey: dict(identifier="12345678-1234-1234-1234-123456789abc"),
     Mission: mission,
     Slot: mission["schedule"][0],

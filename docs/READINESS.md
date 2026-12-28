@@ -1,0 +1,60 @@
+# Stable release readiness
+
+**MECHSPC remains in alpha.** [v0.1.0-alpha.1](https://github.com/mcesamet/mechspc/releases/tag/v0.1.0-alpha.1) is the earlier launcher pre-release. The development branch has newer features. Building launchers or passing a test suite does not authorize a stable release.
+
+## How much work remains
+
+The planning summary covers 34 workstreams across eight phases. Many have a working first implementation and still require validation. The current instrumentation checkpoint is **8.2**, with **eight numbered workstreams after it**. That number cannot predict the number of commits, sprints or weeks until 1.0. The following table shows the outstanding acceptance work. Earlier adapter and clock work also needs physical qualification.
+
+| Stage | Next result needed |
+| --- | --- |
+| 8.3 Display | Benchmark sustained plotting, reduction, delayed and multi-rate streams, latency and loss indicators. Keep acquisition independent of display refresh. |
+| 8.4 Storage | Prove durable indexed recording, recovery after interruption, retention and replay integrity beyond a bounded in-browser file. |
+| 8.5 Calibration | Verify traceability, expiry, correction curves, propagated uncertainty and covariance against calibrated instruments. |
+| 8.6 Digital twins | Bind model and project revisions to channels, define resampling and missing data behavior and validate model residuals. |
+| 8.7 Hardware in the loop | Establish deterministic deadlines, communication loss handling and safe shutdown on isolated equipment. Keep control outside the browser and AI. |
+| 8.8 MCP and BYOK | Evaluate explicit consent, scoped summaries, redaction, retention and model-version records for instrument analysis. |
+| 8.9 Safety and permissions | Independently review isolation, revocation, interlocks, watchdogs and fault responses before considering any actuation. |
+| 8.10 Compatibility | Publish a representative device, firmware, operating system, browser, transport and rate matrix with reproducible measured evidence. |
+
+## Five areas that still require release evidence
+
+These group existing requirements for a stable release. They overlap the numbered workstreams. Each area needs evidence against the same release candidate.
+
+1. **Engineering acceptance.** Name responsible maintainers and independent reviewers for all supported equations. The [register](../services/api/equations.json) has 19 outputs with roles and no recorded independent sign-offs at this checkpoint. Close discrepancies and document unsupported quantities. Arithmetic approval on a run has a narrower scope.
+2. **Measured validation.** Establish physical error and uncertainty budgets for supported materials, camera, radio, power, thermal, timing and sensor models. Reproduce representative CAD and laboratory transfers. Compare a real motor bench and demonstrator against independent references.
+3. **Security and governance.** Review deployment isolation, identity, access control, revocation, Google authorization, provider-data handling, dependency advisories and audit retention. The default workbench assumes a trusted local installation and shared data. An OAuth test double or a reviewer token alone cannot qualify an enterprise deployment.
+4. **Reliability and recovery.** Test sustained workloads, high-rate acquisition, interruptions, resource pressure and supported upgrades. Restore real deployment backups in isolation and verify recovered projects, review events and library versions. CI rehearses recovery against synthetic data.
+5. **Distribution and release review.** Verify installation, upgrades and rollback on each supported platform, obtain signing and notarization where applicable, and get independent acceptance of the release candidate. Development launchers remain unsigned and require Docker.
+
+## What the numerical evidence supports
+
+The numerical thresholds below apply to individual comparisons. They do not specify accuracy in a real installation.
+
+| Check | Evidence at this checkpoint | Interpretation |
+| --- | --- | --- |
+| Formal statements | 30 rational theorems and seven integer clock theorems, replayed with Lean 4.37.1 | Identities and bounds under stated assumptions |
+| Rust model fixture | Four rows × 16 quantities, relative threshold 2 × 10⁻¹³, exact at zero | Detects changes to shared definitions, units or implementation |
+| Python thermal fixture | Five synthetic paths × three results | Selected interpolation and heat calculations |
+| Live checks | Up to eight selected design quantities and 15 radio quantities with relative tolerance 2 × 10⁻¹² and zero absolute tolerance | A skipped quantity is shown separately and blocks arithmetic approval |
+| Clock checks | Two endpoints per observed channel plus span and threshold decision, exact integer agreement | With supplied bounds, every possible sample instant lies in the computed envelope. A matched failure is still outside tolerance. |
+| Independent timing cases | 768 synthetic observations in 12 sets compared against rational interval endpoints, plus browser replay with reordered packets | Tests signed drift, rounding and common time comparison. Hardware accuracy remains unmeasured. |
+
+### Reproduce an end-to-end comparison
+
+With a current local stack running on port 3000, run `python tools/precision_report.py`. Use `--port` for another local port. The script sends ten synthetic radio scenarios, verifies that input values survive the HTTP round trip and compares 50 Rust outputs against [mpmath fixtures](../crates/core/tests/precision.csv) generated at 100 decimal digits and rounded to binary64. It also checks 150 live Lean quantities.
+
+The table records one Linux run of this revision. The maxima describe this sample only. Slight differences can occur across platforms.
+
+| Quantity | Largest observed difference | Regression threshold |
+| --- | ---: | ---: |
+| Free-space path loss | 2.84 × 10⁻¹⁴ dB | 2 × 10⁻¹² dB |
+| Received level | 2.84 × 10⁻¹⁴ dB | 2 × 10⁻¹² dB |
+| Mismatch loss | 1.78 × 10⁻¹⁶ relative | 2 × 10⁻¹³ relative |
+| Channel capacity | 7.01 × 10⁻¹⁵ relative | 2 × 10⁻¹³ relative |
+| BPSK bit-error probability | 2.37 × 10⁻¹² relative | 1 × 10⁻¹⁰ relative |
+| Live Lean radio comparisons | 1.30 × 10⁻¹⁵ relative to exact rationals | 2 × 10⁻¹² relative to the rounded reference |
+
+Five mismatch cases and three bit-error cases have a binary64 reference of zero and require exact agreement. Underflow can produce zero even when a mathematical probability is positive. The reference scenarios use idealized models. Losses in an actual radio link, sensor bias, material variability and environmental uncertainty need separate measurements.
+
+See [verification procedure](VERIFICATION.md), [instrument qualification](INSTRUMENTS.md#independent-check-and-physical-qualification), [architecture](ARCHITECTURE.md) and [project recovery](PROJECTS.md).

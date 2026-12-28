@@ -1,0 +1,12 @@
+{
+  "method": "ptp",
+  "reference": "Lab UTC A (synthetic)",
+  "t1": 1800000000000000,
+  "t2": 1010,
+  "t3": 1100,
+  "t4": 1800000000000120,
+  "rate_ppb": -100,
+  "residual_ppb": 20,
+  "uncertainty_us": 5,
+  "valid_for_us": 3600000000
+}

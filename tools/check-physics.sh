@@ -9,6 +9,7 @@ if grep -nE '\b(sorry|admit|axiom|unsafe|native_decide)\b' verification/*.lean; 
 fi
 lake build
 lake env leanchecker Physics
+lake env leanchecker Timing
 scratch=$(mktemp)
 trap 'rm -f "$scratch"' EXIT
 lake env lean --run verification/Vectors.lean > "$scratch"

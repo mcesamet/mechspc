@@ -1,4 +1,5 @@
 import Physics
+import Timing
 open Physics
 
 -- Inputs are signed numerator / positive denominator pairs, never Lean code.
@@ -36,12 +37,34 @@ def audit (args : List String) : Option (List Rat) := do
     return basic ++ [focus len blue, focus len d, focus len red, focus len blue - focus len red]
   | _ => none
 
+-- Fixed-width numeric groups. A legacy offset uses a zero anchor and rate.
+def intervals : List Int → Option (List Timing.Interval)
+  | [] => some []
+  | t :: anchor :: utc :: rate :: err :: residual :: life :: rest => do
+    let dt := t - anchor
+    guard (0 ≤ anchor && 0 ≤ dt && dt ≤ life && 0 ≤ err && 0 ≤ residual)
+    let box := Timing.corrected (utc + dt) err (dt * rate) (dt * residual)
+    guard (0 ≤ box.lo && box.hi ≤ 9007199254740991)
+    return box :: (← intervals rest)
+  | _ => none
+
+def timingAudit (args : List String) : Option (List Rat) := do
+  let tolerance :: samples ← args.mapM String.toInt? | none
+  let first :: rest ← intervals samples | none
+  guard (0 ≤ tolerance && !rest.isEmpty && rest.length < 64)
+  let span := Timing.width (Timing.envelope first rest)
+  let endpoints := (first :: rest).flatMap fun box => [box.lo, box.hi]
+  return (span :: (if span ≤ tolerance then 1 else 0) :: endpoints).map fun (x : Int) => (x : Rat)
+
 def main (args : List String) : IO UInt32 := do
-  let result := match args with
+  let report := args.head? == some "--report"
+  let result := match (if report then args.drop 1 else args) with
+    | "timing" :: rest => timingAudit rest
     | "radio" :: rest => radioAudit rest
-    | _ => audit args
+    | design => audit design
   match result with
   | none => return 2
   | some values =>
+    if report then IO.println Lean.versionString
     for x in values do IO.println s!"{x.num}/{x.den}"
     return 0

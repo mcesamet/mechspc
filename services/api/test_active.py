@@ -50,7 +50,7 @@ def test_lean_never_silently_passes(monkeypatch):
     with TestClient(app) as client:
         for stdout in ["1/1\n" * 4, "", "1/0\n" * 4]:
             monkeypatch.setattr(
-                audit.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout=stdout)
+                audit.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout="4.37.1\n" + stdout)
             )
             result = client.post("/api/verify", json=example())
             if stdout.startswith("1/1"):

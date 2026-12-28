@@ -2,7 +2,8 @@
 
 from fractions import Fraction
 from functools import lru_cache
-from hashlib import file_digest
+from hashlib import file_digest, sha256
+import json
 from math import isclose
 from pathlib import Path
 from shutil import which
@@ -66,11 +67,14 @@ def check_result(design, result):
         for line, shift in zip("FdC", row["optical"]["shifts_um"], strict=True):
             actual[f"focus_{line}_um"] = shift
         actual["spread_um"] = row["optical"]["spread_um"]
-    return check_values(inputs, actual, result["solver"], result["engine"], stock.name)
+    return check_values(design, inputs, actual, result["solver"], result["engine"], stock.name)
 
 
 class NumericFields(BaseModel):
-    model_config = ConfigDict(strict=True, allow_inf_nan=False)
+    # Bind the remaining numeric scenario/budget fields to the review as
+    # context. Only explicitly declared fields enter the Lean argument order.
+    model_config = ConfigDict(strict=True, allow_inf_nan=False, extra="allow")
+    __pydantic_extra__: dict[str, float | bool | None] = Field(init=False)
 
 
 class RadioInputs(NumericFields):
@@ -126,33 +130,37 @@ def verify_radio(report: RadioReport):
         raise HTTPException(409, "Radio and checker equation revisions differ")
     # Model order is the fixed protocol in Audit.lean. Preserve binary64 values,
     # especially efficiency immediately below 100 percent.
-    inputs = list(map(Fraction, report.scenario.model_dump().values()))
-    actual = report.budget.model_dump()
+    inputs = [Fraction(getattr(report.scenario, name)) for name in RadioInputs.model_fields]
+    actual = {name: getattr(report.budget, name) for name in RadioBudget.model_fields}
     actual = {
         ("noise_w" if k == "noise_dbm" else k):
         (10 ** ((v - 30) / 10) if k == "noise_dbm" else v)
         for k, v in actual.items()
     }
-    return check_values(inputs, actual, report.solver, "submitted radio budget", None, ("radio",))
+    return check_values(report, inputs, actual, report.solver, "submitted radio budget", None, ("radio",))
 
 
-def check_values(inputs, actual, solver, engine, stock, prefix=()):
-    fractions = list(prefix) + [f"{x.numerator}/{x.denominator}" for x in inputs]
+def check_values(subject, inputs, actual, solver, engine, stock, prefix=(), *, integer=False):
+    tolerance = 0 if integer else RELATIVE
+    args = list(prefix) + [str(x) if integer else f"{x.numerator}/{x.denominator}" for x in inputs]
     try:
         binary = Path(BINARY)
         stat = binary.stat()
         digest = checker_digest(binary, stat.st_ino, stat.st_mtime_ns, stat.st_size)
         process = subprocess.run(
-            [str(binary), *fractions],
+            [str(binary), "--report", *args],
             check=True,
             capture_output=True,
             text=True,
             timeout=3,
         )
-        values = process.stdout.splitlines()
-        if len(values) != len(actual):
+        version, *values = process.stdout.splitlines()
+        if version != REGISTER["lean_version"] or len(values) != len(actual):
             raise ValueError
-        references = [float(Fraction(x)) for x in values]
+        rationals = [Fraction(x) for x in values]
+        if integer and any(r.denominator != 1 for r in rationals):
+            raise ValueError
+        references = [int(x) if integer else float(x) for x in rationals]
     except (
         OSError,
         subprocess.SubprocessError,
@@ -169,17 +177,18 @@ def check_values(inputs, actual, solver, engine, stock, prefix=()):
             actual=value,
             reference=ref,
             exact=exact,
-            agrees=isclose(value, ref, rel_tol=RELATIVE, abs_tol=0),
+            agrees=value == ref if integer else isclose(value, ref, rel_tol=tolerance, abs_tol=0),
         )
         for (key, value), ref, exact in zip(actual.items(), references, values)
         if value is not None
     ]
-    return dict(
+    evidence = dict(
+        lean_version=version,
         checker_sha256=digest,
-        relative_tolerance=RELATIVE,
+        relative_tolerance=tolerance,
         absolute_tolerance=0,
         register_revision=REGISTER["revision"],
-        checker_arguments=fractions,
+        checker_arguments=args,
         solver=solver,
         engine=engine,
         stock=stock,
@@ -191,3 +200,7 @@ def check_values(inputs, actual, solver, engine, stock, prefix=()):
         checks=checks,
         skipped=[key for key, value in actual.items() if value is None],
     )
+    # Approval applies only to this normalized input, check set, binary and register.
+    raw = json.dumps([subject.model_dump(mode="json"), evidence],
+                     sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return dict(evidence, evidence_id=sha256(raw.encode()).hexdigest())

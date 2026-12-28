@@ -1,0 +1,51 @@
+{
+  "format": "mechspc.capture/1",
+  "origin": "simulated",
+  "packets": [
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder A\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"seq\":0,\"clock\":\"source\",\"t_us\":600001100,\"value\":2400,\"sync\":{\"method\":\"ptp\",\"reference\":\"Lab UTC A (synthetic)\",\"anchor_us\":1100,\"utc_us\":1800000000000104,\"rate_ppb\":-100,\"residual_ppb\":20,\"uncertainty_us\":21,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600001000,
+      "elapsed_ms": 0
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply B\",\"channel\":\"Voltage\",\"unit\":\"V\",\"seq\":0,\"clock\":\"source\",\"t_us\":600002150,\"value\":24.0,\"sync\":{\"method\":\"ntp\",\"reference\":\"Lab UTC B (synthetic)\",\"anchor_us\":2120,\"utc_us\":1800000000000110,\"rate_ppb\":250,\"residual_ppb\":30,\"uncertainty_us\":81,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600001000,
+      "elapsed_ms": 0
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder A\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"seq\":1,\"clock\":\"source\",\"t_us\":600051102,\"value\":2405,\"sync\":{\"method\":\"ptp\",\"reference\":\"Lab UTC A (synthetic)\",\"anchor_us\":1100,\"utc_us\":1800000000000104,\"rate_ppb\":-100,\"residual_ppb\":20,\"uncertainty_us\":21,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600051000,
+      "elapsed_ms": 50
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply B\",\"channel\":\"Voltage\",\"unit\":\"V\",\"seq\":1,\"clock\":\"source\",\"t_us\":600102151,\"value\":24.01,\"sync\":{\"method\":\"ntp\",\"reference\":\"Lab UTC B (synthetic)\",\"anchor_us\":2120,\"utc_us\":1800000000000110,\"rate_ppb\":250,\"residual_ppb\":30,\"uncertainty_us\":81,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600101000,
+      "elapsed_ms": 100
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder A\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"seq\":2,\"clock\":\"source\",\"t_us\":600101100,\"value\":2410,\"sync\":{\"method\":\"ptp\",\"reference\":\"Lab UTC A (synthetic)\",\"anchor_us\":1100,\"utc_us\":1800000000000104,\"rate_ppb\":-100,\"residual_ppb\":20,\"uncertainty_us\":21,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600101000,
+      "elapsed_ms": 100
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder A\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"seq\":1,\"clock\":\"source\",\"t_us\":600071100,\"value\":2405,\"sync\":{\"method\":\"ptp\",\"reference\":\"Lab UTC A (synthetic)\",\"anchor_us\":1100,\"utc_us\":1800000000000104,\"rate_ppb\":-100,\"residual_ppb\":20,\"uncertainty_us\":21,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600121000,
+      "elapsed_ms": 120
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder A\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"seq\":3,\"clock\":\"source\",\"t_us\":600151101,\"value\":2415,\"sync\":{\"method\":\"ptp\",\"reference\":\"Lab UTC A (synthetic)\",\"anchor_us\":1100,\"utc_us\":1800000000000104,\"rate_ppb\":-100,\"residual_ppb\":20,\"uncertainty_us\":21,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600151000,
+      "elapsed_ms": 150
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Encoder A\",\"channel\":\"Speed\",\"unit\":\"rpm\",\"seq\":4,\"clock\":\"source\",\"t_us\":600201100,\"value\":2420,\"sync\":{\"method\":\"ptp\",\"reference\":\"Lab UTC A (synthetic)\",\"anchor_us\":1100,\"utc_us\":1800000000000104,\"rate_ppb\":-100,\"residual_ppb\":20,\"uncertainty_us\":21,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600201000,
+      "elapsed_ms": 200
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"Supply B\",\"channel\":\"Voltage\",\"unit\":\"V\",\"seq\":2,\"clock\":\"source\",\"t_us\":600202150,\"value\":24.02,\"sync\":{\"method\":\"ntp\",\"reference\":\"Lab UTC B (synthetic)\",\"anchor_us\":2120,\"utc_us\":1800000000000110,\"rate_ppb\":250,\"residual_ppb\":30,\"uncertainty_us\":81,\"valid_for_us\":3600000000}}",
+      "received_us": 1800000600201000,
+      "elapsed_ms": 200
+    }
+  ]
+}

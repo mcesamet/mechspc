@@ -21,15 +21,41 @@ const fields = {
 } as const;
 
 type Key = keyof typeof fields;
-type Inputs = Record<Key, number> & {
-  design: Design;
-  radio: Scenario;
+export type MissionSettings = Record<Key, number> & {
   name: string;
   station: string;
   schedule: unknown[];
   lenses?: unknown[];
   exposure?: unknown;
 };
+type Inputs = MissionSettings & { design: Design; radio: Scenario };
+export type MissionDraft = Record<keyof MissionSettings, string>;
+
+export function missionDraft(m: MissionSettings): MissionDraft {
+  return {
+    ...Object.fromEntries(Object.keys(fields).map(k => [k, String(m[k as Key])])),
+    name: m.name, station: m.station,
+    schedule: json(m.schedule), lenses: json(m.lenses ?? []), exposure: json(m.exposure ?? null),
+  } as MissionDraft;
+}
+
+export function missionSettings(draft: MissionDraft): MissionSettings {
+  const values = Object.fromEntries(Object.keys(fields).map(k => {
+    const v = draft[k as Key];
+    if (!v || !Number.isFinite(Number(v))) throw Error("Fill in " + fields[k as Key][0]);
+    return [k, Number(v)];
+  })) as Record<Key, number>;
+  return {
+    ...values, name: draft.name, station: draft.station,
+    schedule: JSON.parse(draft.schedule), lenses: JSON.parse(draft.lenses),
+    exposure: JSON.parse(draft.exposure),
+  };
+}
+
+function readDraft(form: HTMLFormElement) {
+  return Object.fromEntries(new FormData(form)) as MissionDraft;
+}
+
 type Result = {
   input_digest: string;
   issues: string[];
@@ -66,6 +92,8 @@ type Props = {
   design: Design;
   radio: Scenario;
   budget?: Record<string, number>;
+  draft?: MissionDraft;
+  setDraft: (draft: MissionDraft) => void;
   restore: (d: Design, r: Scenario) => void;
 };
 
@@ -82,8 +110,7 @@ function schedule(minutes: number) {
 
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
-export function Mission({ design, radio, budget, restore }: Props) {
-  const [draft, setDraft] = useState<Inputs>();
+export function Mission({ design, radio, budget, restore, draft, setDraft }: Props) {
   const [version, bump] = useState(0);
   const [pending, show] = useState<Preview>();
   const [history, list] = useState<Revision[]>();
@@ -157,27 +184,17 @@ export function Mission({ design, radio, budget, restore }: Props) {
       </p>
       <form
         key={version}
-        onChange={() => {
+        onChange={(e) => {
+          setDraft(readDraft(e.currentTarget));
           show(undefined);
           report("");
         }}
         onSubmit={(e) => {
           e.preventDefault();
-          const form = new FormData(e.currentTarget);
+          const form = readDraft(e.currentTarget);
+          setDraft(form);
           void run(async () => {
-            const values = Object.fromEntries(
-              Object.keys(fields).map((k) => [k, Number(form.get(k))]),
-            ) as Record<Key, number>;
-            await inspect({
-              ...values,
-              design,
-              radio,
-              name: String(form.get("name")),
-              station: String(form.get("station")),
-              schedule: JSON.parse(String(form.get("schedule"))),
-              lenses: JSON.parse(String(form.get("lenses"))),
-              exposure: JSON.parse(String(form.get("exposure"))),
-            });
+            await inspect({ ...missionSettings(form), design, radio });
           });
         }}
       >
@@ -225,7 +242,7 @@ export function Mission({ design, radio, budget, restore }: Props) {
             disabled={busy}
             required
             rows={6}
-            defaultValue={json(draft?.schedule ?? schedule(radio.duration_min))}
+            defaultValue={draft?.schedule ?? json(schedule(radio.duration_min))}
           />
         </label>
         <details>
@@ -236,7 +253,7 @@ export function Mission({ design, radio, budget, restore }: Props) {
               disabled={busy}
               name="lenses"
               rows={4}
-              defaultValue={json(draft?.lenses ?? [])}
+              defaultValue={draft?.lenses ?? json([])}
             />
           </label>
           <label>
@@ -245,7 +262,7 @@ export function Mission({ design, radio, budget, restore }: Props) {
               disabled={busy}
               name="exposure"
               rows={4}
-              defaultValue={json(draft?.exposure ?? null)}
+              defaultValue={draft?.exposure ?? json(null)}
             />
           </label>
         </details>
@@ -390,7 +407,7 @@ export function Mission({ design, radio, budget, restore }: Props) {
                 disabled={busy}
                 onClick={() => {
                   const m = preview.mission;
-                  setDraft(m);
+                  setDraft(missionDraft(m));
                   bump((v) => v + 1);
                   restore(m.design, {
                     ...m.radio,

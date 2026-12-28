@@ -202,3 +202,70 @@ class Industrial(unittest.TestCase):
             out.write_bytes(b"keep me")
             self.assertNotEqual(run("--events", EVENTS, "--output", out).returncode, 0)
             self.assertEqual(out.read_bytes(), b"keep me")
+
+    def test_clock_exchanges_and_hardware_trigger(self):
+        from tools.industrial.clock import reference, validate
+
+        cases = {"ntp": (2120, 1800000000000110, 81), "ptp": (1100, 1800000000000104, 21)}
+        study = parse((EXAMPLES / "clock-study.json").read_bytes())
+        for method, result in cases.items():
+            data = parse((EXAMPLES / (method + ".json")).read_bytes())
+            sync = reference(data)
+            self.assertEqual((sync["anchor_us"], sync["utc_us"], sync["uncertainty_us"]), result)
+            self.assertIn(sync, [parse(p["raw"])["sync"] for p in study["packets"]])
+            run = subprocess.run([sys.executable, "-m", "tools.industrial.clock"],
+                                 input=json.dumps(data), text=True, capture_output=True, check=True)
+            self.assertEqual(parse(run.stdout), sync)
+            for change in [{"t1": -1}, {"t2": data["t3"] + 1}, {"t3": 0}, {"method": "gps"},
+                           {"t1": 1, "t2": 2, "t3": 10, "t4": 3},
+                           {"rate_ppb": 1000001}, {"residual_ppb": -1},
+                           {"valid_for_us": 86400000001}, {"uncertainty_us": 1.2}]:
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    reference(dict(data, **change))
+            for change in [{"event": "extra"}, {"method": "trigger"}, {"method": "n/a"},
+                           {"anchor_us": -1}, {"utc_us": 0}, {"reference": " no"}]:
+                with self.assertRaises(ValueError):
+                    validate(dict(sync, **change))
+            with self.assertRaises(ValueError):
+                validate(sync, sync["anchor_us"] - 1)
+        event = dict(sync, method="trigger", event="rising-3")
+        self.assertEqual(reference(event), event)
+        bad = subprocess.run([sys.executable, "-m", "tools.industrial.clock"],
+                             input=b" " * 4097, capture_output=True)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn(b"4096", bad.stderr)
+
+    def test_only_source_clock_metadata_is_accepted(self):
+        from tools.industrial.clock import reference
+
+        sync = reference(parse((EXAMPLES / "ptp.json").read_bytes()))
+        source = self.sources["Supply"]
+        frame = self.frames[1]
+        payload = dict(parse(frame["payload"]), seq=1, t_us=1200, sync=sync)
+        for key in ("offset_us", "uncertainty_us"):
+            payload.pop(key, None)
+
+        def receive(src, **changes):
+            return translate(src, dict(frame, payload=json.dumps(dict(payload, **changes))), 0, 0)
+
+        for reading in receive(source):
+            self.assertEqual(reading["sync"], sync)
+            self.assertNotIn("offset_us", reading)
+        self.assertEqual(receive(source, t_us=4000000000)[0]["sync"], sync)
+        for change in [{"offset_us": 0}, {"uncertainty_us": 0}, {"sync": None}, {"t_us": 1}]:
+            with self.assertRaises(ValueError):
+                receive(source, **change)
+        with self.assertRaises(ValueError):
+            receive(dict(source, source_time=False))
+        doc = parse(MAP.read_bytes())
+        node = doc["sources"][2]
+        node["sync"] = sync
+        opc = configuration(json.dumps(doc))["Bearing"]
+        self.assertEqual(translate(opc, dict(self.frames[2], source_us=1200), 0, 0)[0]["sync"], sync)
+        node["sync"] = dict(sync, method="trigger", event="edge")
+        with self.assertRaises(ValueError):
+            configuration(json.dumps(doc))
+        del node["sync"]
+        doc["sources"][1]["channels"][0]["field"] = "sync"
+        with self.assertRaises(ValueError):
+            configuration(json.dumps(doc))

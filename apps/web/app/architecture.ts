@@ -1,0 +1,80 @@
+// Keep the map in one place for the Developer view and the standalone diagram.
+export const lanes = [
+  {
+    title: "Measurement path",
+    sub: "Read-only inputs",
+    color: "#087769",
+    tint: "#e2f5ee",
+    nodes: [
+      ["01", "Field equipment", "Motors and lab sensors", "Modbus · MQTT · OPC UA · CAN", "Industrial equipment sends observations through approved measurement interfaces. Live CAN uses Linux SocketCAN. No device actuation is exposed.", "INDUSTRIAL.md"],
+      ["02", "Source adapters", "Python gateway or Web Serial", "Mapped channels and units", "The gateway normalizes registers, MQTT messages, OPC UA readings and CAN frames. A compatible serial device can instead stream JSON lines directly to the browser.", "INDUSTRIAL.md#map-a-source"],
+      ["03", "Instruments", "PTP · NTP · trigger evidence", "Drift, jitter and clock bounds", "The tab checks completeness, sequence and timing. Frozen snapshots can send interval evidence and a capture checksum to the verification API. Readings stay in the tab unless exported.", "INSTRUMENTS.md#clock-evidence"],
+      ["04", "Local recorder", "Bounded capture and replay", "Optional project attachment", "The browser can export or attach a frozen capture. A separate gateway process can write local stream and replay files. No instrument data is sent automatically to an AI provider.", "INSTRUMENTS.md#what-the-timing-indicator-means"],
+    ],
+  },
+  {
+    title: "Design path",
+    sub: "Engineering inputs",
+    color: "#2557ad",
+    tint: "#e9efff",
+    nodes: [
+      ["05", "Engineering files", "CAD · stock · laboratory data", "STEP tool · DXF · CSV · JSON", "MECHSPC imports supported geometry and properties. Keep the full upstream assembly and constraints in the source CAD application.", "EXCHANGE.md"],
+      ["06", "Workbench", "Next.js · React · Three.js", "Compare, inspect and revise", "The local browser edits a design, previews material and camera studies, and routes requests to the design and radio services.", "ENGINE.md"],
+      ["07", "Design API", "FastAPI · Python · PyO3", "Rust kernels and study models", "The design API validates inputs and evaluates stocks, optics, procurement and mission scenarios. A Python fallback is available without the native library.", "ENGINE.md#development"],
+      ["08", "Revision store", "PostgreSQL in Compose", "SQLite in standalone mode", "The database stores designs, stock versions, shared missions and review events. Decisions about checked arithmetic are bound to a specific input, checker build and equation register.", "MATERIALS.md"],
+    ],
+  },
+  {
+    title: "Calculation checks",
+    sub: "Selected quantities",
+    color: "#6447aa",
+    tint: "#f0ebfb",
+    nodes: [
+      ["09", "Radio & power", "Link and electrical inputs", "Mission and station studies", "The browser submits radio scenarios to the radio service. Mission studies combine the radio inputs and current design through the design API.", "RADIO.md"],
+      ["10", "Radio service", "Axum · Tokio · Rust core", "Link budget and DC power", "The radio service returns its report to the browser. The browser forwards the report to the verification API for a separate calculation.", "RADIO.md"],
+      ["11", "Verification API", "Compare solver and reference", "Review specific calculations", "FastAPI sends numerical inputs to the Lean executable. It records authenticated arithmetic decisions only after rerunning and matching the evidence. Results are separate from engineering acceptance.", "VERIFICATION.md#live-lean-calculation-checks"],
+      ["12", "Lean 4.37.1", "Rational and integer checks", "Proof replay in CI", "Lean checks the stated identities. Live comparisons test selected outputs against a separate implementation. They do not establish sensor accuracy or engineering acceptance.", "VERIFICATION.md"],
+    ],
+  },
+  {
+    title: "Optional connections",
+    sub: "Independent interfaces",
+    color: "#955516",
+    tint: "#faefdd",
+    nodes: [
+      ["13", "MCP bridge", "Local stdio to API routes", "Scoped read-only tools", "An external assistant can request calculations over the local bridge. Protected mission summaries and stock access are disabled by default.", "MCP.md"],
+      ["14", "BYOK & peers", "User-authorized requests", "Provider or external MCP", "Provider calls and connections to other MCP servers are separate from the local bridge. Review the proposed data before sending or applying it.", "AI_EVALUATION.md"],
+      ["15", "Scientific workers", "Offline file exchange", "Thermal, RF and solver checks", "Optional scientific and thermal containers run separately using exported data or independent reference cases. Their dependencies are isolated from the UI.", "SIMULATION.md"],
+      ["16", "Project files", "Local .mechspc · Google Drive", "Checksum and import preview", "Project files hold inputs and optional captures. Google sign-in is optional. The browser verifies each new Drive copy by reading it back. Importing a project never starts a device.", "PROJECTS.md"],
+    ],
+  },
+] as const;
+
+// The arrows describe the direction of the primary request or data handoff.
+export const edges = [
+  ["01", "02", "Measurements"],
+  ["02", "03", "Browser stream"],
+  ["02", "04", "Local gateway recording"],
+  ["03", "04", "Capture"],
+  ["04", "03", "Replay"],
+  ["03", "11", "Frozen timing evidence"],
+  ["04", "16", "Optional attachment"],
+  ["05", "06", "File import"],
+  ["06", "07", "Compare and exchange"],
+  ["06", "11", "Selected design checks"],
+  ["07", "08", "Revision and catalog storage"],
+  ["07", "11", "Saved calculation checks"],
+  ["09", "07", "Mission study"],
+  ["09", "10", "Link scenario"],
+  ["10", "11", "Budget forwarded by browser"],
+  ["11", "08", "Reviewer decisions"],
+  ["11", "12", "Exact reference request"],
+  ["13", "07", "Read-only API"],
+  ["13", "10", "Read-only radio calculation"],
+  ["06", "14", "User-selected context"],
+  ["14", "06", "Proposal for review"],
+  ["15", "05", "Laboratory exchange file"],
+  ["06", "16", "Design snapshot"],
+  ["09", "16", "Radio and mission settings"],
+  ["16", "06", "Validated import"],
+] as const;

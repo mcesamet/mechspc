@@ -129,6 +129,36 @@ The checker consumes exact binary64 fractions in the order defined by `RadioInpu
 
 Both dashboards offer **Download verification**. The JSON contains the input, check time, actual and reference values, rational results, discrepancies, checker digest and register revision. Run the [replay command](#replay-a-revision) on the download. It recomputes selected design checks or checks the submitted radio values again. It does not rerun the radio solver or authenticate an archive. **Save radio check** stores up to 20 snapshots per browser origin. Download them before clearing site data. Design revisions retain their separate server history.
 
+## Timing and arithmetic review
+
+[Timing.lean](../verification/Timing.lean) adds seven integer theorems. They cover the zero-correction case, nonnegative error radii, outward rounding of signed drift, interval merging, width monotonicity, containment over all channels and the separation bound implied by a passing tolerance. The hypotheses require the supplied error limits to be valid. Only independent measurements can establish those limits.
+
+Choose **Instruments → Check timing with Lean** on a stopped capture with at least two comparable channels. The browser computes intervals with arbitrary-precision integer products. `POST /api/verify-timing` submits a digest and timing metadata for 2–64 channels. It requires the declared number of channels, valid clock evidence, a common event for hardware triggers and receipt ages of at most two seconds at the frozen instant. Older or serial recordings with no declared count use observed channels only. The server checks domains, then asks Lean to recompute both endpoints per channel, the worst-case span and the tolerance decision. Every integer must match exactly.
+
+A six-check agreement on the two-channel fixture can accompany an **outside tolerance** result. Agreement means the arithmetic reproduces the decision. It cannot establish that the physical samples were simultaneous. [Check the capture against the report](PROJECTS.md#offline-evidence-check) before relying on the stated source, then [replay the calculation](#replay-a-revision) with the matching build.
+
+### Decision process
+
+1. Select a valid design, a calculated link or a frozen timing snapshot. Expand **Lean**. Inspect the checker version, numerical residuals, skipped terms, scope and assumptions. Download the report to preserve the input and exact reference values.
+2. The API computes an evidence ID over the normalized check inputs, solver, outputs, tolerances, register revision, compiler version and checker executable digest. Radio scenario and budget values outside the 15 checked fields participate in the evidence context. The plotted sweep is outside this scope. A new ID starts with no applicable decisions.
+3. An assigned reviewer uses the [reviewer credentials](MATERIALS.md#reviewer-authentication) configured by the operator. Without configured reviewers, calculation approval is disabled. Enter a reason and credential and choose **Approve checked arithmetic**. The server repeats the calculation. Skipped quantities, discrepancies, an unavailable or wrong-version executable, a stale ID or a timing failure prevent approval.
+4. **Refresh review** reads the latest recorded state. **View reviewer notes** authenticates before returning identities and reasons. **Withdraw approval** appends a new event for the same evidence. A withdrawal preserves the earlier decision. A changed or unavailable checker cannot confirm new decisions on the old evidence. Retain the original record for traceability.
+
+The API keeps an append-only application history in SQLite or PostgreSQL. `GET /api/calculation-reviews/{evidence_id}` returns up to 50 events newest first, with public version, time and decision. Reviewer credentials unlock names and notes. `POST /api/calculation-reviews` accepts the same subject as the original verification request, `evidence_id`, `previous` (latest event version or zero), `decision` (`approve` or `withdraw`) and `reason`. Use an Authorization bearer token. A unique evidence/version pair rejects racing writes. Reviewer tokens are cleared on submission and excluded from the downloaded report and project.
+
+These controls do not establish independent reviewer identity beyond the configured bearer credential. They cannot prevent a database administrator from changing records. Approval does not override a failed feasibility requirement, authenticate the capture, validate an instrument, sign off a model or certify a release. Keep the installation on a trusted boundary.
+
+### Version and precision controls
+
+The compiled checker prints its Lean version in report mode. The API expects the version recorded in [the register](../services/api/equations.json). CI compares the pinned release and Linux archive digest with the latest stable upstream record. Run the same check with GitHub CLI.
+
+```sh
+gh api repos/leanprover/lean4/releases/latest | python3 tools/equations.py --check-release
+python3 tools/precision_report.py
+```
+
+The second command exercises the running workbench. See [measured numerical differences](READINESS.md#reproduce-an-end-to-end-comparison). The proof and comparison code runs offline once built. A newer compiler requires a reviewed pin change, refreshed evidence, proof replay and regression checks. Runtime verification never downloads or installs an upgrade.
+
 ## Equation review procedure
 
 Each entry has an owner role. An actual maintainer must accept responsibility before sign-off. The maintainer documents units, source edition, domain, numerical limits and a reproducible independent case. A different engineer checks the source, derives a reference, exercises a boundary and a negative control, and records findings against the equation ID, version and source commit. Resolve discrepancies before recording the reviewer and review record together. Clear both when a change invalidates that review. Refresh the register and inspect the resulting diff. The validator checks metadata consistency only. It cannot authenticate a reviewer. Physical validation requires separate calibration records, measurements and uncertainty analysis.

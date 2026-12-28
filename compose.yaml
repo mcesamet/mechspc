@@ -39,6 +39,8 @@ services:
       retries: 15
   web:
     build: apps/web
+    environment:
+      GOOGLE_DRIVE_CLIENT_ID: ${GOOGLE_DRIVE_CLIENT_ID:-}
     ports:
       - "127.0.0.1:${PORT:-3000}:3000"
     depends_on:

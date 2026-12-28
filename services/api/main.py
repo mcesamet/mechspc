@@ -5,6 +5,8 @@ from uuid import uuid4
 
 from audit import check_result, verify, verify_radio
 from equations import REGISTER
+from confirmation import initialize_confirmations, router as confirmation_router
+from timing import verify_timing
 from exchange import Exchange, exchange_preview
 from identities import identities
 from catalog_import import preview
@@ -26,6 +28,7 @@ async def lifespan(app):
         db.execute("CREATE TABLE IF NOT EXISTS missions (id TEXT PRIMARY KEY, "
                    "created TEXT, name TEXT, author TEXT, snapshot TEXT)")
         initialize_reviews(db, param)
+        initialize_confirmations(db)
         db.execute(
             "CREATE TABLE IF NOT EXISTS revisions (id TEXT PRIMARY KEY, created TEXT, snapshot TEXT)"
         )
@@ -34,9 +37,11 @@ async def lifespan(app):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(router)
+app.include_router(confirmation_router)
 app.post("/api/compare")(compare)
 app.post("/api/verify")(verify)
 app.post("/api/verify-radio")(verify_radio)
+app.post("/api/verify-timing")(verify_timing)
 app.get("/api/identities")(identities)
 app.post("/api/inspect")(inspect_design)
 app.post("/api/studies")(run_study)

@@ -10,11 +10,13 @@ import {
   ScanLine,
   Terminal,
   ArrowUpRight,
+  Network,
 } from "lucide-react";
 import { Design, Row, request } from "./design";
 import { Research } from "./Research";
 import { Study } from "./Study";
 import Equations from "./Equations";
+import { ArchitectureMap } from "./ArchitectureMap";
 
 import { Audit, Context, file, fmt, post } from "./studyTools";
 const views = [
@@ -23,6 +25,7 @@ const views = [
   ["API console", Braces],
   ["Research", BookOpen],
   ["Equations", Braces],
+  ["Architecture", Network],
 ] as const;
 function verdict(row: Row) {
   return row.exceeded.length
@@ -308,6 +311,11 @@ function Console({ design, apply }: Context) {
         {[
           "GET /api/health|Service and database health",
           "GET /api/equations|Equation register and verification references",
+          "POST /api/verify|Selected design checks in Lean",
+          "POST /api/verify-radio|Selected radio checks in Lean",
+          "POST /api/verify-timing|Frozen interval checks in Lean",
+          "GET /api/calculation-reviews/{evidence_id}|Recent arithmetic decisions",
+          "POST /api/calculation-reviews|Authenticated approval or withdrawal",
           "POST /api/radio|Rust telemetry model (separate service)",
           "GET /api/radio/health|Rust service readiness",
           "GET /api/catalog|Glass reference records",
@@ -399,6 +407,7 @@ export default function Developer({
         ))}
       </div>
       {tab === 4 && <Equations />}
+      {tab === 5 && <ArchitectureMap />}
       {tab < 2 && !current?.data && (
         <p role="alert">{error || current?.error || "Checking design…"}</p>
       )}

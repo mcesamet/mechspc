@@ -428,3 +428,54 @@ dialog {
 .equations a {
   color: var(--accent);
 }
+.architecture-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(245px, 24%);
+  gap: 24px;
+  align-items: start;
+}
+.architecture h3 { font-size: 14px; margin: 22px 0 10px; }
+.architecture-nodes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.architecture button {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: start;
+  padding: 14px;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.architecture small { color: var(--secondary); font-weight: 450; font-size: 12px; }
+.architecture-nodes span { border-radius: 5px; padding: 3px 6px; font-size: 11px; }
+.architecture-nodes button[data-connected=true] { border-color: var(--signal); }
+.architecture-nodes button[aria-pressed=true] {
+  background: var(--tint);
+  box-shadow: 0 0 0 2px var(--signal);
+}
+.architecture article { position: sticky; top: 15px; }
+.architecture article h2 { margin: 8px 0; }
+.architecture article button {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  gap: 3px;
+  padding: 10px 0;
+}
+.architecture article button:hover { background: var(--tint); }
+@media (max-width: 1110px) {
+  .architecture-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .architecture-layout { grid-template-columns: minmax(0, 1fr); }
+  .architecture article { position: static; }
+  .architecture button { padding: 10px; }
+  .architecture .architecture-nodes button small { display: none; }
+}

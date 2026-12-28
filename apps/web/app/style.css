@@ -919,3 +919,16 @@ dialog .trace-toggle input {
 .order-inputs { border: 0; margin: 0; min-width: 0; padding: 0; }
 .order-grid { display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
 .order-grid label { display: flex; flex-direction: column; justify-content: space-between; }
+.calculation-review {
+  border-block: 1px solid var(--border);
+  padding-block: 14px;
+  margin: 14px 0;
+}
+.calculation-review form,
+.calculation-review label {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  min-width: 0;
+}
+.calculation-review button { white-space: normal; }

@@ -12,6 +12,10 @@ jobs:
         run: |
           python3 tools/equations.py
           python3 tools/test_equations.py
+      - name: Check pinned Lean against the latest stable release and archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/leanprover/lean4/releases/latest | python3 tools/equations.py --check-release
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'

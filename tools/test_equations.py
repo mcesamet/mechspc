@@ -4,12 +4,21 @@ import json
 import unittest
 from unittest.mock import patch
 
-from equations import REGISTER, revision, validate
+from equations import REGISTER, revision, validate, check_release
 
 
 class RegisterTests(unittest.TestCase):
     def setUp(self):
         self.data = json.loads(REGISTER.read_text())
+
+    def test_compiler_must_match_stable_release(self):
+        version = self.data["lean_version"]
+        asset = dict(name=f"lean-{version}-linux.tar.zst", digest="sha256:" + "0"*64)
+        release = dict(tag_name="v"+version, draft=False, prerelease=False, assets=[asset])
+        for change in [dict(draft=True), dict(prerelease=True), dict(tag_name="v0.0.0"),
+                       dict(assets=[]), dict(assets=[asset, asset]), {}]:
+            with self.assertRaises(ValueError):
+                check_release(dict(release, **change), self.data)
 
     def test_incomplete_review(self):
         self.data["equations"][0]["reviewer"] = "Reviewer"

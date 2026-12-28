@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity } from "lucide-react";
+import { LeanCheck } from "../LeanCheck";
+import { sha256 } from "../archive";
 import { file, fmt } from "../studyTools";
 import {
   Capture,
+  cadence,
+  alignment,
+  timingSnapshot,
+  tolerances,
+  type Attachment,
   recording,
   timing,
   type Adapter,
@@ -50,14 +57,76 @@ type Session = {
   origin: Recording["origin"];
   expected?: number;
 };
-export default function Instruments() {
+function asRecording(session: Session): Recording {
+  return {
+    format: "mechspc.capture/1",
+    origin: session.origin,
+    expected_channels: session.expected,
+    packets: session.capture.packets,
+  };
+}
+
+function restore(data: Recording): Session {
+  const capture = new Capture();
+  for (const packet of data.packets) capture.push(packet);
+  return { capture, mode: "replay", origin: data.origin, expected: data.expected_channels };
+}
+
+function ClockPlot({ channels, elapsed, expected, running }: {
+  channels: Channel[]; elapsed: number; expected?: number; running: boolean;
+}) {
+  const span = alignment(channels, elapsed, expected);
+  if (typeof span !== "number") return null;
+  const start = Math.min(...channels.map(c => c.latest.utc_us! - c.latest.uncertainty_us!));
+  const pct = (dt: number) => (span ? 100 * dt / span : 50) + "%";
+  return <details className="clock-plot" open={!running && channels.length <= 6}>
+    <summary>Latest clock intervals · {channels.length} channels</summary>
+    <p>Offsets from the earliest possible instant, {start} µs UTC. A dot marks each corrected time. The band shows its reported uncertainty.</p>
+    {channels.map(({ latest: p }) => {
+      const offset = p.utc_us! - start;
+      const radius = p.uncertainty_us!;
+      return <div className="clock-row" key={JSON.stringify([p.device, p.channel])}>
+        <b>{p.channel} · {p.device}</b>
+        <div className="clock-axis" aria-hidden="true">
+          <span style={{ left: pct(offset - radius), width: span ? pct(radius * 2) : 0 }} />
+          <i style={{ left: pct(offset) }} />
+        </div>
+        <span>+{offset} ± {radius} µs</span>
+      </div>;
+    })}
+  </details>;
+}
+
+function FrozenTiming({ session, elapsed, tolerance }: {
+  session: Session; elapsed: number; tolerance: number;
+}) {
+  const [error, fail] = useState("");
+  const [report, set] = useState<{ capture_sha256: string; bound_us: number; tolerance_us: number }>();
+  const snapshot = timingSnapshot([...session.capture.channels.values()], elapsed, tolerance, session.expected);
+  if (!snapshot) return <p>A timing check needs at least two fresh, comparable channels.</p>;
+  return <>
+    <p>Check the latest intervals with Lean. Only timing metadata and a capture checksum go to the verification API. Sensor values stay local.</p>
+    {report ? <LeanCheck timing={report} /> :
+      <button onClick={async () => {
+        try {
+          const capture_sha256 = await sha256(JSON.stringify(asRecording(session)));
+          set({ ...snapshot, capture_sha256 });
+        } catch (err) { fail(err instanceof Error ? err.message : "Cannot checksum capture"); }
+      }}>Check timing with Lean</button>}
+    {error && <p role="alert">{error}</p>}
+  </>;
+}
+
+export default function Instruments({ attached, onAttach }: {
+  attached?: Attachment; onAttach: (attachment?: Attachment) => void;
+}) {
   const active = useRef<AbortController | null>(null);
-  const [session, setSession] = useState<Session>();
+  const [session, setSession] = useState<Session | undefined>(() => attached && restore(attached.recording));
   const [running, setRunning] = useState(false);
-  const [status, message] = useState("Idle");
+  const [status, message] = useState(attached ? "Project capture · frozen" : "Idle");
   const [baud, setBaud] = useState(115200);
-  const [tolerance, adjust] = useState(1000);
-  const [elapsed, tick] = useState(0);
+  const [tolerance, adjust] = useState(attached?.tolerance_us ?? 1000);
+  const [elapsed, tick] = useState(attached?.frozen_ms ?? 0);
   useEffect(
     () => () => {
       active.current?.abort();
@@ -178,12 +247,7 @@ export default function Instruments() {
             onClick={() =>
               file(
                 "capture.json",
-                JSON.stringify({
-                  format: "mechspc.capture/1",
-                  origin: session!.origin,
-                  expected_channels: session!.expected,
-                  packets: capture!.packets,
-                }),
+                JSON.stringify(asRecording(session!)),
                 "application/json",
               )
             }
@@ -248,7 +312,7 @@ export default function Instruments() {
               value={tolerance}
               onChange={(e) => adjust(Number(e.target.value))}
             >
-              {[100, 1000, 10000, 100000].map((v) => (
+              {tolerances.map((v) => (
                 <option key={v} value={v}>
                   {v} µs
                 </option>
@@ -267,11 +331,12 @@ export default function Instruments() {
           .json capture.
         </p>
         <p>
-          Stop and export before leaving or starting another run. The capture
-          stays in this tab and includes raw lines, even invalid ones. Limit
-          5,000 packets or 4 MB.
+          Stop and attach or export before leaving this view. A capture includes
+          raw lines, even invalid ones. Limit 5,000 packets or 4 MB.
         </p>
         <strong role="status">{status}</strong>
+        {attached && <p>Project attachment · {attached.recording.packets.length} packets at {attached.tolerance_us} µs tolerance.
+          Save a project file to keep the attachment after closing this tab.</p>}
       </section>
       {session && capture && (
         <>
@@ -303,10 +368,21 @@ export default function Instruments() {
                 : "Independent source time axes."}{" "}
               Each trace has its own value scale.
             </p>
+            <ClockPlot channels={channels} elapsed={elapsed} expected={session.expected} running={running} />
+            {!running && <>
+              <div className="dev-actions">
+                <button onClick={() => onAttach({ recording: asRecording(session), frozen_ms: elapsed, tolerance_us: tolerance })}>
+                  {attached ? "Replace project capture" : "Attach capture to project"}
+                </button>
+                {attached && <button onClick={() => onAttach(undefined)}>Detach capture</button>}
+              </div>
+              <FrozenTiming key={tolerance} session={session} elapsed={elapsed} tolerance={tolerance} />
+            </>}
           </section>
           <div className="instrument-grid">
             {channels.map((c) => {
               const p = c.latest;
+              const period = cadence(c.history);
               const age = Math.max(0, elapsed - p.elapsed_ms);
               const stale = age > 2000;
               return (
@@ -334,7 +410,7 @@ export default function Instruments() {
                   <details>
                     <summary>Timing and evidence</summary>
                     <p>
-                      Source {p.clock} · {p.t_us} µs
+                      Clock {p.clock} · {p.t_us} µs
                       <br />
                       Received {p.received_us} µs UTC
                       <br />
@@ -348,7 +424,7 @@ export default function Instruments() {
                       {p.utc_us !== null && (
                         <>
                           <br />
-                          Reported offset {p.offset_us} µs
+                          Effective offset {p.offset_us} µs
                           <br />
                           Host minus corrected time {p.received_us -
                             p.utc_us}{" "}
@@ -356,6 +432,18 @@ export default function Instruments() {
                         </>
                       )}
                     </p>
+                    <p>
+                      {period ? <>Median source period {period.median} µs · peak-to-peak jitter {period.jitter} µs over {period.count} consecutive intervals</>
+                        : "Need two gap-free intervals to estimate jitter."}
+                    </p>
+                    {p.sync && <p>
+                      {p.sync.method.toUpperCase()} · {p.sync.reference}
+                      {p.sync.event && " · event " + p.sync.event}
+                      <br />Rate correction {p.sync.rate_ppb} ppb · residual ±{p.sync.residual_ppb} ppb
+                      <br />Anchor {p.sync.anchor_us} µs → {p.sync.utc_us} ± {p.sync.uncertainty_us} µs UTC
+                      <br />Reference age {p.t_us - p.sync.anchor_us} / {p.sync.valid_for_us} µs
+                      {p.utc_us === null && " · expired"}
+                    </p>}
                     <p>
                       Calibration · {p.calibration ?? "unknown"}
                       <br />

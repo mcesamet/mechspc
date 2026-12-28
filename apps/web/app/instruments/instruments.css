@@ -51,3 +51,37 @@
     display: none;
   }
 }
+.clock-plot { margin: 15px 0 20px; padding-top: 14px; }
+.clock-plot summary::after { content: "Show"; color: var(--secondary); }
+.clock-plot[open] summary::after { content: "Hide"; }
+.clock-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 23%) 1fr minmax(125px, 20%);
+  gap: 18px;
+  align-items: center;
+  margin-block: 12px;
+  font-size: 13px;
+}
+.clock-row > span { text-align: right; }
+.clock-axis { position: relative; height: 10px; border-radius: 4px; background: var(--tint); }
+.clock-axis span {
+  position: absolute;
+  height: 100%;
+  background: var(--signal);
+  opacity: .36;
+  border-radius: inherit;
+}
+.clock-axis i {
+  position: absolute;
+  top: -2px;
+  width: 6px;
+  height: 14px;
+  background: var(--signal);
+  border-radius: 4px;
+  transform: translateX(-50%);
+}
+@media (max-width: 650px) {
+  .clock-row { grid-template-columns: 1fr 1fr; gap: 9px; margin-block: 17px; }
+  .clock-axis { grid-column: span 2; grid-row: 2; }
+  .clock-row > span { grid-column: 2; grid-row: 1; }
+}

@@ -4,6 +4,8 @@ Keep geometry, constraints, assemblies and feature history in your CAD applicati
 
 ## Resume a study
 
+Use **Project files** for [portable .mechspc files](PROJECTS.md), Google Drive, radio inputs, missions and frozen capture attachments. The design-only exchange path below retains version 1 JSON for external integrations. A project or revision JSON exported here also opens under **Project files**.
+
 Open **Workbench → Exchange**. Download your current project before replacing a draft. Choose a format, open a UTF-8 file or paste text, then select **Preview import**. Compare the proposed inputs with your current draft. **Apply to draft** recalculates the design. Save a revision separately when ready. A preview never saves a design or writes to the material library.
 
 | Input | Result and limits |

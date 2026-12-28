@@ -1,7 +1,12 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   Capture,
+  attachment,
+  timingSnapshot,
+  correction,
+  cadence,
   decode,
   recording,
   timing,
@@ -188,7 +193,6 @@ test("channels retain independent histories and enforce count and memory caps", 
   assert(run.packets.length < 1100);
 });
 
-import { readFileSync } from "node:fs";
 
 const mixed = recording(
   readFileSync(
@@ -307,4 +311,94 @@ test("gateway cancellation avoids opening or further reads and reports recording
     ),
     "limit",
   );
+});
+
+const sync = {
+  method: "ptp", reference: "bench", anchor_us: 5000, utc_us: 6000,
+  rate_ppb: -100, residual_ppb: 1, uncertainty_us: 20, valid_for_us: 86_400_000_000,
+};
+test("drift is signed, rounded outwards and bounded at both endpoints", () => {
+  assert.deepEqual(correction(5000, sync), corrected);
+  assert.deepEqual(correction(5001, sync), { offset_us: 999, uncertainty_us: 21 });
+  const long = 86_400_000_000;
+  const max = { ...sync, rate_ppb: 999999, residual_ppb: 1000000 };
+  assert.deepEqual(correction(long+5000, max), { offset_us: 1000+86399913, uncertainty_us: 86400021 });
+  assert.deepEqual(correction(long+5000, { ...max, rate_ppb: -999999 }),
+    { offset_us: 1000-86399914, uncertainty_us: 86400021 });
+  assert.equal(correction(long+5001, max), null);
+  const run = new Capture();
+  run.push(packet({sync, t_us: long+5001}));
+  run.push(packet({channel: "b", sync}));
+  const channels = [...run.channels.values()];
+  assert.match(timing(channels, 0, 1000), /expired/);
+  assert.equal(timingSnapshot(channels, 0, 1000), null);
+  for (const change of [
+    {method:"gps"}, {event:"spurious"}, {method:"trigger"}, {rate_ppb: 1e6+1},
+    {residual_ppb: -1}, {residual_ppb: 1e6+1}, {reference:""}, {anchor_us:5001},
+    {utc_us: 10}, {utc_us:Number.MAX_SAFE_INTEGER}, {valid_for_us:long+1},
+    {method:"ntp", extra: 5}, {uncertainty_us:0.5},
+  ]) assert.throws(() => decode(raw({sync:{...sync,...change}})));
+  assert.throws(() => decode(raw({sync,...corrected})));
+});
+
+test("triggers require a shared event and reference across all sources", () => {
+  const trigger = {...sync, method:"trigger", event:"edge-1"};
+  for (const other of [{sync}, corrected, {sync:{...trigger, event:"edge-2"}},
+    {sync:{...trigger, reference:"other"}}]) {
+    const run = new Capture();
+    run.push(packet({sync:trigger}));
+    run.push(packet({channel:"b", ...other}));
+    const channels = [...run.channels.values()];
+    assert.match(timing(channels, 0, 100), /mismatch/);
+    assert.equal(timingSnapshot(channels, 0, 100), null);
+  }
+  const run = new Capture();
+  for (const channel of ["a","b"]) run.push(packet({channel,sync:trigger}));
+  assert.equal(timing([...run.channels.values()], 0, 40), "Within tolerance · 40 µs bound");
+});
+
+test("two-rate replay has an independently calculated 381 µs envelope", () => {
+  const data = recording(readFileSync(new URL("../docs/examples/clock-study.json", import.meta.url), "utf8"));
+  const run = new Capture();
+  for (const p of data.packets) run.push(p);
+  assert.equal(run.rejected, 0);
+  assert.equal(run.late, 1);
+  const channels = [...run.channels.values()];
+  const report = timingSnapshot(channels, 200, 381);
+  assert.deepEqual(report.channels.map(c => [c.lower_us,c.upper_us]), [
+    [1800000600200009,1800000600200077],
+    [1800000600200190,1800000600200390],
+  ]);
+  assert.equal(report.bound_us,381);
+  assert.equal(timing(channels,200,381), "Within tolerance · 381 µs bound");
+  assert.match(timing(channels,200,380), /Outside/);
+  assert.deepEqual(cadence(channels[0].history), {median:50000, jitter:4, count:4});
+  assert.deepEqual(cadence(channels[1].history), {median:100000, jitter:2, count:2});
+  assert.equal(timingSnapshot(channels,2201,1000), null);
+  assert.equal(timingSnapshot(channels,200,1000,3), null);
+  assert.ok(!JSON.stringify(report).includes("Voltage"));
+  const input = {recording:data,frozen_ms:200,tolerance_us:1000};
+  assert.deepEqual(attachment(input),input);
+  assert.throws(() => attachment({...input, frozen_ms:199}));
+  assert.throws(() => attachment({...input, tolerance_us:NaN}));
+});
+
+test("source jitter ignores sequence gaps", () => {
+  const run = new Capture();
+  for (const [seq, t_us] of [[1,10],[2,20],[4,100]]) run.push(packet({seq, t_us}));
+  const series = () => cadence([...run.channels.values()][0].history);
+  assert.equal(series(), null);
+  run.push(packet({seq:5,t_us:120}));
+  assert.deepEqual(series(), {median:15,jitter:10,count:2});
+});
+
+test("an escaped duplicate timestamp and repeated timing keys cannot influence a verdict", () => {
+  const duplicate = raw({sync}).replace('"t_us":', '"\\u0074_us":4200,"t_us":');
+  assert.throws(() => decode(duplicate), /Duplicate/);
+  assert.throws(() => decode(raw({sync}).replace('"utc_us":', '"utc_us":0,"utc_us":')), /Duplicate/);
+  const capture = new Capture();
+  capture.push({ ...packet(), raw: duplicate });
+  assert.equal(capture.channels.size, 0);
+  assert.equal(capture.rejected, 1);
+  assert.equal(capture.packets.length, 1);
 });

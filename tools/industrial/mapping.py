@@ -63,7 +63,7 @@ def validate_source(s):
             and s["protocol"] in OPTIONS, "Unsupported protocol")
     protocol = s["protocol"]
     fields(s, "device protocol channels " + OPTIONS[protocol],
-           "profile" if protocol in ("mqtt", "opcua") else "")
+           {"mqtt": "profile", "opcua": "profile sync"}.get(protocol, ""))
     if "profile" in s:
         require(re.fullmatch(r"[A-Z][A-Z0-9_]{0,31}", label(s["profile"])), "Invalid connection profile")
         require(protocol != "mqtt" or s["tls"] is True, "MQTT profiles require TLS")
@@ -86,6 +86,11 @@ def validate_source(s):
                 "Only literal MQTT topics are supported")
         require(type(s["tls"]) is bool and type(s["source_time"]) is bool, "Expected MQTT flags")
     elif protocol == "opcua":
+        if "sync" in s:
+            # Local import avoids a cycle with the shared validation helpers.
+            from .clock import validate
+            validate(s["sync"])
+            require(s["sync"]["method"] != "trigger", "OPC UA polling cannot establish a trigger event")
         url = urlsplit(label(s["endpoint"], 512))
         require(url.scheme == "opc.tcp" and url.hostname and url.port and "@" not in url.netloc
                 and not url.query and not url.fragment, "Expected an OPC TCP endpoint without credentials")
@@ -125,7 +130,7 @@ def validate_source(s):
             orders = ("big", "little", "word-swap") if width == 4 else ("big", "little")
             require(channel["order"] in orders, "Invalid byte order")
         if protocol == "mqtt":
-            require(label(channel["field"]) not in ("seq", "t_us", "offset_us", "uncertainty_us"),
+            require(label(channel["field"]) not in ("seq", "t_us", "offset_us", "uncertainty_us", "sync"),
                     "Reserved MQTT metadata field")
 
 

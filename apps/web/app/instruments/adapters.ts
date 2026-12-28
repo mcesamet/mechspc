@@ -1,3 +1,4 @@
+import { strictJson } from "../strictJson.mjs";
 import type { Adapter, Packet, Recording } from "./acquisition";
 
 export function clock() {
@@ -181,7 +182,7 @@ async function chooseStream(): Promise<GatewayFile> {
 
 function row(bytes: Uint8Array): Record<string, unknown> {
   try {
-    const obj = JSON.parse(
+    const obj = strictJson(
       new TextDecoder("utf-8", { fatal: true }).decode(bytes),
     );
     if (obj && typeof obj === "object" && !Array.isArray(obj)) return obj;

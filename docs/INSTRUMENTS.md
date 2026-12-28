@@ -5,7 +5,7 @@ MECHSPC can read a compatible measurement stream, compare its latest samples and
 ## Try a motor without hardware
 
 1. Open **Instruments → Simulate motor**. The example produces five readings per synthetic tick at about 10 Hz. Speed, voltage, current, torque and temperature have one generated timestamp. The zero timing bound describes how the example was constructed.
-2. Choose **Stop → Export capture**. Keep the file private. It contains raw input lines including invalid ones. Starting a new stream replaces the previous capture when its first packet arrives. Changing views disconnects the source and discards the local buffer.
+2. Choose **Stop → Export capture**. Keep the file private. It contains raw input lines including invalid ones. Starting a new stream replaces the previous capture when its first packet arrives. Changing views disconnects the source and discards unattached readings. **Attach capture to project** keeps a frozen copy in the browser until you [save the project](PROJECTS.md).
 3. Choose **Replay capture** and open [the two-channel example](examples/instruments.json). Its latest corrected timestamps differ by 2,380 µs. Each has a 50 µs error bound. Expect **Outside tolerance · 2480 µs bound** at 1,000 µs, **Within tolerance** at 10,000 µs and one missing sequence number. Both packets in a pair have the same receipt time. This illustrates why arrival alone cannot establish synchrony.
 4. Expand **Timing and evidence** to inspect source time, host receipt, correction, calibration and uncertainty. A reference supplied with a sample produces a measured-minus-reference difference in the same unit. The device or gateway must establish that relationship.
 
@@ -27,6 +27,7 @@ A device can publish multiple channels. Each line carries one observation. A gat
 | clock, t_us | Stable source clock name and nonnegative integer microseconds. A source may be relative to boot |
 | value, unit | Finite numeric value and explicit unit. The adapter does no implicit conversion |
 | offset_us, uncertainty_us | Optional pair of integer microseconds. Add the signed offset to source time to estimate UTC. Uncertainty is a nonnegative absolute timing bound. Omit both when unknown |
+| sync | Optional [clock reference](#clock-evidence) with drift and expiry. Supply it instead of the offset pair. |
 | calibration, u | Optional calibration identifier and nonnegative standard uncertainty of the value in its own unit. No certificate verification is inferred |
 | reference | Optional finite same-event model or target value in the channel unit |
 
@@ -41,6 +42,62 @@ The aggregate compares the **latest accepted sample** for each device/channel. I
 Without a correction and bound, the status shows unknown alignment. The traces use independent source-time axes unless every plotted point carries a correction. A gap breaks the line. Each trace uses its own vertical scale. Current values older than two seconds of capture receipt time are marked stale and their differences are hidden. A slow channel can legitimately cross that threshold. A recent receipt can still contain old data. Host minus corrected time includes clock error and buffering. It is not a calibrated latency measurement.
 
 Acquisition and display run independently. The interface requests display updates about every 100 ms and plots up to 80 samples per channel. Browser scheduling can delay updates. A run admits up to 64 channels, 5,000 packets, approximately 4 MB of serialized packets and 24 hours of elapsed capture time. The first packet exceeding the buffer limit stops acquisition. Overlong lines or invalid UTF-8 interrupt the stream. Complete accepted lines are retained as text without line terminators. This is a bounded diagnostic recorder, unsuitable for unattended high-rate archival.
+
+## Clock evidence
+
+Open the [synthetic two-rate capture](examples/clock-study.json) in **Replay capture**. The encoder produces a sample about every 50 ms and the supply about every 100 ms. One out-of-order encoder packet stays in the recording. The latest intervals share an axis starting at 1,800,000,600,200,009 µs UTC. The display uses these offsets.
+
+| Channel | Offset from origin | Reported bound | Interval | Peak-to-peak source jitter |
+| --- | ---: | ---: | ---: | ---: |
+| Speed | 34 µs | ±34 µs | 0–68 µs | 4 µs |
+| Voltage | 281 µs | ±100 µs | 181–381 µs | 2 µs |
+
+The centers differ by 247 µs. The largest possible separation under the declared errors is **381 µs**. At 100 µs the display reports outside tolerance. At 1,000 µs the same observations pass. The plot shows the corrected time as a dot and its uncertainty as a band. Source jitter is the longest minus the shortest sample period among consecutive sequence pairs in the current trace. Gaps are excluded. A minimum of two periods is required.
+
+### Reference format
+
+Use a `sync` object when the device or gateway supplies measured clock evidence. All times are integer microseconds. The method is `ptp`, `ntp` or `trigger`. Identify the reference and clock domain. For hardware triggers, include a common event ID on every participating channel. The trigger must correspond to the same physical event and its timing budget must include trigger distribution and input delays. Mixed or unequal trigger events block alignment.
+
+```json
+{
+  "method": "trigger",
+  "reference": "Bench UTC generator",
+  "event": "edge-42",
+  "anchor_us": 1000000,
+  "utc_us": 1800000000000000,
+  "rate_ppb": 0,
+  "residual_ppb": 20,
+  "uncertainty_us": 8,
+  "valid_for_us": 100000
+}
+```
+
+- `anchor_us` is the device time at the reference event. `utc_us` estimates the corresponding Unix time. The initial uncertainty is an absolute bound in microseconds.
+- `rate_ppb` is the signed correction added to elapsed source time, in parts per billion. A fast source usually needs a negative correction. `residual_ppb` bounds the remaining rate error and must be nonnegative. Each rate magnitude is limited to 1,000,000 ppb.
+- `valid_for_us` is the validity horizon from the anchor, up to one day. A pre-anchor observation is rejected. After expiry the value remains visible on its source clock, with no alignment verdict. Refresh the reference after any clock reset.
+- For elapsed source time `d`, define `q` and `r` by floor division of `d × rate_ppb` by one billion with a nonnegative remainder. The center is `utc_us + d + q`. The radius is `uncertainty_us + ceil((d × residual_ppb + r) / 10⁹)`. The extra remainder accounts for signed rounding. Browser products use arbitrary-precision integers.
+
+### Recorded exchanges
+
+The [clock helper](../tools/industrial/clock.py) accepts a recorded four-timestamp exchange or trigger reference on standard input and emits the `sync` object. It never sends packets, sets clocks or estimates drift from a single exchange.
+
+```sh
+python -m tools.industrial.clock < docs/examples/ptp.json
+python -m tools.industrial.clock < docs/examples/ntp.json
+```
+
+| Exchange | `t1` | `t2` | `t3` | `t4` | Offset interval before drift |
+| --- | --- | --- | --- | --- | --- |
+| [PTP example](examples/ptp.json) | Master Sync sent | Local receipt | Local Delay_Req sent | Master receipt | [t1 − t2, t4 − t3] |
+| [NTP example](examples/ntp.json) | Local request sent | Reference receipt | Reference reply sent | Local receipt | [t3 − t4, t2 − t1] |
+
+Convert master timestamps to Unix UTC before use. Account for the PTP timescale, TAI offset, correction fields, hardware timestamp location and leap handling at the source. The bounds assume nonnegative transit delays with no equal-path assumption. The helper moves the earlier endpoint to the last local timestamp using the signed rate and residual bound, rounds outwards and adds the supplied uncertainty. Include the source error, timestamp resolution, path corrections and other unmodeled effects in that allowance. Reject unsupported clock discontinuities and invalid master status upstream.
+
+### Independent check and physical qualification
+
+Stop acquisition and choose **Check timing with Lean** to compare every endpoint, the envelope width and the tolerance decision using exact integer arithmetic. The report includes the capture SHA-256 digest. The latest timestamps, ages, clock references and bounds are sent to the local API. Raw measurement values are excluded from that request. A matching calculation can correctly report a failed timing threshold. See [approval scope](VERIFICATION.md#timing-and-arithmetic-review).
+
+For physical validation, feed a common pulse into independent acquisition channels and a calibrated time reference. Retain source clock status and packet logs. Repeat across rates, drift, packet loss, network loading, clock resets and reference loss. For every trial compare the reference interval with the predicted bounds and record any missed bound. Report device, firmware, transport, sampling and host timestamp resolution separately. A motor value also needs amplitude calibration in its physical units. The bundled data supply no such qualification.
 
 ## Add an adapter
 
@@ -66,9 +123,9 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 | Stage | Current baseline | Acceptance work |
 | --- | --- | --- |
 | 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate [certificate profiles](INDUSTRIAL.md#protected-connections) and revocation procedures on physical devices. Add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
-| 8.2 Acquisition and clock synchronization | Source and receipt timestamps, offsets, uncertainty and sequence checks | Validate drift, jitter, hardware triggers and PTP/NTP clock quality across devices |
+| 8.2 Acquisition and clock synchronization | Signed drift, jitter, latency indicator, expiring PTP/NTP and trigger evidence, [Lean interval checks](#clock-evidence) and synthetic multi-rate replay | Qualify timestamps and actual error budgets with traceable hardware references |
 | 8.3 Live display | Independent refresh, [local gateway viewing](INDUSTRIAL.md#watch-a-local-run), shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
-| 8.4 Storage and replay | Bounded local capture and paced replay | Add indexed time-series storage, retention, recovery and project references |
+| 8.4 Storage and replay | Bounded local capture, paced replay and [portable project attachments](PROJECTS.md) | Add durable indexed chunks, retention and crash recovery |
 | 8.5 Calibration | Calibration labels and standard uncertainties | Validate certificates, correction curves, covariance and uncertainty propagation |
 | 8.6 Digital twins | Optional same-event reference and difference | Bind models to project revisions, support FMI/FMU and define resampling policies |
 | 8.7 Hardware in the loop | Separate acquisition from control | Test an isolated deterministic controller with deadline, disconnect and fault scenarios |

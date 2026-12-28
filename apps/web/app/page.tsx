@@ -1,13 +1,16 @@
 "use client";
 import { Camera, CameraResult } from "./Camera";
 import { Grade } from "./Grade";
+import { ProjectFiles } from "./ProjectFiles";
 import { Procurement } from "./Procurement";
 import { Exchange } from "./Exchange";
 import { TraceFields, traceData } from "./Traceability";
+import type { Attachment } from "./instruments/acquisition";
 import { LeanCheck } from "./LeanCheck";
 import { useEffect, useState, useRef } from "react";
 import {
   History,
+  FolderOpen,
   Download,
   Bookmark,
   ChevronRight,
@@ -39,7 +42,8 @@ import { StockLibrary } from "./StockLibrary";
 import { Library, Spectrum } from "./Library";
 import elements from "./elements.json";
 import { Theme } from "./Theme";
-import Radio from "./Radio";
+import Radio, { type Scenario } from "./Radio";
+import { missionDraft, type MissionDraft } from "./Mission";
 import Instruments from "./instruments/Instruments";
 import { RadioTower } from "lucide-react";
 import Developer from "./Developer";
@@ -538,6 +542,10 @@ export default function Page() {
     "workbench",
   );
   const [d, set] = useState<Design>(example);
+  const [attached, attach] = useState<Attachment>();
+  const [radio, setRadio] = useState<Scenario>();
+  const [mission, editMission] = useState<MissionDraft>();
+  const [generation, resetViews] = useState(0);
   const dimensions = useRef<
     Partial<Record<Design["shape"], { inner_mm: number; length_mm: number }>>
   >({});
@@ -712,6 +720,8 @@ export default function Page() {
           </div>
           <div className="right">
             <Theme />
+            <button className="plain projects-toggle" title="Project files" aria-label="Project files"
+              onClick={() => open("Project files")}><FolderOpen />Project files</button>
             {view !== "radio" && view !== "instruments" && (
               <>
                 <button className="plain" onClick={revisions}>
@@ -732,8 +742,10 @@ export default function Page() {
         </nav>
       </header>
       <main>
-        {view === "instruments" ? <Instruments /> : view === "radio" ? (
-          <Radio design={d} apply={next=>{dimensions.current={};set(next);}}/>
+        {view === "instruments" ? <Instruments key={generation} attached={attached} onAttach={attach} /> : view === "radio" ? (
+          <Radio key={generation} design={d} scenario={radio} restoreLocal={generation === 0} update={setRadio}
+            mission={mission} editMission={editMission}
+            apply={next=>{dimensions.current={};set(next);}}/>
         ) : view === "developer" ? (
           <Developer
             design={d}
@@ -1091,6 +1103,18 @@ export default function Page() {
             <X />
           </button>
         </div>
+        {modal === "Project files" && <ProjectFiles design={d} radio={radio} mission={mission} attached={attached}
+          apply={project => {
+            if (project.design) { dimensions.current = {}; set(project.design); }
+            if (project.design || project.radio) setRadio(project.radio);
+            if (project.design) editMission(project.mission ? missionDraft(project.mission) : undefined);
+            if (project.design || project.capture) attach(project.capture);
+            resetViews(g => g + 1);
+            setView(project.mission || (project.radio && !project.design) ? "radio"
+              : project.design ? "workbench" : "instruments");
+            notice("Project inputs loaded");
+            open("");
+          }} />}
         {modal === "Camera and bench" && (
           <Camera design={d} apply={next=>{set(next);notice("Analysis applied to draft");open("");}}/>
         )}

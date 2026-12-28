@@ -1,3 +1,4 @@
+import { strictJson } from "../strictJson.mjs";
 // The transport boundary is deliberately independent of React, devices and solvers.
 export type Packet = { raw: string; received_us: number; elapsed_ms: number };
 export type Adapter = {
@@ -6,6 +7,17 @@ export type Adapter = {
     signal: AbortSignal,
     receive: (packet: Packet, expectedChannels?: number) => void,
   ) => Promise<void | "limit">;
+};
+export type ClockBasis = {
+  method: "ptp" | "ntp" | "trigger";
+  reference: string;
+  event?: string;
+  anchor_us: number;
+  utc_us: number;
+  rate_ppb: number;
+  residual_ppb: number;
+  uncertainty_us: number;
+  valid_for_us: number;
 };
 export type Reading = {
   v: 1;
@@ -16,13 +28,14 @@ export type Reading = {
   clock: string;
   t_us: number;
   value: number;
+  sync?: ClockBasis;
   offset_us?: number;
   uncertainty_us?: number;
   calibration?: string;
   u?: number;
   reference?: number;
 };
-type Point = Reading & {
+export type Point = Reading & {
   utc_us: number | null;
   received_us: number;
   elapsed_ms: number;
@@ -36,11 +49,18 @@ export type Recording = {
   packets: Packet[];
 };
 
+export type Attachment = {
+  recording: Recording;
+  frozen_ms: number;
+  tolerance_us: number;
+};
+export const tolerances = [100, 1000, 10000, 100000];
+
 const limit = 5000,
   size = 4_000_000;
 const encoder = new TextEncoder();
 const allowed = new Set(
-  "v device channel unit seq clock t_us value offset_us uncertainty_us calibration u reference".split(
+  "v device channel unit seq clock t_us value sync offset_us uncertainty_us calibration u reference".split(
     " ",
   ),
 );
@@ -53,8 +73,38 @@ const label = (x: unknown) =>
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const scalar = (v: number) => Number.isFinite(v) && Math.abs(v) <= 1e30;
 
+// Floor the signed correction. Charge the exact remainder to the error
+// budget and round the radius up. BigInt avoids losing low bits in long runs.
+export function correction(t: number, s: ClockBasis) {
+  if (
+    !s ||
+    !["ptp", "ntp", "trigger"].includes(s.method) ||
+    !label(s.reference) ||
+    (s.method === "trigger" ? !label(s.event) : s.event !== undefined) ||
+    Object.keys(s).length !== (s.method === "trigger" ? 9 : 8) ||
+    ![s.anchor_us, s.utc_us, s.uncertainty_us, s.residual_ppb, s.valid_for_us].every(count) ||
+    !Number.isSafeInteger(s.rate_ppb) ||
+    Math.abs(s.rate_ppb) > 1_000_000 ||
+    s.residual_ppb > 1_000_000 ||
+    s.valid_for_us > 86_400_000_000 ||
+    !count(t) || t < s.anchor_us
+  )
+    throw Error("Invalid timing reference");
+  const dt = t - s.anchor_us;
+  if (dt > s.valid_for_us) return null;
+  const scale = BigInt(1_000_000_000);
+  const product = BigInt(dt) * BigInt(s.rate_ppb);
+  const remainder = ((product % scale) + scale) % scale;
+  const center = BigInt(s.utc_us) + BigInt(dt) + (product - remainder) / scale;
+  const radius = BigInt(s.uncertainty_us) +
+    (BigInt(dt) * BigInt(s.residual_ppb) + remainder + scale - BigInt(1)) / scale;
+  if (center < radius || center + radius > BigInt(Number.MAX_SAFE_INTEGER))
+    throw Error("Invalid corrected time");
+  return { offset_us: Number(center) - t, uncertainty_us: Number(radius) };
+}
+
 export function decode(raw: string): Reading {
-  const r: Reading = JSON.parse(raw);
+  const r: Reading = strictJson(raw);
   if (
     !r ||
     r.v !== 1 ||
@@ -68,6 +118,13 @@ export function decode(raw: string): Reading {
     (r.u !== undefined && (!scalar(r.u) || r.u < 0))
   )
     throw Error("Invalid measurement");
+  if (r.sync !== undefined) {
+    if (r.offset_us !== undefined || r.uncertainty_us !== undefined)
+      throw Error("Ambiguous clock evidence");
+    const corrected = correction(r.t_us, r.sync);
+    if (corrected) return { ...r, ...corrected };
+    return r; // Expired evidence leaves the reading visible without a UTC claim.
+  }
   if (r.offset_us !== undefined || r.uncertainty_us !== undefined) {
     const utc = r.t_us + r.offset_us!;
     if (
@@ -155,12 +212,11 @@ export class Capture {
   }
 }
 
-export function timing(
+export function alignment(
   channels: Channel[],
   elapsed: number,
-  tolerance: number,
   expected?: number,
-) {
+): number | string {
   if (expected !== undefined && channels.length !== expected)
     return channels.length < expected
       ? "Incomplete channel set · " + channels.length + " of " + expected
@@ -168,10 +224,25 @@ export function timing(
   if (channels.length < 2) return "Waiting for two channels";
   const points = channels.map((c) => c.latest);
   if (points.some((p) => elapsed - p.elapsed_ms > 2000)) return "Stale channel";
+  if (points.some((p) => p.sync && p.utc_us === null)) return "Clock reference expired";
   if (points.some((p) => p.utc_us === null)) return "Clock alignment unknown";
-  const span =
-    Math.max(...points.map((p) => p.utc_us! + p.uncertainty_us!)) -
+  const trigger = points.find((p) => p.sync?.method === "trigger")?.sync;
+  if (trigger && points.some((p) =>
+    p.sync?.method !== "trigger" || p.sync.reference !== trigger.reference ||
+    p.sync.event !== trigger.event))
+    return "Trigger event mismatch";
+  return Math.max(...points.map((p) => p.utc_us! + p.uncertainty_us!)) -
     Math.min(...points.map((p) => p.utc_us! - p.uncertainty_us!));
+}
+
+export function timing(
+  channels: Channel[],
+  elapsed: number,
+  tolerance: number,
+  expected?: number,
+) {
+  const span = alignment(channels, elapsed, expected);
+  if (typeof span === "string") return span;
   return (
     (span <= tolerance ? "Within tolerance" : "Outside tolerance") +
     " · " +
@@ -180,10 +251,48 @@ export function timing(
   );
 }
 
+// Source-period jitter excludes gaps. Arrival time includes buffering.
+export function cadence(history: Point[]) {
+  const periods = history.slice(1).flatMap((p, i) =>
+    p.gap ? [] : [p.t_us - history[i].t_us],
+  );
+  if (periods.length < 2) return null;
+  periods.sort((a, b) => a - b);
+  const mid = Math.floor(periods.length / 2);
+  const median = periods.length % 2
+    ? periods[mid]
+    : periods[mid - 1] + (periods[mid] - periods[mid - 1]) / 2;
+  return { median, jitter: periods.at(-1)! - periods[0], count: periods.length };
+}
+
+export function timingSnapshot(
+  channels: Channel[],
+  elapsed: number,
+  tolerance: number,
+  expected?: number,
+) {
+  const bound = alignment(channels, elapsed, expected);
+  if (typeof bound === "string") return null;
+  return {
+    expected_channels: expected ?? channels.length,
+    tolerance_us: tolerance,
+    bound_us: bound,
+    channels: channels.map(({ latest: p }) => ({
+      t_us: p.t_us,
+      age_ms: Math.max(0, elapsed - p.elapsed_ms),
+      lower_us: p.utc_us! - p.uncertainty_us!,
+      upper_us: p.utc_us! + p.uncertainty_us!,
+      ...(p.sync
+        ? { sync: p.sync }
+        : { offset_us: p.offset_us, uncertainty_us: p.uncertainty_us }),
+    })),
+  };
+}
+
 export function recording(text: string): Recording {
   if (encoder.encode(text).length > size + 256)
     throw Error("Recording exceeds 4 MB");
-  const data = JSON.parse(text);
+  const data = strictJson(text);
   if (
     data?.format !== "mechspc.capture/1" ||
     !["serial", "simulated", "gateway"].includes(data.origin) ||
@@ -205,5 +314,18 @@ export function recording(text: string): Recording {
     check.channels.size > data.expected_channels
   )
     throw Error("More channels than declared");
-  return data;
+  return {
+    format: "mechspc.capture/1",
+    origin: data.origin,
+    expected_channels: data.expected_channels,
+    packets: data.packets,
+  };
+}
+
+export function attachment(value: Attachment): Attachment {
+  const data = recording(JSON.stringify(value.recording));
+  if (!tolerances.includes(value.tolerance_us) || !count(value.frozen_ms) ||
+      value.frozen_ms < data.packets.at(-1)!.elapsed_ms)
+    throw Error("Invalid capture timeline or tolerance");
+  return { recording: data, frozen_ms: value.frozen_ms, tolerance_us: value.tolerance_us };
 }

@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { request, type Design } from "./design";
 
+import { CalculationReview } from "./CalculationReview";
 import { file } from "./studyTools";
 
 type Audit = {
+  lean_version: string;
+  evidence_id: string;
   solver: string;
   checker_sha256: string;
   register_revision: string;
@@ -18,7 +21,10 @@ type Audit = {
   }[];
   skipped: string[];
 };
-type Input = { design: Design; radio?: never } | { radio: object; design?: never };
+type Input =
+  | { design: Design; radio?: never; timing?: never }
+  | { radio: object; design?: never; timing?: never }
+  | { timing: { bound_us: number; tolerance_us: number }; design?: never; radio?: never };
 type Snapshot = { created: string; input: object; verification: Audit };
 const storageKey = "mechspc.radio.verification.v1";
 
@@ -67,8 +73,8 @@ function RadioHistory({ record }: { record: Snapshot }) {
   </>;
 }
 
-export function LeanCheck({ design, radio }: Input) {
-  const input = design ?? radio;
+export function LeanCheck({ design, radio, timing }: Input) {
+  const input = design ?? radio ?? timing!;
   const [response, set] = useState<{ input: object; record?: Snapshot; conflict?: boolean }>();
   const current = response?.input === input ? response : undefined;
   const record = current?.record;
@@ -77,7 +83,7 @@ export function LeanCheck({ design, radio }: Input) {
   useEffect(() => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
-      request(radio ? "verify-radio" : "verify", input, ctrl.signal)
+      request(timing ? "verify-timing" : radio ? "verify-radio" : "verify", input, ctrl.signal)
         .then((data: Audit) => {
           if (!ctrl.signal.aborted) set({ input, record: {
             created: new Date().toISOString(), input, verification: data,
@@ -88,9 +94,9 @@ export function LeanCheck({ design, radio }: Input) {
         });
     }, 250);
     return () => { clearTimeout(timer); ctrl.abort(); };
-  }, [input, radio]);
+  }, [input, radio, timing]);
   return (
-    <details className={radio ? "lean-check panel" : "lean-check"}>
+    <details open={timing ? true : undefined} className={radio ? "lean-check panel" : "lean-check"}>
       <summary>
         Lean ·{" "}
         {failed
@@ -104,12 +110,14 @@ export function LeanCheck({ design, radio }: Input) {
                 (audit.skipped.length ? " · partial" : "")}
       </summary>
       {record && audit && <>
-        <p><strong>Verification dashboard · {audit.solver}</strong><br />
+        <p><strong>Verification dashboard · Lean {audit.lean_version} · {audit.solver}</strong><br />
           {audit.checks.filter(c => c.agrees).length} agree · {audit.checks.filter(c => !c.agrees).length} differ · {audit.skipped.length} skipped
         </p>
         <p>Lean checks arithmetic under model assumptions. Unlisted quantities are unchecked. Experimental validation is pending.</p>
         <button onClick={() => download(record)}>Download verification</button>{" "}
         {radio && <RadioHistory record={record} />}
+        {audit.evidence_id && <CalculationReview key={audit.evidence_id} id={audit.evidence_id} subject={input}
+          eligible={audit.status === "agree" && (!timing || timing.bound_us <= timing.tolerance_us)} />}
       </>}
       {audit && (
         <p>
@@ -145,7 +153,7 @@ export function LeanCheck({ design, radio }: Input) {
       {audit?.skipped.length ? (
         <p>Skipped · {audit.skipped.join(", ")}</p>
       ) : null}
-      {radio ? <p>Submitted radio values are compared with rational calculations. Noise is converted from dBm to watts. Link margin, capacity and bit error rate remain unchecked.</p> : <p>
+      {timing ? <p>Exact integer comparisons cover the submitted UTC intervals, span and tolerance decision. A match can confirm an out-of-tolerance result. Clock sources, capture authenticity and sensor values require separate validation.</p> : radio ? <p>Submitted radio values are compared with rational calculations. Noise is converted from dBm to watts. Link margin, capacity and bit error rate remain unchecked.</p> : <p>
         Checks use a rational approximation of π, the interval mean CTE and
         endpoint thermal properties. Catalog windows also include three focus shifts and their F–C spread. These checks exclude source data,
         interpolation or peak drift.

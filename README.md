@@ -10,6 +10,29 @@ Compare a low-cost camera spacer against a thermal tolerance, inspect a glass wi
 
 Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 19 registered outputs link SI expressions to Rust and Python calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
 
+## System architecture
+
+**Alpha development build.** [Release readiness](docs/READINESS.md) lists the remaining instrumentation stages, engineering reviews and operating requirements for a stable version. The [verification report](docs/READINESS.md#reproduce-an-end-to-end-comparison) separates numerical differences from hardware accuracy.
+
+[![MECHSPC components and data flow](docs/architecture.svg)](docs/ARCHITECTURE.md)
+
+Open **Developer → Architecture** to choose a component and trace incoming and outgoing connections. See the [runtime diagram and storage boundaries](docs/ARCHITECTURE.md).
+
+## Save and reopen a project
+
+Choose **Project files** to download a `.mechspc` file, save to a synced folder or create a verified copy in Google Drive. A portable project holds design and material inputs, optional radio and mission settings and a frozen capture you explicitly attach. You can reopen earlier design and mission JSON files, review their inputs and save a new copy. Direct Drive access requires a Google OAuth web client and account consent.
+
+[Try a portable project](docs/examples/camera-and-timing.mechspc) · [File format and recovery](docs/PROJECTS.md) · [Connect Google Drive](docs/PROJECTS.md#connect-google-drive)
+
+<details>
+<summary>View the project dialog and interactive component map</summary>
+
+![Project file options and optional Google Drive connection](docs/screenshots/project-files.png)
+
+![Developer view showing connections to the verification API](docs/screenshots/workbench-architecture.png)
+
+</details>
+
 ## Connect CAD, materials and AI tools
 
 Keep the original design in your CAD application. In **Workbench → Exchange**, preview an existing study, merge partial inputs, import a DXF profile or fetch a supplier file. The optional STEP converter handles a single supported spacer or window. A [compatibility guide](docs/EXCHANGE.md) covers geometry limits, FreeCAD materials, JSON, CSV and the REST API.
@@ -31,12 +54,16 @@ Try the [six-channel industrial capture](docs/examples/industrial-capture.json) 
 
 For a local live run, choose **Follow gateway** and select the recorder’s `.ndjson` stream in a supported browser. The alignment indicator waits for all configured channels.
 
+Replay [the two-rate clock example](docs/examples/clock-study.json) to see PTP and NTP clock evidence, frequency correction, jitter and uncertainty. The latest samples have a **381 µs** worst-case separation under the stated bounds. Choose **Check timing with Lean** to verify interval arithmetic. [Authenticated review](docs/VERIFICATION.md#timing-and-arithmetic-review) is separate from physical calibration.
+
 [Phase 8 delivery plan](docs/INSTRUMENTS.md#phase-8-delivery-plan) · [Clock alignment](docs/INSTRUMENTS.md#what-the-timing-indicator-means) · [Adapter interface](docs/INSTRUMENTS.md#add-an-adapter)
 
 <details>
-<summary>View the simulated motor dashboard</summary>
+<summary>View the simulated motor dashboard and clock evidence</summary>
 
 ![Read-only motor example with five plotted channels and a timing bound](docs/screenshots/instruments.png)
+
+![Synthetic interval plot and per-channel clock evidence](docs/screenshots/clock-evidence.png)
 
 </details>
 
@@ -168,7 +195,7 @@ Look in `rows[0]` for approximately 13.74 g, 18.4 µm of axial movement and a $3
 
 ### 5. Save, stop and resume
 
-Use **Save revision** for a design and **Save to library** for reusable stock. Both live in the PostgreSQL volume called `designs` within the Compose project. Ordinary design and stock data are shared across the installation. Mission snapshots can require reviewer credentials. Radio drafts live in the browser. Export JSON before switching devices or clearing browser storage.
+Use **Save revision** for a design and **Save to library** for reusable stock. Both live in the PostgreSQL volume called `designs` within the Compose project. Ordinary design and stock data are shared across the installation. Mission snapshots can require reviewer credentials. Radio drafts live in the browser. Save a [portable project](docs/PROJECTS.md) before switching devices or clearing browser storage.
 
 ```sh
 docker compose stop

@@ -3,6 +3,7 @@
 import re
 import struct
 
+from .clock import validate
 from .mapping import TYPES, fields, integer, parse, require, scalar
 
 
@@ -40,7 +41,10 @@ def can(s, frame, _receipt):
 def opcua(s, frame, _receipt):
     fields(frame, "node status source_us value")
     require(frame["node"] == s["node"] and integer(frame["status"]) == 0, "Expected OPC UA Good (0)")
-    return [frame["value"]], {"clock": "OPC UA source", "t_us": integer(frame["source_us"])}
+    meta = {"clock": "OPC UA source", "t_us": integer(frame["source_us"])}
+    if "sync" in s:
+        meta["sync"] = validate(s["sync"], meta["t_us"])
+    return [frame["value"]], meta
 
 
 def mqtt(s, frame, receipt):
@@ -54,7 +58,10 @@ def mqtt(s, frame, receipt):
     if s["source_time"]:
         require("seq" in obj and "t_us" in obj, "Missing MQTT seq or t_us")
         meta = {"clock": "MQTT source", "t_us": integer(obj["t_us"]), "seq": integer(obj["seq"])}
-        if "offset_us" in obj or "uncertainty_us" in obj:
+        if "sync" in obj:
+            require(not {"offset_us", "uncertainty_us"}.intersection(obj), "Ambiguous MQTT clock metadata")
+            meta["sync"] = validate(obj["sync"], meta["t_us"])
+        elif "offset_us" in obj or "uncertainty_us" in obj:
             bound = integer(obj.get("uncertainty_us"))
             offset = integer(obj.get("offset_us"), -(2**53 - 1))
             utc = meta["t_us"] + offset
@@ -62,7 +69,7 @@ def mqtt(s, frame, receipt):
             integer(utc + bound)
             meta.update(offset_us=offset, uncertainty_us=bound)
     else:
-        require(not {"seq", "t_us", "offset_us", "uncertainty_us"}.intersection(obj),
+        require(not {"seq", "t_us", "offset_us", "uncertainty_us", "sync"}.intersection(obj),
                 "Enable source_time to use MQTT clock metadata")
     return [obj.get(c["field"]) for c in s["channels"]], meta
 

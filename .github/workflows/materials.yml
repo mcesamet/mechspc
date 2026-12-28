@@ -66,7 +66,12 @@ jobs:
         with:
           node-version: '24'
       - run: node --experimental-strip-types tools/provider_check.mjs
-      - run: node --experimental-strip-types --test tools/test_acquisition.mjs
+      - run: node --experimental-strip-types --test tools/test_acquisition.mjs tools/test_project.mjs
+      - name: Verify architecture map and portable example
+        run: |
+          node --experimental-strip-types tools/architecture.mjs
+          git diff --exit-code -- docs/architecture.svg
+          node --experimental-strip-types tools/check_project.mjs docs/examples/camera-and-timing.mechspc
       - run: npm ci
         working-directory: apps/web
       - run: npm run build
@@ -92,12 +97,24 @@ jobs:
           uv run --frozen coverage run -m pytest -q
           uv run --frozen coverage report
           uv run --frozen python smoke.py --test-library
+      - name: Measure end-to-end reference errors
+        run: python tools/precision_report.py
       - name: Exercise workbench, library, developer tools and radio
         run: |
           for suite in tests/*.py; do
             echo "Running $suite"
             python "$suite"
           done
+      - name: Exercise authenticated calculation decisions in the disposable stack
+        run: |
+          set -euo pipefail
+          export MECHSPC_TEST_TOKEN=$(openssl rand -hex 32)
+          echo "::add-mask::$MECHSPC_TEST_TOKEN"
+          digest=$(printf %s "$MECHSPC_TEST_TOKEN" | sha256sum | cut -d ' ' -f 1)
+          export MECHSPC_REVIEWERS="{\"TestReviewer\":\"$digest\"}"
+          docker compose up -d --no-build --wait api web
+          python tests/authenticated/reviews.py
+          test "$(docker compose exec -T db psql -U mechspc -d mechspc -XAtc 'SELECT count(*) FROM calculation_reviews')" = 2
       - name: Rehearse PostgreSQL recovery in a separate CI database
         run: |
           set -euo pipefail
@@ -110,6 +127,7 @@ jobs:
           SELECT row_to_json(t) FROM revisions t ORDER BY id;
           SELECT row_to_json(t) FROM material_versions t ORDER BY id;
           SELECT row_to_json(t) FROM source_reviews t ORDER BY seq;
+          SELECT row_to_json(t) FROM calculation_reviews t ORDER BY evidence,version;
           SQL
           done
           test -s "$RUNNER_TEMP/mechspc.rows"
