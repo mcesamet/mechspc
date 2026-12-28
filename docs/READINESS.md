@@ -8,7 +8,7 @@ The planning summary covers 34 workstreams across eight phases. Many have a work
 
 | Stage | Next result needed |
 | --- | --- |
-| 8.3 Display | Benchmark sustained plotting, reduction, delayed and multi-rate streams, latency and loss indicators. Keep acquisition independent of display refresh. |
+| 8.3 Display | Extend the [synthetic display baseline](INSTRUMENTS.md#measure-display-delay) to sustained plotting, reduction, delayed and multi-rate streams, latency and loss indicators. Keep acquisition independent of display refresh. |
 | 8.4 Storage | Prove durable indexed recording, recovery after interruption, retention and replay integrity beyond a bounded in-browser file. |
 | 8.5 Calibration | Verify traceability, expiry, correction curves, propagated uncertainty and covariance against calibrated instruments. |
 | 8.6 Digital twins | Bind model and project revisions to channels, define resampling and missing data behavior and validate model residuals. |

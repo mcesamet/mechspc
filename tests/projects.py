@@ -73,6 +73,35 @@ with sync_playwright() as pw:
     expect(lean).to_contain_text("6 checks agree")
     expect(lean).to_contain_text("Approval requires")
     expect(page.locator(".instrument-summary")).to_contain_text("Outside tolerance")
+
+    # A one-frame replay starts and stops in the same render. The previous
+    # download, review and evidence ID must disappear even if the bound repeats.
+    single = json.loads((examples / "clock-study.json").read_bytes())
+    single["packets"] = single["packets"][:2]
+    reading = json.loads(single["packets"][0]["raw"])
+    reading["t_us"] += 4700
+    previous = checked
+    for value in (2456, 2457):
+        reading["value"] = value
+        single["packets"][0]["raw"] = json.dumps(reading)
+        page.get_by_label("Replay capture").set_input_files({
+            "name": "single.json", "mimeType": "application/json", "buffer": json.dumps(single).encode()
+        })
+        expect(page.locator(".instrument-value").first).to_contain_text(str(value))
+        expect(page.locator(".instrument-summary")).to_contain_text("4587 µs bound")
+        expect(lean).to_have_count(0)
+        expect(page.locator(".calculation-review")).to_have_count(0)
+        click("Check timing with Lean")
+        expect(lean).to_contain_text("6 checks agree")
+        with page.expect_download() as event:
+            click("Download verification")
+        current = json.loads(event.value.path().read_bytes())
+        assert current["input"]["bound_us"] == 4587
+        assert current["input"]["capture_sha256"] != previous["input"]["capture_sha256"]
+        assert current["verification"]["evidence_id"] != previous["verification"]["evidence_id"]
+        previous = current
+    page.get_by_label("Replay capture").set_input_files(examples / "clock-study.json")
+    expect(page.locator(".instrument-summary")).to_contain_text("381 µs bound")
     page.get_by_label("Alignment tolerance").select_option("1000")
     click("Attach capture to project")
     click("Radio & power")

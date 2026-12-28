@@ -54,9 +54,9 @@ Try the [six-channel industrial capture](docs/examples/industrial-capture.json) 
 
 For a local live run, choose **Follow gateway** and select the recorder’s `.ndjson` stream in a supported browser. The alignment indicator waits for all configured channels.
 
-Replay [the two-rate clock example](docs/examples/clock-study.json) to see PTP and NTP clock evidence, frequency correction, jitter and uncertainty. The latest samples have a **381 µs** worst-case separation under the stated bounds. Choose **Check timing with Lean** to verify interval arithmetic. [Authenticated review](docs/VERIFICATION.md#timing-and-arithmetic-review) is separate from physical calibration.
+Replay [the two-rate clock example](docs/examples/clock-study.json) to see PTP and NTP clock evidence, frequency correction, jitter and uncertainty. The latest samples have a **381 µs** worst-case separation under the stated bounds. Choose **Check timing with Lean** to verify interval arithmetic. Replacing the recording or changing the tolerance clears the displayed check. [Authenticated review](docs/VERIFICATION.md#timing-and-arithmetic-review) is separate from physical calibration.
 
-[Phase 8 delivery plan](docs/INSTRUMENTS.md#phase-8-delivery-plan) · [Clock alignment](docs/INSTRUMENTS.md#what-the-timing-indicator-means) · [Adapter interface](docs/INSTRUMENTS.md#add-an-adapter)
+[Phase 8 delivery plan](docs/INSTRUMENTS.md#phase-8-delivery-plan) · [Display delay test](docs/INSTRUMENTS.md#measure-display-delay) · [Clock alignment](docs/INSTRUMENTS.md#what-the-timing-indicator-means) · [Adapter interface](docs/INSTRUMENTS.md#add-an-adapter)
 
 <details>
 <summary>View the simulated motor dashboard and clock evidence</summary>

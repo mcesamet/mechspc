@@ -99,6 +99,8 @@ jobs:
           uv run --frozen python smoke.py --test-library
       - name: Measure end-to-end reference errors
         run: python tools/precision_report.py
+      - name: Check displayed measurements and bounded capture against a synthetic serial stream
+        run: python tools/display_baseline.py
       - name: Exercise workbench, library, developer tools and radio
         run: |
           for suite in tests/*.py; do

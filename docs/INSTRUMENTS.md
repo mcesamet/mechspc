@@ -99,6 +99,18 @@ Stop acquisition and choose **Check timing with Lean** to compare every endpoint
 
 For physical validation, feed a common pulse into independent acquisition channels and a calibrated time reference. Retain source clock status and packet logs. Repeat across rates, drift, packet loss, network loading, clock resets and reference loss. For every trial compare the reference interval with the predicted bounds and record any missed bound. Report device, firmware, transport, sampling and host timestamp resolution separately. A motor value also needs amplitude calibration in its physical units. The bundled data supply no such qualification.
 
+## Measure display delay
+
+The live workbench collects incoming lines continuously and asks the browser to refresh the display every 100 ms. A display refresh shows the latest value for each channel. The exported recording retains intermediate lines. A shared timestamp or a passing timing check says nothing about how quickly the screen updates.
+
+With a local stack, Python, Playwright and Chromium installed, run `python tools/display_baseline.py` from the repository root. Use `--port 3810` for a development launcher. The [test](../tools/display_baseline.py) runs an isolated browser, substitutes a synthetic Web Serial stream and observes the real dashboard. It checks every exported line against the input, verifies the displayed channel values at each count change and checks the 5,000-packet stop. Use `--start-delay-ms 50` to vary the phase of the stream relative to the refresh timer. Two channels at 20 and 10 Hz provide a baseline. Four channels and 64 channels exercise more demanding loads.
+
+- **Counter delay** measures the time from each line entering the browser stream to the first displayed count that includes that line.
+- **Latest value delay** measures the time from a sample entering the stream to its value appearing in the browser document. Intermediate readings superseded before refresh contribute only to counter delay.
+- **Update interval** measures the time between changes to the displayed count. Percentiles use nearest ranks. Each run reports the browser version.
+
+These measurements use one monotonic clock and exclude the device, the serial wire, the operating system driver and physical screen refresh. The test can exceed a real port's capacity. Measure those stages separately on a target installation before stating an end-to-end limit. Synthetic timings can vary with system load and browser throttling.
+
 ## Add an adapter
 
 The [acquisition module](../apps/web/app/instruments/acquisition.ts) defines the versioned reading, packet, adapter, capture and clock comparison. The [source adapters](../apps/web/app/instruments/adapters.ts) handle transport and cancellation. [Instruments](../apps/web/app/instruments/Instruments.tsx) presents the data. None of these paths writes to the project database or sends readings to MCP or a model provider.
@@ -124,7 +136,7 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 | --- | --- | --- |
 | 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate [certificate profiles](INDUSTRIAL.md#protected-connections) and revocation procedures on physical devices. Add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
 | 8.2 Acquisition and clock synchronization | Signed drift, jitter, latency indicator, expiring PTP/NTP and trigger evidence, [Lean interval checks](#clock-evidence) and synthetic multi-rate replay | Qualify timestamps and actual error budgets with traceable hardware references |
-| 8.3 Live display | Independent refresh, [local gateway viewing](INDUSTRIAL.md#watch-a-local-run), shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
+| 8.3 Live display | [Synthetic delay test](#measure-display-delay), independent refresh, [local gateway viewing](INDUSTRIAL.md#watch-a-local-run), shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
 | 8.4 Storage and replay | Bounded local capture, paced replay and [portable project attachments](PROJECTS.md) | Add durable indexed chunks, retention and crash recovery |
 | 8.5 Calibration | Calibration labels and standard uncertainties | Validate certificates, correction curves, covariance and uncertainty propagation |
 | 8.6 Digital twins | Optional same-event reference and difference | Bind models to project revisions, support FMI/FMU and define resampling policies |

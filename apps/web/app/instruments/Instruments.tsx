@@ -52,6 +52,7 @@ function Trace({
 }
 
 type Session = {
+  run: number;
   capture: Capture;
   mode: Adapter["mode"];
   origin: Recording["origin"];
@@ -69,7 +70,7 @@ function asRecording(session: Session): Recording {
 function restore(data: Recording): Session {
   const capture = new Capture();
   for (const packet of data.packets) capture.push(packet);
-  return { capture, mode: "replay", origin: data.origin, expected: data.expected_channels };
+  return { run: 0, capture, mode: "replay", origin: data.origin, expected: data.expected_channels };
 }
 
 function ClockPlot({ channels, elapsed, expected, running }: {
@@ -121,6 +122,7 @@ export default function Instruments({ attached, onAttach }: {
   attached?: Attachment; onAttach: (attachment?: Attachment) => void;
 }) {
   const active = useRef<AbortController | null>(null);
+  const run = useRef(0);
   const [session, setSession] = useState<Session | undefined>(() => attached && restore(attached.recording));
   const [running, setRunning] = useState(false);
   const [status, message] = useState(attached ? "Project capture · frozen" : "Idle");
@@ -140,7 +142,9 @@ export default function Instruments({ attached, onAttach }: {
     active.current = control;
     const capture = new Capture();
     const started = performance.now();
-    const next: Session = { capture, mode: source.mode, origin };
+    // A replay with no elapsed delay can start and finish in a single render.
+    // Give every run its own verification state even when timing values repeat.
+    const next: Session = { run: ++run.current, capture, mode: source.mode, origin };
     let full = false,
       first = true;
     let offset = 0;
@@ -376,7 +380,7 @@ export default function Instruments({ attached, onAttach }: {
                 </button>
                 {attached && <button onClick={() => onAttach(undefined)}>Detach capture</button>}
               </div>
-              <FrozenTiming key={tolerance} session={session} elapsed={elapsed} tolerance={tolerance} />
+              <FrozenTiming key={session.run + "/" + tolerance} session={session} elapsed={elapsed} tolerance={tolerance} />
             </>}
           </section>
           <div className="instrument-grid">
