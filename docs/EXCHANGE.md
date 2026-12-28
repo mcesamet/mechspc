@@ -120,6 +120,8 @@ In advisory mode **Include selected pack dimensions, quantity, prices and order 
 
 ## Laboratory and simulation exchange
 
+For proposed OpenFOAM, SimScale, SU2 and other solver imports, see the [software compatibility roadmap](INTEROPERABILITY.md#54-import-existing-simulation-results). The formats below describe the current exchange interface.
+
 For a selected [catalog glass](GLASS.md#supplemental-thermal-data), provide conductivity, specific heat and reference temperature together for the matching stock. The preview records a supplement tied to that glass, the submitted run type and the run source. Imported values cannot change catalog facts. The generic lab export describes a design. Keep the `.mechspc` file for the current citation and the original lab report for the underlying evidence.
 
 **Export lab JSON** and **Export lab CSV** provide templates for the selected stock. They include supported scalar inputs and the current temperature change, tagged as design values. Keep the full project and raw run for curves, ranges, references, uncertainty, time series and spatial fields. Convert data from other programs into the following long table, one stock and condition per file. The stock name must match the selected candidate exactly. Replace the example name as necessary.

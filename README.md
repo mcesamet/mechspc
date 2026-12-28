@@ -41,6 +41,8 @@ Exchange laboratory and simulation values through JSON or CSV. Transfer mass fra
 
 Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
 
+The [software compatibility roadmap](docs/INTEROPERABILITY.md) starts with importing OpenFOAM probe histories and comparing them with calibrated measurements. It describes how to test proposed exchanges with ParaView, SimScale, CalculiX, RayOptics, Optiland, Orekit and other engineering tools.
+
 ## Reproduce a material or camera comparison
 
 - Start with the default spacer. Import [two synthetic density records](docs/examples/property-evidence.json) as **Property evidence**. Apply, reopen Exchange and choose **Compare sources**. Record 2 changes the mass from 13.74 to 14.25 g after you give a reason and apply it. A [mixed-unit temperature series](docs/examples/temperature-series.csv) gives 8 µm of movement. See [source review](docs/EXCHANGE.md#property-evidence).

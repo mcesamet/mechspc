@@ -4,18 +4,20 @@
 
 ## How much work remains
 
-The planning summary covers 34 workstreams across eight phases. Many have a working first implementation and still require validation. The current instrumentation checkpoint is **8.2**, with **eight numbered workstreams after it**. That number cannot predict the number of commits, sprints or weeks until 1.0. The following table shows the outstanding acceptance work. Earlier adapter and clock work also needs physical qualification.
+The plan covers **36 workstreams across eight phases**. The [software compatibility roadmap](INTEROPERABILITY.md) adds **5.4** for simulation result exchange and **5.5** for model verification and physical validation. The first target is an OpenFOAM probe history compared with a calibrated bench recording. Other candidate integrations extend existing workstreams.
+
+The current instrumentation checkpoint is **8.2**. The **eight numbered stages from 8.3 through 8.10** remain open. The synthetic display baseline starts 8.3. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
 
 | Stage | Next result needed |
 | --- | --- |
 | 8.3 Display | Extend the [synthetic display baseline](INSTRUMENTS.md#measure-display-delay) to sustained plotting, reduction, delayed and multi-rate streams, latency and loss indicators. Keep acquisition independent of display refresh. |
 | 8.4 Storage | Prove durable indexed recording, recovery after interruption, retention and replay integrity beyond a bounded in-browser file. |
 | 8.5 Calibration | Verify traceability, expiry, correction curves, propagated uncertainty and covariance against calibrated instruments. |
-| 8.6 Digital twins | Bind model and project revisions to channels, define resampling and missing data behavior and validate model residuals. |
+| 8.6 Digital twins | Bind model and project revisions to calibrated channels. Check time origins, resampling, missing samples and simulation residuals against a measured run. |
 | 8.7 Hardware in the loop | Establish deterministic deadlines, communication loss handling and safe shutdown on isolated equipment. Keep control outside the browser and AI. |
 | 8.8 MCP and BYOK | Evaluate explicit consent, scoped summaries, redaction, retention and model-version records for instrument analysis. |
 | 8.9 Safety and permissions | Independently review isolation, revocation, interlocks, watchdogs and fault responses before considering any actuation. |
-| 8.10 Compatibility | Publish a representative device, firmware, operating system, browser, transport and rate matrix with reproducible measured evidence. |
+| 8.10 Compatibility | Publish measured results by device, firmware, operating system, browser, transport and rate. For each software adapter, list the tested versions, formats, transfer direction and known losses. |
 
 ## Five areas that still require release evidence
 

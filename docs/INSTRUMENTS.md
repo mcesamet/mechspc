@@ -139,7 +139,7 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 | 8.3 Live display | [Synthetic delay test](#measure-display-delay), independent refresh, [local gateway viewing](INDUSTRIAL.md#watch-a-local-run), shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
 | 8.4 Storage and replay | Bounded local capture, paced replay and [portable project attachments](PROJECTS.md) | Add durable indexed chunks, retention and crash recovery |
 | 8.5 Calibration | Calibration labels and standard uncertainties | Validate certificates, correction curves, covariance and uncertainty propagation |
-| 8.6 Digital twins | Optional same-event reference and difference | Bind models to project revisions, support FMI/FMU and define resampling policies |
+| 8.6 Digital twins | Optional same-event reference and difference | Bind probes and calibrated channels to the same location and time origin. Test [FMI Co-Simulation](INTEROPERABILITY.md#other-priority-exchanges) and define resampling policies |
 | 8.7 Hardware in the loop | Separate acquisition from control | Test an isolated deterministic controller with deadline, disconnect and fault scenarios |
 | 8.8 MCP and BYOK | Captures stay local | Add explicitly authorized, redacted time windows and model evaluation |
 | 8.9 Safety and permissions | User-selected port and read-only interface | Validate physical interlocks, watchdogs, permissions and independent shutdown before considering actuation |
