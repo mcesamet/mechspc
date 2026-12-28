@@ -8,6 +8,14 @@
 4. Set the temperature change to 51 K. The endpoint is 71 °C. Both catalog expansion results should disappear. Return to 40 K and enter your own stock price through **Set price**. A missing quote is unknown. A zero quote indicates free stock.
 5. Save the design. A revision captures the grade, input values, spectral indices, source, temperature, quote and solver output. Keep a copy of the exported JSON for review. Earlier spacer revisions default to 20 °C when reopened.
 
+## Supplemental thermal data
+
+The catalog supplies density, expansion and refractive indices. For a separate thermal source, select the glass and open its **Inspect** button in the materials table. Expand **Supplemental thermal data**, check **Add thermal properties**, choose the source type and enter conductivity, specific heat, temperature and a citation. Check that the catalog density is appropriate at that condition before using the resulting diffusivity. Apply the data to this copy of the stock. To remove it, clear the checkbox and apply again.
+
+The supplement refers to the exact grade and carries its own source. A [laboratory import](EXCHANGE.md#laboratory-and-simulation-exchange) can supply the same three quantities together. The API still checks every catalog fact, including the original citation. The supplement travels with saved stock snapshots and [portable projects](PROJECTS.md). Changing its citation, source type or values changes the calculation evidence identifier and can invalidate earlier bench comparisons.
+
+**Worked software check.** Open the [synthetic window](examples/synthetic-window.mechspc) through **Project files**. This example combines the catalog N-BK7 record with fictitious conductivity of 1 W/(m·K) and heat capacity of 800 J/(kg·K) at 20 °C. These two values are for a software test only. Dividing 1 by 2,510 kg/m³ and 800 J/(kg·K) gives 4.98008 × 10⁻⁷ m²/s. Expand **Lean** to see eight comparisons. Removing the supplement leaves seven comparisons and a skipped diffusivity check. A missing quote remains unknown in both cases. Arithmetic agreement cannot establish the validity of a citation or a material property.
+
 ## Data provenance
 
 The [reference records](../services/api/glasses.json) contain selected numerical facts from two spreadsheets distributed with [opticalglass 2.0.3](https://pypi.org/project/opticalglass/2.0.3/). These are historical catalog values, with no claim about current availability, allowable tolerances, batch composition or supplier approval. The source field identifies the original row. The [regeneration script](../tools/catalog.py) pins workbook SHA-256 digests and checks grade identity and spectral ordering. Full vendor workbooks are excluded.

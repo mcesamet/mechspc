@@ -132,6 +132,9 @@ def apply_run(base, data, kind, text, warnings):
         stock["thermal"] = dict(conductivity_w_mk=values["conductivity"],
                                 heat_capacity_j_kgk=values["specific_heat"],
                                 temperature_c=values["temperature"], reference=run.source)
+        if stock["optics"]:
+            stock["thermal"].update(glass=stock["name"], basis=run.kind)
+            warnings.append("Thermal values come from this run. The glass catalog supplies only the base properties.")
     receipt = f"{run.kind} · {run.source} · {run.stock} · SHA256 {sha256(text.encode()).hexdigest()}"
     base["last_lab_import"] = receipt
     warnings.append(receipt)

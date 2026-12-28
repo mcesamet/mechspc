@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "lean_version": "4.37.1",
-  "revision": "803b161878263bba273ddd32e25541a4e4f7ac16edb8a3ee443b169035a54a00",
+  "revision": "d0ed4d711b130449a1cc4dd0b7529b5ded16c50c4b3b4123ab6d8bf9a0a4baf4",
   "variables": {
     "f": {
       "name": "Frequency",

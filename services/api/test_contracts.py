@@ -26,6 +26,7 @@ from science import (
     Component,
     Design,
     LibraryOrigin,
+    GlassThermal,
     Measurement,
     Optics,
     Provenance,
@@ -147,6 +148,7 @@ samples = {
     Sweep: dict(design=design, parameter="length_mm", low=10, high=20, count=3),
     TemperatureCurve: stock["curve"],
     Thermal: thermal,
+    GlassThermal: dict(thermal, glass="N-BK7", basis="example"),
 }
 
 

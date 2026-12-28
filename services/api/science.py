@@ -135,6 +135,13 @@ class LibraryOrigin(Record):
     version: int = Field(ge=1)
 
 
+class GlassThermal(Thermal):
+    """A separately cited input for one glass grade, outside its catalog record."""
+
+    glass: Label
+    basis: Literal["datasheet", "measurement", "simulation", "model", "design", "example"]
+
+
 class Stock(Record):
     readings: list[Reading] = Field(default_factory=list, max_length=32, exclude_if=lambda v: not v)
     selections: list[Selection] = Field(default_factory=list, max_length=2, exclude_if=lambda v: not v)
@@ -144,7 +151,7 @@ class Stock(Record):
     curve: TemperatureCurve | None = None
     library_origin: LibraryOrigin | None = None
     specification: Specification | None = None
-    thermal: Thermal | None = None
+    thermal: GlassThermal | Thermal | None = None
     review: Review | None = None
     provenance: Provenance | None = None
     min_c: float | None = Field(default=None, ge=-273.15, le=10000)
@@ -203,10 +210,17 @@ class Stock(Record):
             raise ValueError("Choose exact composition or an interval specification")
         if self.review and not self.provenance:
             raise ValueError("A review requires traceable stock")
-        if self.optics and self.model_dump(
-            exclude={"price_usd", "library_origin", "curve", "pack"}
-        ) != CATALOG.get(self.name):
-            raise ValueError("Catalog properties do not match the reference record")
+        supplement = isinstance(self.thermal, GlassThermal)
+        if supplement and (not self.optics or self.thermal.glass != self.name):
+            raise ValueError("Supplemental thermal data must identify the selected catalog glass")
+        if self.optics:
+            record = self.model_dump(exclude={"price_usd", "library_origin", "curve", "pack"})
+            # Compare the immutable catalog facts separately. Ordinary scalar
+            # data cannot replace a catalog field or pose as a grade supplement.
+            if supplement:
+                record["thermal"] = None
+            if record != CATALOG.get(self.name):
+                raise ValueError("Catalog properties do not match the reference record")
         if self.composition:
             unique(self.composition)
             if not isclose(
@@ -234,6 +248,7 @@ def evidence_profile(stock):
                  "measurement" if measurement else
                  "certificate referenced" if certificates else
                  "curve reference" if stock.curve and key in ("expansion", "thermal") else
+                 "supplemental " + stock.thermal.basis if key == "thermal" and isinstance(stock.thermal, GlassThermal) else
                  "thermal reference" if key == "thermal" else "value only")
         result[key] = dict(
             basis=basis,

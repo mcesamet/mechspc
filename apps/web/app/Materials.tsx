@@ -267,7 +267,20 @@ export function Intervals({ initial }: { initial: Stock["specification"] }) {
   );
 }
 
-export function ThermalFields({ initial }: { initial: Stock["thermal"] }) {
+export function readThermal(form: FormData, glass?: string): Stock["thermal"] {
+  if (!form.has("has_thermal")) return null;
+  const values = {
+    conductivity_w_mk: Number(form.get("conductivity")),
+    heat_capacity_j_kgk: Number(form.get("cp")),
+    temperature_c: Number(form.get("thermal_c")),
+    reference: String(form.get("thermal_ref") ?? "").trim(),
+  };
+  if (!glass) return values;
+  const basis = form.get("basis") as NonNullable<Stock["thermal"]>["basis"];
+  return { ...values, glass, basis };
+}
+
+export function ThermalFields({ initial, glass }: { initial: Stock["thermal"]; glass?: string }) {
   const [active, enable] = useState(Boolean(initial));
   return (
     <>
@@ -283,6 +296,17 @@ export function ThermalFields({ initial }: { initial: Stock["thermal"] }) {
       {active && (
         <fieldset className="trace-record">
           <legend>Thermal diffusivity</legend>
+          {glass && <label>Thermal data source type
+            <select name="basis" required defaultValue={initial?.basis ?? ""}>
+              <option value="">Choose a source type</option>
+              <option value="measurement">Measurement</option>
+              <option value="datasheet">Datasheet</option>
+              <option value="simulation">Simulation</option>
+              <option value="model">Model</option>
+              <option value="design">Design assumption</option>
+              <option value="example">Synthetic example</option>
+            </select>
+          </label>}
           <p>
             Use density, conductivity and specific heat at the same temperature
             and in the same material condition.
@@ -295,6 +319,7 @@ export function ThermalFields({ initial }: { initial: Stock["thermal"] }) {
               type="number"
               step="any"
               min="0.000001"
+              max="1000000"
               defaultValue={initial?.conductivity_w_mk}
             />
           </label>
@@ -306,6 +331,7 @@ export function ThermalFields({ initial }: { initial: Stock["thermal"] }) {
               type="number"
               step="any"
               min="0.000001"
+              max="1000000"
               defaultValue={initial?.heat_capacity_j_kgk}
             />
           </label>
@@ -317,6 +343,7 @@ export function ThermalFields({ initial }: { initial: Stock["thermal"] }) {
               type="number"
               step="any"
               min="-273.15"
+              max="10000"
               defaultValue={initial?.temperature_c}
             />
           </label>
@@ -325,6 +352,7 @@ export function ThermalFields({ initial }: { initial: Stock["thermal"] }) {
             <input
               required
               name="thermal_ref"
+              pattern=".*\S.*"
               maxLength={80}
               defaultValue={initial?.reference}
             />
@@ -356,6 +384,19 @@ export function Evidence({
   const t = stock.thermal;
   return (
     <div className="material-tools">
+      {stock.optics && <details>
+        <summary>Supplemental thermal data for {stock.name}</summary>
+        <form onSubmit={event => {
+          event.preventDefault();
+          const thermal = readThermal(new FormData(event.currentTarget), stock.name);
+          replace({ ...stock, thermal });
+        }}>
+          <p>The glass catalog stays unchanged. These values and their source belong to this copy of {stock.name}.
+            Clearing the checkbox and applying removes the supplement.</p>
+          <ThermalFields initial={t} glass={stock.name} />
+          <button>Apply thermal data</button>
+        </form>
+      </details>}
       {t && (
         <section className="trace-record">
           <h3>Thermal properties at {t.temperature_c} °C</h3>
@@ -365,6 +406,7 @@ export function Evidence({
           <p>
             Diffusivity · {row?.diffusivity_m2_s?.toPrecision(5) ?? "—"} m²/s
           </p>
+          {t.glass && <p>Supplemental {t.basis} · {t.glass}</p>}
           <p>{t.reference}</p>
         </section>
       )}

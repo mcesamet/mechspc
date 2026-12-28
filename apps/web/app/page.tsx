@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import {
   readSpecification,
+  readThermal,
   Evidence,
   ImportStock,
   Intervals,
@@ -244,14 +245,7 @@ function Mixture({
         }
         const stock: Stock = {
           curve,
-          thermal: form.has("has_thermal")
-            ? {
-                conductivity_w_mk: Number(text("conductivity")),
-                heat_capacity_j_kgk: Number(text("cp")),
-                temperature_c: Number(text("thermal_c")),
-                reference: text("thermal_ref"),
-              }
-            : null,
+          thermal: readThermal(form),
           readings: initial?.readings,
           selections: initial?.selections,
           identity: initial?.identity,
@@ -895,6 +889,7 @@ export default function Page() {
                     Thermal diffusivity · {row.diffusivity_m2_s.toPrecision(4)}{" "}
                     m²/s at{" "}
                     {row.curve_result?.end_c ?? stock.thermal?.temperature_c} °C
+                    {stock.thermal?.glass && <> · supplemental {stock.thermal.basis}</>}
                   </small>
                 )}
                 {row && (row.mass_u_g != null || row.movement_u_um != null) && (

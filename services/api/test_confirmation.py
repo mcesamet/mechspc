@@ -195,3 +195,72 @@ def test_timing_replay_refuses_edited_report(client, tmp_path):
         assert result["same_evidence"] == (code == 0)
         assert result["scope"] == "submitted timing intervals"
         original["input"]["capture_sha256"] = "f" * 64
+
+
+def test_catalog_supplement_is_separate_and_bound_to_the_review(client, monkeypatch):
+    catalog = client.get("/api/catalog").json()
+    glass = catalog[0]
+    thermal = dict(conductivity_w_mk=1, heat_capacity_j_kgk=800, temperature_c=20,
+                   reference="Synthetic arithmetic fixture")
+    supplement = dict(thermal, glass=glass["name"], basis="example")
+    case = example(shape="window", inner_mm=0, length_mm=2, stocks=[dict(glass, thermal=supplement)])
+
+    def verify(stock):
+        return client.post("/api/verify", json=dict(case, stocks=[stock]))
+
+    partial = verify(glass).json()
+    assert partial["status"] == "partial" and partial["skipped"] == ["diffusivity_m2_s"]
+    complete = verify(case["stocks"][0]).json()
+    assert complete["status"] == "agree" and len(complete["checks"]) == 8
+    result = client.post("/api/compare", json=case).json()["rows"][0]
+    assert result["evidence_profile"]["thermal"]["basis"] == "supplemental example"
+    assert result["diffusivity_m2_s"] == pytest.approx(1 / (2510 * 800), rel=1e-13, abs=0)
+    assert result["missing"] == ["Cost"]
+    assert client.get("/api/catalog").json() == catalog
+    for invalid in [
+        dict(glass, thermal=thermal),
+        dict(glass, thermal=dict(supplement, glass=catalog[1]["name"])),
+        dict(glass, thermal=dict(supplement, basis="approved")),
+        dict(glass, thermal=dict(supplement, reference=" ")),
+        dict(glass, thermal=supplement, density_g_cm3=3),
+        dict(glass, thermal=supplement, optics=dict(glass["optics"], n_d=1.519)),
+        dict(glass, thermal=supplement, source="Reassigned"),
+        dict(example()["stocks"][0], thermal=supplement),
+    ]:
+        assert verify(invalid).status_code == 422
+
+    token = "glass-fixture-" * 4
+    auth = {"Authorization": "Bearer " + token}
+    monkeypatch.setenv("MECHSPC_REVIEWERS", json.dumps({"Reviewer1": hashlib.sha256(token.encode()).hexdigest()}))
+    route = "/api/calculation-reviews"
+    record = dict(subject=case, evidence_id=complete["evidence_id"], previous=0,
+                  decision="approve", reason="Test arithmetic only")
+    assert client.post(route, json=record, headers=auth).status_code == 201
+    for change in [dict(reference="Another source"), dict(basis="design"), dict(temperature_c=40)]:
+        changed = dict(glass, thermal=dict(supplement, **change))
+        fresh = verify(changed).json()
+        assert fresh["checks"] == complete["checks"]
+        assert fresh["evidence_id"] != complete["evidence_id"]
+        assert client.get(route + "/" + fresh["evidence_id"]).json()["events"] == []
+        assert client.post(route, json=dict(record, subject=dict(case, stocks=[changed])), headers=auth).status_code == 409
+    assert client.post(route, json=dict(record, previous=1, decision="withdraw"), headers=auth).status_code == 201
+
+
+def test_glass_thermal_lab_preview_preserves_source_and_grade(client):
+    glass = client.get("/api/catalog").json()[0]
+    base = example(shape="window", inner_mm=0, length_mm=2, stocks=[glass])
+    lab = dict(format="mechspc.lab/1", kind="simulation", source="Synthetic lab run",
+               stock=glass["name"], samples=[
+                   dict(quantity="conductivity", value=1, unit="W/m/K"),
+                   dict(quantity="specific_heat", value=800, unit="J/kg/K"),
+                   dict(quantity="temperature", value=293.15, unit="K"),
+               ])
+    preview = client.post("/api/exchange/preview", json=dict(format="lab", base=base, text=json.dumps(lab)))
+    assert preview.status_code == 200, preview.text
+    response = preview.json()
+    assert any("glass catalog" in warning for warning in response["warnings"])
+    result = response["design"]["stocks"][0]
+    assert result["thermal"] == dict(glass=glass["name"], basis="simulation", reference=lab["source"],
+                                     conductivity_w_mk=1, heat_capacity_j_kgk=800, temperature_c=20)
+    assert dict(result, thermal=None) == glass
+    assert client.post("/api/verify", json=response["design"]).json()["status"] == "agree"

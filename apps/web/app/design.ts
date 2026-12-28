@@ -48,6 +48,8 @@ export type Stock = {
     heat_capacity_j_kgk: number;
     temperature_c: number;
     reference: string;
+    glass?: string;
+    basis?: "datasheet" | "measurement" | "simulation" | "model" | "design" | "example";
   } | null;
   review?: {
     event_id?: string;
