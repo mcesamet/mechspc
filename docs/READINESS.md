@@ -6,11 +6,11 @@
 
 The plan covers **36 workstreams across eight phases**. The [software compatibility roadmap](INTEROPERABILITY.md) adds **5.4** for simulation result exchange and **5.5** for model verification and physical validation. The first target is an OpenFOAM probe history compared with a calibrated bench recording. Other candidate integrations extend existing workstreams.
 
-The current instrumentation checkpoint is **8.2**. The **eight numbered stages from 8.3 through 8.10** remain open. The synthetic display baseline starts 8.3. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
+The current software checkpoint is **8.3**. Live plots cover the bounded capture, preserve peaks and allow inspection after stopping. Physical display qualification remains open, alongside the **seven following stages from 8.4 through 8.10**. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
 
 | Stage | Next result needed |
 | --- | --- |
-| 8.3 Display | Extend the [synthetic display baseline](INSTRUMENTS.md#measure-display-delay) to sustained plotting, reduction, delayed and multi-rate streams, latency and loss indicators. Keep acquisition independent of display refresh. |
+| 8.3 Display | Extend the [sustained synthetic tests](INSTRUMENTS.md#measure-display-delay) to real devices and longer sessions. Measure acquisition loss, clock uncertainty, operating system buffering and physical presentation against an independent timing reference. |
 | 8.4 Storage | Prove durable indexed recording, recovery after interruption, retention and replay integrity beyond a bounded in-browser file. |
 | 8.5 Calibration | Verify traceability, expiry, correction curves, propagated uncertainty and covariance against calibrated instruments. |
 | 8.6 Digital twins | Bind model and project revisions to calibrated channels. Check time origins, resampling, missing samples and simulation residuals against a measured run. |
@@ -41,6 +41,7 @@ The numerical thresholds below apply to individual comparisons. They do not spec
 | Live checks | Up to eight selected design quantities and 15 radio quantities with relative tolerance 2 × 10⁻¹² and zero absolute tolerance | A skipped quantity is shown separately and blocks arithmetic approval |
 | Clock checks | Two endpoints per observed channel plus span and threshold decision, exact integer agreement | With supplied bounds, every possible sample instant lies in the computed envelope. A matched failure is still outside tolerance. |
 | Independent timing cases | 768 synthetic observations in 12 sets compared against rational interval endpoints, plus browser replay with reordered packets | Tests signed drift, rounding and common time comparison. Hardware accuracy remains unmeasured. |
+| Live plotting | [Time-window tests](../tools/test_acquisition.mjs) cover extrema, late readings, trigger mismatches and gaps. A [browser test](../tests/instruments.py) checks loss indicators and unchanged raw exports through zoom and inspection. | Does not qualify actual hardware, sustained archival or monitor latency. |
 
 ### Reproduce an end-to-end comparison
 

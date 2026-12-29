@@ -10,6 +10,77 @@ import tempfile
 
 from playwright.sync_api import expect, sync_playwright
 
+
+def check_trace_windows(page, click, panel, summary):
+    epoch = 1_800_000_000_000_000
+
+    def packet(channel, i, value, event="edge-1"):
+        reading = dict(
+            v=1, device="Bench", channel=channel, unit="V", value=value,
+            seq=i + int(i >= 22), t_us=i * 1000, clock="adc",
+            sync=dict(method="trigger", reference="rig", event=event, anchor_us=0,
+                      utc_us=epoch, rate_ppb=0, residual_ppb=0, uncertainty_us=2,
+                      valid_for_us=3_000_000),
+        )
+        return dict(raw=json.dumps(reading), elapsed_ms=0, received_us=epoch + 2_500_000)
+
+    def load(data):
+        page.get_by_label("Replay capture").set_input_files({
+            "name": "traces.json", "mimeType": "application/json", "buffer": json.dumps(data).encode()
+        })
+        expect(panel.get_by_role("status")).to_have_text("Replay complete")
+
+    # A slow instrument stops, a fast one spikes before the first refresh,
+    # a sequence is skipped and a delayed duplicate carries an extreme value.
+    packets = [packet("Monitor", 0, 3)]
+    packets.extend(packet("Fast", i, 400 if i == 35 else 20) for i in range(2400))
+    packets.append(packet("Fast", 89, -800))
+    packets.append(dict(raw="bad line", elapsed_ms=0, received_us=epoch + 2_500_000))
+    data = dict(format="mechspc.capture/1", origin="serial", packets=packets)
+    load(data)
+    expect(summary).to_contain_text("2403 packets · 1 invalid · 1 late or duplicate · 1 sequence gap")
+    expect(summary).to_contain_text("Shared corrected time axis · 2.399 s")
+    fast = panel.locator(".instrument-grid section").last
+    slow = panel.locator(".instrument-grid section").first
+    plot = fast.locator(".instrument-trace svg")
+    expect(plot).to_have_attribute("data-samples", "2400")
+    assert 1 < int(plot.get_attribute("data-vertices")) <= 384
+    expect(fast.locator("figcaption")).to_contain_text("20 to 400 V")
+    expect(fast.locator(".trace-gaps")).to_have_count(1)
+    assert fast.locator(".trace-line").get_attribute("d").count("M") == 2
+    expect(fast.locator(".channel-loss")).to_contain_text("1 gap · 1 late or duplicate")
+    expect(slow.locator("svg circle")).to_be_visible()
+    fast.get_by_role("button", name="Inspect samples").click()
+    inspector = fast.locator(".trace-inspector")
+    expect(inspector).to_contain_text("#2400 · 20 V")
+    inspector.get_by_role("button", name="Maximum").click()
+    expect(inspector).to_contain_text("#36 · 400 V")
+    expect(inspector).to_contain_text("1800000000035000 ± 2 µs UTC")
+    inspector.get_by_role("slider").press("ArrowLeft")
+    expect(inspector).to_contain_text("#35 · 20 V")
+    expect(fast.locator(".instrument-value")).to_have_text("20 V")
+    window = page.get_by_label("Plot window")
+    window.select_option("1000000")
+    expect(inspector).to_have_count(0)
+    expect(slow).to_contain_text("No samples in this window")
+    expect(plot).to_have_attribute("data-samples", "1001")
+    expect(fast.locator(".trace-gaps")).to_have_count(0)
+    expect(fast.locator("figcaption")).not_to_contain_text("400")
+    expect(summary).to_contain_text("Outside tolerance · 2399004 µs bound")
+    with page.expect_download() as event:
+        click("Export capture")
+    assert json.loads(event.value.path().read_bytes()) == data
+    for value in ("5000000", "30000000", "0"):
+        window.select_option(value)
+        expect(plot).to_have_attribute("data-samples", "2400")
+        expect(slow.locator("svg circle")).to_be_visible()
+    load({**data, "packets": [packet("Monitor", 0, 4), packet("Fast", 1, 5, "other")]})
+    expect(summary).to_contain_text("Independent source time axes · Trigger event mismatch")
+    expect(summary).not_to_contain_text("Shared corrected time axis")
+    expect(panel.get_by_role("button", name="Check timing with Lean")).to_have_count(0)
+    expect(panel.locator(".instrument-trace circle")).to_have_count(2)
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(
         executable_path=shutil.which("chromium"), args=["--disable-webgl"]
@@ -58,6 +129,7 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), (
             width
         )
+    check_trace_windows(page, click, panel, summary)
     # Feed the Python translator's real output back to the browser.
     root = example.parents[2]
     with tempfile.TemporaryDirectory() as folder:

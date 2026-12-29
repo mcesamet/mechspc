@@ -41,7 +41,7 @@ export type Point = Reading & {
   elapsed_ms: number;
   gap: number;
 };
-export type Channel = { latest: Point; history: Point[]; gaps: number };
+export type Channel = { latest: Point; history: Point[]; gaps: number; late: number };
 export type Recording = {
   format: "mechspc.capture/1";
   origin: "simulated" | "serial" | "gateway";
@@ -147,6 +147,23 @@ export class Capture {
   private bytes = 0;
   private previous = 0;
 
+  // The capture appends to each history. Pin the array lengths and counters
+  // together so later arrivals cannot change an in-progress React render.
+  frame() {
+    const channels = Array.from(this.channels.values(), (c) => ({
+      ...c,
+      history: c.history.slice(),
+    }));
+    return {
+      channels,
+      count: this.packets.length,
+      rejected: this.rejected,
+      late: this.late,
+      fill: Math.max(this.packets.length / limit, this.bytes / size),
+      axis: correctedAxis(channels),
+    };
+  }
+
   // False signals backpressure. Never evict an earlier packet silently.
   push(packet: Packet): boolean {
     if (
@@ -184,12 +201,13 @@ export class Capture {
     }
     const utc_us = r.offset_us === undefined ? null : r.t_us + r.offset_us;
     if (
-      last &&
+      channel && last &&
       (r.seq <= last.seq ||
         r.t_us < last.t_us ||
         (utc_us !== null && last.utc_us !== null && utc_us < last.utc_us))
     ) {
       this.late++;
+      channel.late++;
       return true;
     }
     const gap = last ? r.seq - last.seq - 1 : 0;
@@ -202,14 +220,37 @@ export class Capture {
     };
     const history = channel?.history ?? [];
     history.push(point);
-    if (history.length > 80) history.shift();
     this.channels.set(id, {
       latest: point,
       history,
       gaps: (channel?.gaps ?? 0) + gap,
+      late: channel?.late ?? 0,
     });
     return true;
   }
+}
+
+// Apply the same evidence rules to a latest-value comparison and to the
+// complete series. A valid latest pair cannot repair an earlier clock gap.
+function clockIssue(points: Point[]) {
+  if (points.some((p) => p.sync && p.utc_us === null)) return "Clock reference expired";
+  if (points.some((p) => p.utc_us === null)) return "Clock alignment unknown";
+  const trigger = points.find((p) => p.sync?.method === "trigger")?.sync;
+  if (trigger && points.some((p) =>
+    p.sync?.method !== "trigger" || p.sync.reference !== trigger.reference ||
+    p.sync.event !== trigger.event))
+    return "Trigger event mismatch";
+}
+
+function correctedAxis(channels: Channel[]) {
+  if (channels.length < 2) return "Waiting for two channels";
+  const issue = clockIssue(channels.flatMap((c) => c.history));
+  if (issue) return issue;
+  // Capture rejects corrected time regressions, so endpoints suffice here.
+  return {
+    start: Math.min(...channels.map((c) => c.history[0].utc_us!)),
+    end: Math.max(...channels.map((c) => c.latest.utc_us!)),
+  };
 }
 
 export function alignment(
@@ -224,13 +265,8 @@ export function alignment(
   if (channels.length < 2) return "Waiting for two channels";
   const points = channels.map((c) => c.latest);
   if (points.some((p) => elapsed - p.elapsed_ms > 2000)) return "Stale channel";
-  if (points.some((p) => p.sync && p.utc_us === null)) return "Clock reference expired";
-  if (points.some((p) => p.utc_us === null)) return "Clock alignment unknown";
-  const trigger = points.find((p) => p.sync?.method === "trigger")?.sync;
-  if (trigger && points.some((p) =>
-    p.sync?.method !== "trigger" || p.sync.reference !== trigger.reference ||
-    p.sync.event !== trigger.event))
-    return "Trigger event mismatch";
+  const issue = clockIssue(points);
+  if (issue) return issue;
   return Math.max(...points.map((p) => p.utc_us! + p.uncertainty_us!)) -
     Math.min(...points.map((p) => p.utc_us! - p.uncertainty_us!));
 }
@@ -253,8 +289,10 @@ export function timing(
 
 // Source-period jitter excludes gaps. Arrival time includes buffering.
 export function cadence(history: Point[]) {
-  const periods = history.slice(1).flatMap((p, i) =>
-    p.gap ? [] : [p.t_us - history[i].t_us],
+  // Keep this diagnostic local to the latest 80 readings at every zoom.
+  const recent = history.slice(-80);
+  const periods = recent.slice(1).flatMap((p, i) =>
+    p.gap ? [] : [p.t_us - recent[i].t_us],
   );
   if (periods.length < 2) return null;
   periods.sort((a, b) => a - b);

@@ -12,6 +12,7 @@ import {
   timing,
 } from "../apps/web/app/instruments/acquisition.ts";
 import { gateway, motor, serial, replay } from "../apps/web/app/instruments/adapters.ts";
+import { trace, vertexLimit } from "../apps/web/app/instruments/reduction.ts";
 
 const reading = {
   v: 1,
@@ -94,7 +95,10 @@ test("late, duplicate, unit switch, malformed and clock regression never replace
 test("capture backpressure and replay validation", async () => {
   const run = new Capture();
   for (let seq = 0; seq < 5000; seq++) assert(run.push(packet({ seq })));
-  assert.equal([...run.channels.values()][0].history.length, 80);
+  const full = run.frame();
+  assert.equal(full.channels[0].history.length, 5000);
+  assert.equal(full.fill, 1);
+  assert.equal(cadence(full.channels[0].history).count, 79);
   assert(!run.push(packet()));
   const doc = {
     format: "mechspc.capture/1",
@@ -350,10 +354,12 @@ test("triggers require a shared event and reference across all sources", () => {
     run.push(packet({channel:"b", ...other}));
     const channels = [...run.channels.values()];
     assert.match(timing(channels, 0, 100), /mismatch/);
+    assert.equal(run.frame().axis, "Trigger event mismatch");
     assert.equal(timingSnapshot(channels, 0, 100), null);
   }
   const run = new Capture();
   for (const channel of ["a","b"]) run.push(packet({channel,sync:trigger}));
+  assert.deepEqual(run.frame().axis, { start: 6000, end: 6000 });
   assert.equal(timing([...run.channels.values()], 0, 40), "Within tolerance · 40 µs bound");
 });
 
@@ -401,4 +407,103 @@ test("an escaped duplicate timestamp and repeated timing keys cannot influence a
   assert.equal(capture.channels.size, 0);
   assert.equal(capture.rejected, 1);
   assert.equal(capture.packets.length, 1);
+});
+
+test("published frames stay coherent while accepted, late and invalid input arrives", () => {
+  const run = new Capture();
+  run.push(packet({ seq: 2, ...corrected }));
+  const first = run.frame();
+  run.push(packet({ seq: 1, value: 888 }));
+  run.push(packet({ seq: 3, value: 999, unit: "A" }));
+  run.push(packet({ seq: 5, value: 27, ...corrected }));
+  const next = run.frame();
+  assert.equal(first.count, 1);
+  assert.equal(first.channels[0].history.length, 1);
+  assert.equal(first.channels[0].late, 0);
+  assert.equal(first.channels[0].latest.seq, 2);
+  assert.equal(next.count, 4);
+  assert.equal(next.rejected, 1);
+  assert.equal(next.late, 1);
+  assert.equal(next.channels[0].late, 1);
+  assert.equal(next.channels[0].gaps, 2);
+  assert.deepEqual(next.channels[0].history.map(p => p.seq), [2, 5]);
+  assert.equal(next.channels[0].latest.value, 27);
+  assert.ok(next.fill > first.fill);
+});
+
+test("plotting refuses incompatible historical evidence even when the latest clocks agree", () => {
+  const trigger = { ...sync, method: "trigger", event: "new" };
+  for (const [first, issue] of [
+    [{}, "Clock alignment unknown"],
+    [{ sync: { ...sync, anchor_us: 0, valid_for_us: 1 } }, "Clock reference expired"],
+    [{ sync: { ...trigger, event: "old" } }, "Trigger event mismatch"],
+  ]) {
+    const run = new Capture();
+    run.push(packet(first));
+    run.push(packet({ seq: 1, sync: trigger }));
+    run.push(packet({ channel: "b", sync: trigger }));
+    const { axis, channels } = run.frame();
+    assert.equal(axis, issue);
+    assert.equal(timingSnapshot(channels, 0, 100).bound_us, 40);
+  }
+});
+
+test("windowing uses shared microseconds for unequal rates and never invents a sample", () => {
+  const run = new Capture();
+  const epoch = 1_800_000_000_000_000;
+  for (const [channel, seq, t_us] of [
+    ["fast", 0, 0], ["slow", 0, 10], ["fast", 1, 20], ["fast", 2, 30],
+  ]) run.push(packet({channel, seq, t_us, offset_us: epoch, uncertainty_us: 3}));
+  const { axis, channels: [fast, slow] } = run.frame();
+  assert.deepEqual(axis, { start: epoch, end: epoch + 30 });
+  const plot = trace(fast.history, axis, 10);
+  assert.deepEqual(plot.vertices.map(v => v.x), [0, 1]);
+  assert.equal(plot.count, 2);
+  assert.equal(trace(slow.history, axis, 10), null);
+  assert.equal(trace(slow.history, axis, 20).vertices[0].x, 0);
+  assert.equal(trace(slow.history, axis, 0).vertices[0].x, 1 / 3);
+  const separate = trace(slow.history, null, 10);
+  assert.equal(separate.vertices[0].x, 0.5);
+  assert.equal(separate.vertices[0].y, 0.5);
+  assert.equal(separate.vertices[0].move, true);
+  assert.equal(separate.start, 10);
+  assert.equal(separate.end, 10);
+});
+
+test("dense peaks and the final sample survive reduction without bridging hidden gaps", () => {
+  const run = new Capture();
+  for (let i = 0; i < 5000; i++) {
+    // Both spikes and a missing sequence occur within the first time bucket.
+    const value = i === 8 ? 1e30 : i === 39 ? -1e30 : 0;
+    assert(run.push(packet({seq: i + (i >= 19 ? 1 : 0), t_us: i, value})));
+  }
+  const { channels: [channel] } = run.frame();
+  const before = JSON.stringify(run.packets);
+  const plot = trace(channel.history, null, 0);
+  assert.equal(plot.count, 5000);
+  assert.equal(plot.hi, 1e30);
+  assert.equal(plot.lo, -1e30);
+  assert.ok(plot.vertices.length <= vertexLimit);
+  assert.deepEqual(plot.vertices.slice(0, 4).map(v => [v.point.seq, v.move]),
+    [[0, true], [8, false], [40, true], [53, false]]);
+  assert.equal(plot.vertices.at(-1).point, channel.latest);
+  assert.deepEqual(plot.gaps, [19 / 4999]);
+  const tail = trace(channel.history, null, 79);
+  assert.equal(tail.count, 80);
+  assert.equal(tail.lo, 0);
+  assert.equal(tail.hi, 0);
+  assert.equal(tail.gaps.length, 0);
+  assert.equal(JSON.stringify(run.packets), before);
+});
+
+test("simultaneous readings with many gaps remain bounded and disconnected", () => {
+  const run = new Capture();
+  for (let i = 0; i < 1000; i++) {
+    const value = i === 30 ? -1 : i === 40 ? 1 : 0;
+    run.push(packet({seq: i * 2, value}));
+  }
+  const plot = trace(run.frame().channels[0].history, null, 0);
+  assert.deepEqual(plot.vertices.map(v => v.point.value), [0, -1, 1, 0]);
+  assert.deepEqual(plot.gaps, [0.5]);
+  assert.ok(plot.vertices.every(v => v.move && v.x === 0.5));
 });

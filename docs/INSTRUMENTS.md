@@ -39,9 +39,23 @@ Industrial gateway runs declare how many channels to expect. If any are missing,
 
 The aggregate compares the **latest accepted sample** for each device/channel. It requires at least two channels. For each reported corrected time t and bound b, form [t − b, t + b]. The displayed bound is the largest upper endpoint minus the smallest lower endpoint. This conservative envelope includes all supplied timing uncertainties. It is a test of the supplied information. The application does not establish UTC accuracy, discipline clocks, interpolate missing data or guarantee simultaneous physical sampling.
 
-Without a correction and bound, the status shows unknown alignment. The traces use independent source-time axes unless every plotted point carries a correction. A gap breaks the line. Each trace uses its own vertical scale. Current values older than two seconds of capture receipt time are marked stale and their differences are hidden. A slow channel can legitimately cross that threshold. A recent receipt can still contain old data. Host minus corrected time includes clock error and buffering. It is not a calibrated latency measurement.
+Without a correction and bound, the status shows unknown alignment. The historical plots use a stricter test described below. Each trace uses its own vertical scale. Current values older than two seconds of capture receipt time are marked stale and their differences are hidden. A slow channel can legitimately cross that threshold. A recent receipt can still contain old data. Host minus corrected time includes clock error and buffering. It is not a calibrated latency measurement.
 
-Acquisition and display run independently. The interface requests display updates about every 100 ms and plots up to 80 samples per channel. Browser scheduling can delay updates. A run admits up to 64 channels, 5,000 packets, approximately 4 MB of serialized packets and 24 hours of elapsed capture time. The first packet exceeding the buffer limit stops acquisition. Overlong lines or invalid UTF-8 interrupt the stream. Complete accepted lines are retained as text without line terminators. This is a bounded diagnostic recorder, unsuitable for unattended high-rate archival.
+Acquisition and display run independently. The interface requests display updates about every 100 ms. Each refresh takes one snapshot of the accepted histories and packet counters. Browser scheduling can delay updates. A run admits up to 64 channels, 5,000 packets, approximately 4 MB of serialized packets and 24 hours of elapsed capture time. The first packet exceeding the buffer limit stops acquisition. Overlong lines or invalid UTF-8 interrupt the stream. Complete accepted lines are retained as text without line terminators. This is a bounded diagnostic recorder, unsuitable for unattended high-rate archival.
+
+## Inspect a trace
+
+Choose **Plot window** for the full capture or the last 1, 5 or 30 seconds of sample time. The window ends at the newest accepted timestamp. A quiet channel can have no points in that interval. The card still reports the age of its last reading. The capacity bar shows whichever fraction is larger, packets or serialized bytes.
+
+- **Shared corrected time axis** places every channel on the same UTC scale. It requires at least two channels, valid corrections throughout the accepted history and matching trigger evidence. Zero is the latest corrected sample across the channels. Sharing an axis does not mean the latest times fall within tolerance.
+- **Independent source time axes** place zero at each channel’s latest source timestamp. Horizontally aligned peaks can represent different instants. A missing, expired or mismatched clock reference earlier in the capture keeps these axes separate even when the latest pair qualifies for the clock check.
+- **Missing sequences** break the line. A dashed mark locates the first accepted sample after a gap, with at most one mark per time bin. An isolated sample appears as a dot. The gap count tracks missing sequence numbers across the run. Late or duplicate readings remain in the raw recording and cannot replace accepted values.
+
+The [plot reduction](../apps/web/app/instruments/reduction.ts) shows all samples up to 384 per trace. Above that, it divides the time window into 96 equal intervals and keeps the first, lowest, highest and last readings in each occupied interval, in source order. A line cannot cross a missing sequence, even if the original gap marker falls between retained points. The plot never averages the input or fills gaps.
+
+After **Stop** or replay, select **Inspect samples**. Use the slider or arrow keys to visit every accepted observation in that window, including those omitted by reduction. **Minimum** and **Maximum** select the first occurrence of each extreme. The orange cursor shows the selected value at its source or corrected time. The slider advances by sample index, so irregular samples can move the cursor by unequal amounts. The readout uses the parsed numeric value. Export the capture to see the original text.
+
+The main value, reference difference and Lean timing check still refer to the latest accepted observations. Changing the plot window closes the inspector and preserves the capture, evidence identifier and timing review.
 
 ## Clock evidence
 
@@ -52,7 +66,7 @@ Open the [synthetic two-rate capture](examples/clock-study.json) in **Replay cap
 | Speed | 34 µs | ±34 µs | 0–68 µs | 4 µs |
 | Voltage | 281 µs | ±100 µs | 181–381 µs | 2 µs |
 
-The centers differ by 247 µs. The largest possible separation under the declared errors is **381 µs**. At 100 µs the display reports outside tolerance. At 1,000 µs the same observations pass. The plot shows the corrected time as a dot and its uncertainty as a band. Source jitter is the longest minus the shortest sample period among consecutive sequence pairs in the current trace. Gaps are excluded. A minimum of two periods is required.
+The centers differ by 247 µs. The largest possible separation under the declared errors is **381 µs**. At 100 µs the display reports outside tolerance. At 1,000 µs the same observations pass. The plot shows the corrected time as a dot and its uncertainty as a band. Source jitter is the longest minus the shortest sample period among consecutive sequence pairs in the latest 80 accepted readings of the channel, independent of the plot window. Gaps are excluded. A minimum of two periods is required.
 
 ### Reference format
 
@@ -103,13 +117,28 @@ For physical validation, feed a common pulse into independent acquisition channe
 
 The live workbench collects incoming lines continuously and asks the browser to refresh the display every 100 ms. A display refresh shows the latest value for each channel. The exported recording retains intermediate lines. A shared timestamp or a passing timing check says nothing about how quickly the screen updates.
 
-With a local stack, Python, Playwright and Chromium installed, run `python tools/display_baseline.py` from the repository root. Use `--port 3810` for a development launcher. The [test](../tools/display_baseline.py) runs an isolated browser, substitutes a synthetic Web Serial stream and observes the real dashboard. It checks every exported line against the input, verifies the displayed channel values at each count change and checks the 5,000-packet stop. Use `--start-delay-ms 50` to vary the phase of the stream relative to the refresh timer. Two channels at 20 and 10 Hz provide a baseline. Four channels and 64 channels exercise more demanding loads.
+With a local stack, Python, Playwright and Chromium installed, run `python tools/display_baseline.py` from the repository root. Use `--port 3810` for a development launcher. The [test](../tools/display_baseline.py) runs an isolated browser, substitutes a synthetic Web Serial stream and observes the real dashboard. It checks every exported line against the input, verifies the displayed channel values at each count change and checks the 5,000-packet stop. Use `--start-delay-ms 50` to vary the phase of the stream relative to the refresh timer. Two channels at 20 and 10 Hz provide a baseline. The remaining cases exercise four rates, 64 channels and a 1,300-reading/s source delivered in 25 ms batches. The test checks that every trace covers the accepted sample count and respects the vertex limit at each update. Add `--sustained` for a 150-second, 4,500-reading run at 20 and 10 Hz.
 
 - **Counter delay** measures the time from each line entering the browser stream to the first displayed count that includes that line.
 - **Latest value delay** measures the time from a sample entering the stream to its value appearing in the browser document. Intermediate readings superseded before refresh contribute only to counter delay.
+- **Render opportunity** measures time from enqueue to the second animation frame callback after that document change. It includes a browser rendering opportunity. Actual presentation on a monitor requires separate measurement.
 - **Update interval** measures the time between changes to the displayed count. Percentiles use nearest ranks. Each run reports the browser version.
 
-These measurements use one monotonic clock and exclude the device, the serial wire, the operating system driver and physical screen refresh. The test can exceed a real port's capacity. Measure those stages separately on a target installation before stating an end-to-end limit. Synthetic timings can vary with system load and browser throttling.
+These measurements use one monotonic clock and exclude batch formation, the device, the serial wire, the operating system driver and physical screen refresh. The test can exceed a real port's capacity. Measure those stages separately on a target installation before stating an end-to-end limit. Synthetic timings can vary with system load and browser throttling.
+
+### Example synthetic run
+
+One Linux run with headless Chromium 156.0.8078.79 used `--sustained --start-delay-ms 25`. All 20,400 retained lines matched the source. In three runs the first excess line triggered the 5,000-packet stop. These are observations from this run. Scheduling, hardware and the stream phase affect the results.
+
+| Channels and nominal rates | Retained | Duration | Counter p95 | Latest value p95 | Render opportunity p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 20 and 10 Hz | 900 | 29.95 s | 80.2 ms | 78.9 ms | 106.6 ms |
+| 100, 50, 20 and 10 Hz | 5,000 | 27.77 s | 94.6 ms | 83.1 ms | 100.5 ms |
+| 64 channels at 10 Hz | 5,000 | 7.81 s | 97.2 ms | 97.2 ms | 119.4 ms |
+| 1,000, 250 and 50 Hz in batches | 5,000 | 3.83 s | 81.8 ms | 14.9 ms | 42.5 ms |
+| 20 and 10 Hz sustained | 4,500 | 149.95 s | 80.2 ms | 79.3 ms | 102.0 ms |
+
+The high-rate case produced 118 updated channel values from 5,000 retained lines. Its lower latest-value delay reflects frequent replacement before refresh. Use the counter column for the delay until all preceding samples are counted. None of these percentiles guarantees a maximum delay.
 
 ## Add an adapter
 
@@ -136,7 +165,7 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 | --- | --- | --- |
 | 8.1 Hardware adapter SDK | Web Serial, JSON lines and [industrial clients](INDUSTRIAL.md) for Modbus TCP, MQTT, OPC UA and classic CAN | Validate [certificate profiles](INDUSTRIAL.md#protected-connections) and revocation procedures on physical devices. Add USB, SCPI/VISA, CANopen, ROS 2/DDS and EtherCAT translators |
 | 8.2 Acquisition and clock synchronization | Signed drift, jitter, latency indicator, expiring PTP/NTP and trigger evidence, [Lean interval checks](#clock-evidence) and synthetic multi-rate replay | Qualify timestamps and actual error budgets with traceable hardware references |
-| 8.3 Live display | [Synthetic delay test](#measure-display-delay), independent refresh, [local gateway viewing](INDUSTRIAL.md#watch-a-local-run), shared corrected axis, stale and gap indicators | Benchmark higher rates, aggregation, multi-device alignment and authenticated WebSocket relay |
+| 8.3 Live display | [Windowed plots](#inspect-a-trace), peak retention, frozen sample inspection, [synthetic load tests](#measure-display-delay) and [gateway viewing](INDUSTRIAL.md#watch-a-local-run) | Validate physical latency and loss under sustained multi-device load. Qualify an authenticated WebSocket relay |
 | 8.4 Storage and replay | Bounded local capture, paced replay and [portable project attachments](PROJECTS.md) | Add durable indexed chunks, retention and crash recovery |
 | 8.5 Calibration | Calibration labels and standard uncertainties | Validate certificates, correction curves, covariance and uncertainty propagation |
 | 8.6 Digital twins | Optional same-event reference and difference | Bind probes and calibrated channels to the same location and time origin. Test [FMI Co-Simulation](INTEROPERABILITY.md#other-priority-exchanges) and define resampling policies |

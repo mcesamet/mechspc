@@ -17,43 +17,14 @@ import {
   type Channel,
 } from "./acquisition";
 import { gateway, motor, replay, serial } from "./adapters";
+import { Trace, interval } from "./Trace";
+import { timeWindow } from "./reduction";
 import "./instruments.css";
-
-function Trace({
-  history,
-  latest,
-  range,
-}: {
-  history: Channel["history"];
-  latest: Channel["latest"];
-  range: [number, number] | null;
-}) {
-  const values = history.map((p) => p.value);
-  const lo = Math.min(...values),
-    hi = Math.max(...values);
-  const [start, end] = range ?? [history[0].t_us, latest.t_us];
-  const path = history
-    .map((p, i) => {
-      const x =
-        2 + (296 * ((range ? p.utc_us! : p.t_us) - start)) / (end - start || 1);
-      const y = hi === lo ? 32 : 60 - (56 * (p.value - lo)) / (hi - lo);
-      return (p.gap || !i ? "M" : "L") + x + " " + y;
-    })
-    .join(" ");
-  return (
-    <svg
-      viewBox="0 0 300 64"
-      role="img"
-      aria-label={latest.channel + " trend by source time"}
-    >
-      <path d={path} fill="none" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
-}
 
 type Session = {
   run: number;
   capture: Capture;
+  frame: ReturnType<Capture["frame"]>;
   mode: Adapter["mode"];
   origin: Recording["origin"];
   expected?: number;
@@ -70,7 +41,7 @@ function asRecording(session: Session): Recording {
 function restore(data: Recording): Session {
   const capture = new Capture();
   for (const packet of data.packets) capture.push(packet);
-  return { run: 0, capture, mode: "replay", origin: data.origin, expected: data.expected_channels };
+  return { run: 0, capture, frame: capture.frame(), mode: "replay", origin: data.origin, expected: data.expected_channels };
 }
 
 function ClockPlot({ channels, elapsed, expected, running }: {
@@ -103,7 +74,7 @@ function FrozenTiming({ session, elapsed, tolerance }: {
 }) {
   const [error, fail] = useState("");
   const [report, set] = useState<{ capture_sha256: string; bound_us: number; tolerance_us: number }>();
-  const snapshot = timingSnapshot([...session.capture.channels.values()], elapsed, tolerance, session.expected);
+  const snapshot = timingSnapshot(session.frame.channels, elapsed, tolerance, session.expected);
   if (!snapshot) return <p>A timing check needs at least two fresh, comparable channels.</p>;
   return <>
     <p>Check the latest intervals with Lean. Only timing metadata and a capture checksum go to the verification API. Sensor values stay local.</p>
@@ -126,6 +97,7 @@ export default function Instruments({ attached, onAttach }: {
   const [session, setSession] = useState<Session | undefined>(() => attached && restore(attached.recording));
   const [running, setRunning] = useState(false);
   const [status, message] = useState(attached ? "Project capture · frozen" : "Idle");
+  const [durationUs, setDuration] = useState(0);
   const [baud, setBaud] = useState(115200);
   const [tolerance, adjust] = useState(attached?.tolerance_us ?? 1000);
   const [elapsed, tick] = useState(attached?.frozen_ms ?? 0);
@@ -144,7 +116,7 @@ export default function Instruments({ attached, onAttach }: {
     const started = performance.now();
     // A replay with no elapsed delay can start and finish in a single render.
     // Give every run its own verification state even when timing values repeat.
-    const next: Session = { run: ++run.current, capture, mode: source.mode, origin };
+    const next: Omit<Session, "frame"> = { run: ++run.current, capture, mode: source.mode, origin };
     let full = false,
       first = true;
     let offset = 0;
@@ -157,8 +129,16 @@ export default function Instruments({ attached, onAttach }: {
           : "Starting",
     );
     // Publishing snapshots is separate from collecting each measurement.
+    let shown = 0;
+    function publish() {
+      if (shown === capture.packets.length) return;
+      shown = capture.packets.length;
+      setSession({ ...next, frame: capture.frame() });
+    }
     const timer = setInterval(() => {
-      if (!first) tick(Math.floor(performance.now() - started - offset));
+      if (first) return;
+      publish();
+      tick(Math.max(capture.packets.at(-1)!.elapsed_ms, Math.floor(performance.now() - started - offset)));
     }, 100);
     let final =
       source.mode === "gateway" ? "Gateway complete" : "Replay complete";
@@ -181,7 +161,7 @@ export default function Instruments({ attached, onAttach }: {
             source.mode === "replay"
               ? 0
               : performance.now() - started - p.elapsed_ms - age;
-          setSession(next);
+          publish();
           first = false;
           message("Receiving");
           tick(p.elapsed_ms + age);
@@ -202,6 +182,7 @@ export default function Instruments({ attached, onAttach }: {
       clearInterval(timer);
       if (active.current === control) {
         active.current = null;
+        publish();
         setRunning(false);
         if (!first)
           tick(
@@ -217,14 +198,13 @@ export default function Instruments({ attached, onAttach }: {
     }
   }
   const capture = session?.capture;
-  const channels = Array.from(capture?.channels.values() ?? []);
-  const gaps = channels.reduce((total, c) => total + c.gaps, 0);
+  const frame = session?.frame;
+  const channels = frame?.channels ?? [];
+  const gaps = channels.reduce((total, c) => total + BigInt(c.gaps), BigInt(0));
   const sampling = running && status === "Receiving";
-  const times = channels.flatMap((c) => c.history.map((p) => p.utc_us));
-  const range: [number, number] | null =
-    times.length && times.every((v) => v !== null)
-      ? [Math.min(...times), Math.max(...times)]
-      : null;
+  const shared = frame && typeof frame.axis !== "string" ? frame.axis : null;
+  const range = shared && timeWindow(shared, durationUs);
+  const showEvidence = !running || typeof alignment(channels, elapsed, session?.expected) === "number";
   return (
     <div className="dev instruments">
       <div className="intro">
@@ -324,65 +304,80 @@ export default function Instruments({ attached, onAttach }: {
             </select>
           </label>
         </div>
-        <p>
-          Use only a compatible measurement output streaming MECHSPC v1 JSON
-          lines. Opening a serial port can reset a device. Check its manual
-          first. No commands are sent.
-        </p>
-        <p>
-          <b>Follow gateway</b> reads a local .ndjson stream from the industrial
-          recorder. Stop ends viewing only. For a finished run, replay its
-          .json capture.
-        </p>
-        <p>
-          Stop and attach or export before leaving this view. A capture includes
-          raw lines, even invalid ones. Limit 5,000 packets or 4 MB.
-        </p>
-        <strong role="status">{status}</strong>
+        <div className="source-status">
+          <strong role="status">{status}</strong>
+          <span>Opening a serial port can reset a device. Check its manual first. No commands are sent.</span>
+        </div>
+        <details className="source-help">
+          <summary>Source and capture limits</summary>
+          <p>Use a compatible measurement output streaming MECHSPC v1 JSON lines.
+            Follow gateway reads a local .ndjson file. Stop ends viewing only.
+            Replay a finished run from its .json capture.</p>
+          <p>Captures retain raw lines including invalid ones. Acquisition stops
+            at 5,000 packets or 4 MB. Stop and attach or export before leaving this view.</p>
+        </details>
         {attached && <p>Project attachment · {attached.recording.packets.length} packets at {attached.tolerance_us} µs tolerance.
           Save a project file to keep the attachment after closing this tab.</p>}
       </section>
-      {session && capture && (
+      {session && frame && (
         <>
           <section className="panel instrument-summary">
-            <h2>
-              {session.mode === "replay" ? "Replay · " : ""}
-              {session.origin === "simulated"
-                ? "Simulated motor"
-                : session.origin === "gateway"
-                  ? "Gateway input"
-                  : "Serial input"}
-              {sampling ? "" : " · frozen"}
-            </h2>
-            <strong>{timing(channels, elapsed, tolerance, session.expected)}</strong>
-            <p>
-              {capture.packets.length} packets · {capture.rejected} invalid ·{" "}
-              {capture.late} late or duplicate · {gaps} sequence{" "}
-              {gaps === 1 ? "gap" : "gaps"}
-            </p>
-            <p>
-              {session.expected !== undefined && channels.length === session.expected &&
-                channels.length + " of " + session.expected + " channels · "}
-              Alignment uses the latest reported timestamps and clock bounds.
-              Receipt age uses the capture timeline.{" "}
-              {range
-                ? "Shared corrected time axis · " +
-                  fmt((range[1] - range[0]) / 1000) +
-                  " ms."
-                : "Independent source time axes."}{" "}
-              Each trace has its own value scale.
-            </p>
-            <ClockPlot channels={channels} elapsed={elapsed} expected={session.expected} running={running} />
-            {!running && <>
-              <div className="dev-actions">
-                <button onClick={() => onAttach({ recording: asRecording(session), frozen_ms: elapsed, tolerance_us: tolerance })}>
-                  {attached ? "Replace project capture" : "Attach capture to project"}
-                </button>
-                {attached && <button onClick={() => onAttach(undefined)}>Detach capture</button>}
+            <div className="trace-toolbar">
+              <div className="trace-heading">
+                <h2>
+                  {session.mode === "replay" ? "Replay · " : ""}
+                  {session.origin === "simulated"
+                    ? session.mode === "simulated" ? "Simulated motor" : "Simulated input"
+                    : session.origin === "gateway"
+                      ? "Gateway input"
+                      : "Serial input"}
+                  {sampling ? "" : " · frozen"}
+                </h2>
+                <strong>{timing(channels, elapsed, tolerance, session.expected)}</strong>
               </div>
-              <FrozenTiming key={session.run + "/" + tolerance} session={session} elapsed={elapsed} tolerance={tolerance} />
-            </>}
+              <label>
+                Plot window
+                <select value={durationUs} onChange={(e) => setDuration(Number(e.target.value))}>
+                  <option value={0}>Full capture</option>
+                  <option value={1_000_000}>Last 1 s</option>
+                  <option value={5_000_000}>Last 5 s</option>
+                  <option value={30_000_000}>Last 30 s</option>
+                </select>
+              </label>
+              <label>
+                Capture capacity
+                <progress max={1} value={frame.fill} />
+                {frame.fill < 0.01 ? "<1" : Math.floor(frame.fill * 100)}% used
+              </label>
+            </div>
+            <p>
+              {frame.count} packets · {frame.rejected} invalid ·{" "}
+              {frame.late} late or duplicate · {String(gaps)} sequence{" "}
+              {gaps === BigInt(1) ? "gap" : "gaps"}
+            </p>
+            <div className="trace-notes">
+              <span>
+                {range
+                  ? "Shared corrected time axis · " + interval(range.end - range.start)
+                  : "Independent source time axes · " + frame.axis}
+              </span>
+              {showEvidence && <a href="#instrument-evidence">
+                {running ? "Clock intervals" : "Save and verify capture"} ↓
+              </a>}
+            </div>
+            <details className="trace-help">
+              <summary>How to read the plots</summary>
+              <p>{session.expected !== undefined && channels.length === session.expected &&
+                channels.length + " of " + session.expected + " channels · "}
+                Alignment compares the latest timestamps and their reported uncertainty.
+                Window and sample selection change only the plot. Timing checks always use the latest readings. Receipt age uses the capture timeline.</p>
+              <p>{range ? "Zero is the latest corrected time across all channels."
+                : "Zero is each channel’s latest source time. Compare channels only with compatible clock evidence."}{" "}
+                Each plot has its own value scale. Dense plots preserve peaks.
+                A dashed mark flags a missing sequence. Late readings remain in the raw file.</p>
+            </details>
           </section>
+          {!channels.length && <p role="alert">No accepted measurements. Raw lines remain available for export.</p>}
           <div className="instrument-grid">
             {channels.map((c) => {
               const p = c.latest;
@@ -397,19 +392,20 @@ export default function Instruments({ attached, onAttach }: {
                   <h2>
                     {p.channel} · {p.device}
                   </h2>
-                  <div className="instrument-value">
+                  <div className="instrument-value" data-stale={stale}>
                     {stale ? "Stale" : fmt(p.value) + " " + p.unit}
                   </div>
-                  <Trace {...c} range={range} />
+                  <Trace key={session.run + "/" + durationUs} channel={c}
+                    shared={shared} durationUs={durationUs} frozen={!running} />
                   {!stale && p.reference !== undefined && (
                     <p>
                       Reference {fmt(p.reference)} · difference{" "}
                       {fmt(p.value - p.reference)} {p.unit}
                     </p>
                   )}
-                  <p>
+                  <p className={c.gaps || c.late ? "channel-loss" : undefined}>
                     #{p.seq} · {age} ms since receipt · {c.gaps}{" "}
-                    {c.gaps === 1 ? "gap" : "gaps"}
+                    {c.gaps === 1 ? "gap" : "gaps"} · {c.late} late or duplicate
                   </p>
                   <details>
                     <summary>Timing and evidence</summary>
@@ -459,6 +455,18 @@ export default function Instruments({ attached, onAttach }: {
               );
             })}
           </div>
+          {showEvidence && <section id="instrument-evidence" className="panel" aria-label="Timing and capture">
+            <ClockPlot channels={channels} elapsed={elapsed} expected={session.expected} running={running} />
+            {!running && <>
+              <div className="dev-actions">
+                <button onClick={() => onAttach({ recording: asRecording(session), frozen_ms: elapsed, tolerance_us: tolerance })}>
+                  {attached ? "Replace project capture" : "Attach capture to project"}
+                </button>
+                {attached && <button onClick={() => onAttach(undefined)}>Detach capture</button>}
+              </div>
+              <FrozenTiming key={session.run + "/" + tolerance} session={session} elapsed={elapsed} tolerance={tolerance} />
+            </>}
+          </section>}
         </>
       )}
     </div>

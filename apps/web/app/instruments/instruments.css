@@ -25,7 +25,6 @@
 .instrument-summary {
   margin: 16px 0;
 }
-.instrument-summary h2,
 .instrument-grid h2 {
   margin: 0 0 12px;
 }
@@ -84,4 +83,66 @@
   .clock-row { grid-template-columns: 1fr 1fr; gap: 9px; margin-block: 17px; }
   .clock-axis { grid-column: span 2; grid-row: 2; }
   .clock-row > span { grid-column: 2; grid-row: 1; }
+}
+
+.trace-toolbar,
+.trace-toolbar label,
+.trace-notes,
+.source-status,
+.instrument-trace figcaption,
+.trace-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.trace-toolbar,
+.trace-notes,
+.instrument-trace figcaption,
+.trace-count {
+  justify-content: space-between;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.source-status { margin: 16px 0 10px; }
+.source-status span { color: var(--secondary); font-size: 13px; }
+.trace-notes { line-height: 1.55; }
+.trace-heading { color: var(--ink); margin-right: auto; }
+.trace-heading h2 { margin: 0 0 6px; }
+.instrument-summary > p { margin: 12px 0 4px; }
+.instruments :is(.source-help, .trace-help) { margin-top: 12px; padding-top: 12px; }
+.instruments :is(.source-help, .trace-help) summary::after { content: "+"; }
+.instruments :is(.source-help, .trace-help)[open] summary::after { content: "−"; }
+#instrument-evidence { margin-top: 16px; scroll-margin-top: 100px; }
+#instrument-evidence .clock-plot { margin-top: 0; padding-top: 0; border-top: 0; }
+.channel-loss,
+.instrument-value[data-stale="true"] { border-left: 3px solid var(--accent); padding-left: 9px; }
+.trace-toolbar label { gap: 8px; }
+.trace-toolbar progress { width: 104px; accent-color: var(--signal); }
+.trace-toolbar select { max-width: 100%; }
+.instrument-trace { margin: 12px 0; }
+.instrument-trace svg { display: block; margin-bottom: 6px; }
+.instrument-trace path { fill: none; }
+.trace-line { stroke: currentColor; stroke-width: 2; }
+.trace-grid { stroke: var(--line); stroke-width: 1; }
+.trace-gaps { stroke: var(--accent); stroke-width: 1.75; stroke-dasharray: 4 3; }
+.trace-count { margin-top: 4px; }
+.trace-cursor path { stroke: var(--accent); stroke-width: 1.5; }
+.trace-cursor circle { fill: var(--accent); stroke: var(--paper); stroke-width: 1.5; }
+.trace-inspector {
+  background: var(--tint);
+  margin-top: 10px;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.trace-inspector input { width: 100%; margin: 8px 0; padding: 0; accent-color: var(--signal); }
+.trace-inspector .dev-actions { gap: 6px; }
+.instrument-trace button { padding: 6px 9px; font-size: 12px; }
+.trace-empty {
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  padding: 30px 6px;
 }

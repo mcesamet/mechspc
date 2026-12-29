@@ -67,6 +67,15 @@ with sync_playwright() as pw:
     assert checked["input"]["bound_us"] == 381
     assert checked["verification"]["status"] == "agree"
     assert checked["verification"]["relative_tolerance"] == 0
+    # Inspecting an earlier observation only changes the plot. Review and
+    # export must remain bound to the complete capture and its latest pair.
+    page.locator(".instrument-trace").first.get_by_role("button", name="Inspect samples").click()
+    page.locator(".trace-inspector").get_by_role("slider").press("Home")
+    page.get_by_label("Plot window").select_option("1000000")
+    expect(lean).to_contain_text("6 checks agree")
+    with page.expect_download() as event:
+        click("Download verification")
+    assert json.loads(event.value.path().read_bytes()) == checked
     page.get_by_label("Alignment tolerance").select_option("100")
     expect(lean).to_have_count(0)
     click("Check timing with Lean")
