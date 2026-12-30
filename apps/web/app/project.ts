@@ -2,6 +2,7 @@ import { example, type Design } from "./design";
 import type { Scenario } from "./Radio";
 import type { MissionSettings } from "./Mission";
 import { attachment, recording, type Attachment } from "./instruments/acquisition";
+import { checkGridReference, type GridReference } from "./fields/reference";
 import { checkStudy, type ProbeStudy } from "./instruments/openfoam";
 import { object, parseProject, seal, sha256, unseal } from "./archive";
 import { post } from "./studyTools";
@@ -12,6 +13,7 @@ export type Project = {
   mission?: MissionSettings;
   capture?: Attachment;
   probes?: ProbeStudy;
+  grid?: GridReference;
 };
 export type Preview = { project: Project; source: string; warnings: string[] };
 // Only design, radio and mission inputs go to local calculation services.
@@ -19,6 +21,7 @@ export type Preview = { project: Project; source: string; warnings: string[] };
 async function validate(project: Project, source: string, signal: AbortSignal): Promise<Preview> {
   const warnings: string[] = [];
   const checked: Project = {};
+  if (project.grid !== undefined) checked.grid = checkGridReference(project.grid);
   if (project.probes !== undefined) {
     checkStudy(project.probes);
     if (project.probes.sha256 !== await sha256(project.probes.source))
@@ -77,7 +80,9 @@ export async function pack(project: Project, signal: AbortSignal) {
 export async function openProject(text: string, signal: AbortSignal): Promise<Preview> {
   const doc = parseProject(text);
   const project = await unseal(doc);
-  if (project) return validate(project, project.probes
+  if (project) return validate(project, project.grid
+    ? "Version 4 · project checksum verified · external grid needed"
+    : project.probes
     ? "Version 3 · project and probe checksums verified"
     : "Version 2 · checksum verified", signal);
   if (doc.format === "mechspc.capture/1") {

@@ -6,6 +6,7 @@ import { Procurement } from "./Procurement";
 import { Exchange } from "./Exchange";
 import { TraceFields, traceData } from "./Traceability";
 import type { Attachment } from "./instruments/acquisition";
+import type { GridReference } from "./fields/reference";
 import type { ProbeStudy } from "./instruments/openfoam";
 import { LeanCheck } from "./LeanCheck";
 import { useEffect, useState, useRef } from "react";
@@ -539,6 +540,7 @@ export default function Page() {
   const [d, set] = useState<Design>(example);
   const [attached, attach] = useState<Attachment>();
   const [probes, attachProbes] = useState<ProbeStudy>();
+  const [grid, linkGrid] = useState<GridReference>();
   const [radio, setRadio] = useState<Scenario>();
   const [mission, editMission] = useState<MissionDraft>();
   const [generation, resetViews] = useState(0);
@@ -739,7 +741,7 @@ export default function Page() {
       </header>
       <main>
         {view === "instruments" ? <Instruments key={generation} attached={attached} onAttach={attach}
-          probes={probes} onProbes={attachProbes} /> : view === "radio" ? (
+          probes={probes} onProbes={attachProbes} grid={grid} onGrid={linkGrid} /> : view === "radio" ? (
           <Radio key={generation} design={d} scenario={radio} restoreLocal={generation === 0} update={setRadio}
             mission={mission} editMission={editMission}
             apply={next=>{dimensions.current={};set(next);}}/>
@@ -1101,15 +1103,15 @@ export default function Page() {
             <X />
           </button>
         </div>
-        {modal === "Project files" && <ProjectFiles design={d} radio={radio} mission={mission} attached={attached} probes={probes}
+        {modal === "Project files" && <ProjectFiles design={d} radio={radio} mission={mission} attached={attached} probes={probes} grid={grid}
           apply={project => {
             if (project.design) { dimensions.current = {}; set(project.design); }
             if (project.design || project.radio) setRadio(project.radio);
             if (project.design) editMission(project.mission ? missionDraft(project.mission) : undefined);
             if (project.design || project.capture) attach(project.capture);
-            if (project.design) attachProbes(project.probes);
+            if (project.design) { attachProbes(project.probes); linkGrid(project.grid); }
             resetViews(g => g + 1);
-            setView(project.probes ? "instruments" : project.mission || (project.radio && !project.design) ? "radio"
+            setView(project.probes || project.grid ? "instruments" : project.mission || (project.radio && !project.design) ? "radio"
               : project.design ? "workbench" : "instruments");
             notice("Project inputs loaded");
             open("");

@@ -27,7 +27,7 @@
 <text x="444" y="299" font-size="18" font-weight="400" fill="#496376" >Mapped channels and units</text>
 </g>
 <path stroke="#087769" fill="none" stroke-width="2.5" d="M765 258h27m-9 -7 9 7-9 7"/>
-<g id="component-03"><title>The tab checks completeness, sequence and timing. Frozen snapshots can send interval evidence and a capture checksum to the verification API. OpenFOAM temperature plots use simulation time and stay outside the timing check. Raw inputs stay in the tab unless exported.</title>
+<g id="component-03"><title>The tab checks completeness, sequence and timing. Frozen snapshots can send interval evidence and a capture checksum to the verification API. OpenFOAM probes and VTK fields remain separate from the timing check. Raw inputs stay in the tab unless exported.</title>
 <rect x="800" y="191" width="334" height="135" rx="13" fill="#fff" stroke="#cbd9e3" stroke-width="1.5"/>
 <rect x="818" y="209" width="35" height="29" rx="7" fill="#e2f5ee"/>
 <text x="826" y="229" font-size="17" font-weight="700" fill="#087769" >03</text>
@@ -46,12 +46,12 @@
 </g>
 <text x="48" y="380" font-size="22" font-weight="700" fill="#2557ad" >Design path</text>
 <text x="1510" y="380" font-size="17" font-weight="500" fill="#425c6f" text-anchor="end">Engineering inputs</text>
-<g id="component-05"><title>MECHSPC imports supported geometry and properties. The Instruments view reads scalar OpenFOAM T exports in the browser. Keep the full upstream assembly and constraints in the source CAD application.</title>
+<g id="component-05"><title>MECHSPC imports supported geometry and properties. The browser reads scalar OpenFOAM T files and stationary ASCII VTU grids. It can export point and cell arrays for ParaView. Keep the full upstream assembly and constraints in the source CAD application.</title>
 <rect x="48" y="398" width="334" height="135" rx="13" fill="#fff" stroke="#cbd9e3" stroke-width="1.5"/>
 <rect x="66" y="416" width="35" height="29" rx="7" fill="#e9efff"/>
 <text x="74" y="436" font-size="17" font-weight="700" fill="#2557ad" >05</text>
 <text x="112" y="438" font-size="23" font-weight="700" fill="#112a3f" >Engineering files</text>
-<text x="68" y="476" font-size="19" font-weight="500" fill="#294458" >CAD · stock · OpenFOAM probes</text>
+<text x="68" y="476" font-size="19" font-weight="500" fill="#294458" >CAD · stock · OpenFOAM · VTK</text>
 <text x="68" y="506" font-size="18" font-weight="400" fill="#496376" >STEP tool · DXF · CSV · JSON</text>
 </g>
 <path stroke="#2557ad" fill="none" stroke-width="2.5" d="M389 465h27m-9 -7 9 7-9 7"/>
@@ -144,7 +144,7 @@
 <text x="820" y="890" font-size="19" font-weight="500" fill="#294458" >Offline file exchange</text>
 <text x="820" y="920" font-size="18" font-weight="400" fill="#496376" >Thermal, RF and solver checks</text>
 </g>
-<g id="component-16"><title>Project files hold inputs, optional captures and an optional OpenFOAM source with its own checksum. Google sign-in is optional. The browser verifies each new Drive copy by reading it back. Importing a project never starts a device.</title>
+<g id="component-16"><title>Projects can hold a capture and OpenFOAM source. A VTK link stores metadata and a checksum. Reopen the grid manually. Google sign-in is optional. The browser verifies each new Drive copy by reading it back. Importing a project never starts a device.</title>
 <rect x="1176" y="812" width="334" height="135" rx="13" fill="#fff" stroke="#cbd9e3" stroke-width="1.5"/>
 <rect x="1194" y="830" width="35" height="29" rx="7" fill="#faefdd"/>
 <text x="1202" y="850" font-size="17" font-weight="700" fill="#955516" >16</text>

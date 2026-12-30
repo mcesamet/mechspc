@@ -4,6 +4,8 @@ MECHSPC can read a compatible measurement stream, compare its latest samples and
 
 For an existing simulation, choose **Instruments → OpenFOAM temperature probes**. The [temperature study](OPENFOAM.md) uses the case's simulation time in a separate plot. Attaching it alongside a capture keeps the two sources independent. Only measurements contribute to the timing indicator and Lean interval check.
 
+For a spatial result, **Instruments → VTK and ParaView fields** opens a [stationary ASCII grid](FIELDS.md). Stop live acquisition before inspecting simulations. A project saves the grid link separately from any embedded temperature history.
+
 ## Try a motor without hardware
 
 1. Open **Instruments → Simulate motor**. The example produces five readings per synthetic tick at about 10 Hz. Speed, voltage, current, torque and temperature have one generated timestamp. The zero timing bound describes how the example was constructed.
@@ -141,6 +143,8 @@ One Linux run with headless Chromium 156.0.8078.79 used `--sustained --start-del
 | 20 and 10 Hz sustained | 4,500 | 149.95 s | 80.2 ms | 79.3 ms | 102.0 ms |
 
 The high-rate case produced 118 updated channel values from 5,000 retained lines. Its lower latest-value delay reflects frequent replacement before refresh. Use the counter column for the delay until all preceding samples are counted. None of these percentiles guarantees a maximum delay.
+
+A second 150-second test with the simulation panels installed and a 50 ms start delay retained all 4,500 lines. Its 95th percentiles were 102.6 ms for the counter, 59.0 ms for the latest value and 88.1 ms for the second animation callback. Different start delays sample different parts of the refresh interval. These results do not establish a speedup or a physical synchronization guarantee.
 
 ## Add an adapter
 

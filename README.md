@@ -20,7 +20,7 @@ Open **Developer → Architecture** to choose a component and trace incoming and
 
 ## Save and reopen a project
 
-Choose **Project files** to download a `.mechspc` file, save to a synced folder or create a verified copy in Google Drive. A portable project holds design and material inputs, optional radio and mission settings and any [frozen capture](docs/INSTRUMENTS.md) or [OpenFOAM temperature file](docs/OPENFOAM.md) you explicitly attach. You can reopen earlier design and mission JSON files, review their inputs and save a new copy. Direct Drive access requires a Google OAuth web client and account consent.
+Choose **Project files** to download a `.mechspc` file, save to a synced folder or create a verified copy in Google Drive. A portable project holds design and material inputs, optional radio and mission settings and any [frozen capture](docs/INSTRUMENTS.md) or [OpenFOAM temperature file](docs/OPENFOAM.md) you explicitly attach. A [VTK link](docs/FIELDS.md#keep-a-link-in-a-project) records a checksum and field details. Keep the original grid separately. You can reopen earlier design and mission JSON files, review their inputs and save a new copy. Direct Drive access requires a Google OAuth web client and account consent.
 
 [Try a portable project](docs/examples/camera-and-timing.mechspc) · [File format and recovery](docs/PROJECTS.md) · [Connect Google Drive](docs/PROJECTS.md#connect-google-drive)
 
@@ -41,7 +41,7 @@ Exchange laboratory and simulation values through JSON or CSV. Transfer mass fra
 
 Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
 
-The [software compatibility roadmap](docs/INTEROPERABILITY.md) covers the first OpenFOAM reader, planned comparisons with calibrated measurements and proposed exchanges with VTK, ParaView, SimScale, CalculiX, RayOptics, Optiland, Orekit and other engineering tools.
+The [software compatibility roadmap](docs/INTEROPERABILITY.md) covers OpenFOAM probes, VTK and ParaView field exchange, planned comparisons with calibrated measurements and proposed exchanges with SimScale, CalculiX, RayOptics, Optiland, Orekit and other engineering tools.
 
 ## Inspect an OpenFOAM temperature history
 
@@ -53,6 +53,19 @@ To open an existing case export, choose **Instruments → OpenFOAM temperature p
 <summary>View the OpenFOAM temperature plot</summary>
 
 ![Two-location temperature export with probe zero selected at its peak](docs/screenshots/openfoam.png)
+
+</details>
+
+## Explore a VTK grid and open it in ParaView
+
+In **Instruments → VTK and ParaView fields**, open [the synthetic motor sleeve](docs/examples/sleeve.vtu). Select **Field maximum** to find the hottest cell. Switch to a signed vector component or inspect individual points. **Export for ParaView** writes a new ASCII `.vtu` grid.
+
+To compare the [OpenFOAM grid](docs/examples/openfoam/housing.vtu) with the two probe histories at 0.75 s, open [the linked project](docs/examples/linked-fields.mechspc) and select that grid. [Follow the comparison](docs/FIELDS.md) to check coordinates, cell connections, field associations and vector directions.
+
+<details>
+<summary>View the synthetic 456-cell sleeve</summary>
+
+![Stationary finned sleeve in the field inspector with the hottest cell outlined](docs/screenshots/fields.png)
 
 </details>
 

@@ -120,7 +120,7 @@ In advisory mode **Include selected pack dimensions, quantity, prices and order 
 
 ## Laboratory and simulation exchange
 
-For a scalar OpenFOAM `T` probe file, use [Instruments → OpenFOAM temperature probes](OPENFOAM.md). This reader preserves the simulation timeline separately from design inputs. Full OpenFOAM fields, SimScale, SU2 and other proposed solver imports are on the [software compatibility roadmap](INTEROPERABILITY.md#54-import-existing-simulation-results). The formats below use the Exchange dialog.
+For a scalar OpenFOAM `T` probe file, use [Instruments → OpenFOAM temperature probes](OPENFOAM.md). This reader preserves the simulation timeline separately from design inputs. For an exported field, use [VTK and ParaView fields](FIELDS.md) to open a single ASCII `.vtu` grid. The separate [OpenFOAM inventory](FIELDS.md#inspect-case-metadata) reads selected case headers without running a solver. SimScale, SU2 and other proposed solver imports are on the [software compatibility roadmap](INTEROPERABILITY.md#54-import-existing-simulation-results). The formats below use the Exchange dialog.
 
 For a selected [catalog glass](GLASS.md#supplemental-thermal-data), provide conductivity, specific heat and reference temperature together for the matching stock. The preview records a supplement tied to that glass, the submitted run type and the run source. Imported values cannot change catalog facts. The generic lab export describes a design. Keep the `.mechspc` file for the current citation and the original lab report for the underlying evidence.
 

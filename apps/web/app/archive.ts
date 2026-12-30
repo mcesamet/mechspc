@@ -11,6 +11,12 @@ export async function sha256(text: string) {
 export const maxBytes = 8_000_000;
 const format = "mechspc.project/2";
 const probeFormat = "mechspc.project/3";
+const gridFormat = "mechspc.project/4";
+
+// Keep writing the oldest envelope that can represent all selected sections.
+function version(payload: Pick<Project, "probes" | "grid">) {
+  return payload.grid !== undefined ? gridFormat : payload.probes !== undefined ? probeFormat : format;
+}
 const encoder = new TextEncoder();
 
 export function projectName(value: string) {
@@ -38,10 +44,8 @@ export function parseProject(text: string) {
 export async function seal(payload: Project) {
   const body = JSON.stringify(payload);
   checkSize(body);
-  // Only a study with a probe source needs the new envelope. Plain projects
-  // remain readable in existing version 2 installations.
   const text = JSON.stringify({
-    format: payload.probes === undefined ? format : probeFormat,
+    format: version(payload),
     sha256: await sha256(body), payload,
   });
   checkSize(text);
@@ -49,13 +53,13 @@ export async function seal(payload: Project) {
 }
 
 export async function unseal(doc: Record<string, unknown>): Promise<Project | undefined> {
-  if (doc.format === format || doc.format === probeFormat) {
+  if (doc.format === format || doc.format === probeFormat || doc.format === gridFormat) {
     if (Object.keys(doc).length !== 3 || !object(doc.payload) || !object(doc.payload.design) ||
-        (doc.format === probeFormat) !== ("probes" in doc.payload) ||
-        Object.keys(doc.payload).some(k => !["design", "radio", "mission", "capture", "probes"].includes(k)))
+        doc.format !== version(doc.payload) ||
+        Object.keys(doc.payload).some(k => !["design", "radio", "mission", "capture", "probes", "grid"].includes(k)))
       throw Error("Invalid project envelope");
     if (doc.sha256 !== await sha256(JSON.stringify(doc.payload))) throw Error("Project checksum mismatch");
-    if (doc.format === probeFormat) {
+    if ("probes" in doc.payload) {
       const probes = doc.payload.probes;
       if (!object(probes) || typeof probes.source !== "string" ||
           probes.sha256 !== await sha256(probes.source))

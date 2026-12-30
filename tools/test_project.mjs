@@ -8,6 +8,8 @@ import { spawnSync } from "node:child_process";
 import { downloadProject, uploadProject, listProjects, ExpiredGrant } from "../apps/web/app/drive.ts";
 import { seal, unseal, parseProject, projectName, sha256 } from "../apps/web/app/archive.ts";
 import { recording, Capture, timingSnapshot } from "../apps/web/app/instruments/acquisition.ts";
+import { raster, width } from "../apps/web/app/fields/surfaceMesh.ts";
+import { checkGridReference } from "../apps/web/app/fields/reference.ts";
 import { parseProbes, checkStudy, series } from "../apps/web/app/instruments/openfoam.ts";
 import { reduceSeries } from "../apps/web/app/instruments/reduction.ts";
 
@@ -152,6 +154,63 @@ test("only a project with temperature probes uses v3 and the source checksum is 
       assert.equal(report.capture, undefined);
     }
   }
+});
+
+test("surface picking resolves depth locally even for crossing triangles with equal mean depth", () => {
+  // Invert the orthographic projection at zero yaw. The two triangles
+  // occupy identical screen space and swap which one is closer halfway.
+  const xyz = (x, y, depth) => [x, Math.sqrt(0.75)*depth-0.5*y, -0.5*depth-Math.sqrt(0.75)*y];
+  const grid = {
+    points: { values: [-1, 1].flatMap(d => [
+      ...xyz(-1,-1,d), ...xyz(1,-1,-d), ...xyz(0,1,0),
+    ]) },
+    bounds: [[-1,1],[-2,2],[-2,2]], cells: [[0,1,2],[3,4,5]], types: [5,5],
+  };
+  for (const left of [0,1]) {
+    const { faces, owner } = raster(grid, 30);
+    assert.equal(faces[owner[250 * width + 502]].cell, left);
+    assert.equal(faces[owner[250 * width + 770]].cell, 1-left);
+    assert.equal(owner[0], -1);
+    grid.cells.reverse();
+  }
+});
+
+test("external grids use v4, can move and never resolve a path from the project", async t => {
+  const text = readFileSync("docs/examples/openfoam/housing.vtu", "utf8");
+  const grid = {
+    format: "vtk.vtu/1", sha256: await sha256(text), bytes: Buffer.byteLength(text),
+    producer: "OpenCFD v2312", region: "region0", lengthUnit: "m", time: 0.75,
+    timeUnit: "s", name: "T", unit: "K", association: "CellData",
+  };
+  checkGridReference(grid);
+  for (const edit of [
+    { path: "other.vtu" }, { bytes: 8000001 }, { sha256: "invalid" }, { timeUnit: null },
+    { time: Infinity }, { name: "<T>" }, { association: "any" }, { region: "" }, { unit: " " },
+  ]) assert.throws(() => checkGridReference({ ...grid, ...edit }));
+  const dir = mkdtempSync(join(tmpdir(), "grid-study-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const file = join(dir, "study.mechspc"), moved = join(dir, "renamed.vtu");
+  const run = (...args) => spawnSync(process.execPath,
+    ["--experimental-strip-types", "tools/check_project.mjs", file, ...args], { encoding: "utf8" });
+  for (const payload of [{ design, grid }, { design, probes, grid }]) {
+    const encoded = await seal(payload);
+    const envelope = parseProject(encoded);
+    assert.equal(envelope.format, "mechspc.project/4");
+    assert.deepEqual(await unseal(envelope), payload);
+    await assert.rejects(unseal({ ...envelope, format: "mechspc.project/3" }), /envelope/);
+    assert.ok(!encoded.includes("<VTKFile"));
+    writeFileSync(file, encoded);
+    assert.equal(JSON.parse(run().stdout).grid.file_checked, false);
+    writeFileSync(moved, text);
+    assert.equal(JSON.parse(run("--grid", moved).stdout).grid.file_checked, true);
+    writeFileSync(moved, text.replace("304.35", "304.36"));
+    const modified = run("--grid", moved);
+    assert.equal(modified.status, 1);
+    assert.match(modified.stderr, /checksum mismatch/);
+  }
+  assert.equal(run("--grid", join(dir, "missing.vtu")).status, 1);
+  const tampered = await seal({ design, grid, probes: { ...probes, source: "changed" } });
+  await assert.rejects(unseal(parseProject(tampered)), /Probe source checksum/);
 });
 
 test("resumable upload accepts only the expected Drive endpoint and checks read-back", async t => {

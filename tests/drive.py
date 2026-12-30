@@ -61,7 +61,11 @@ def drive(route):
                             "appProperties": {"mechspc": "project"}}
         state["body"] = parts[2].split("\r\n\r\n")[1].removesuffix("\r\n")
         project = json.loads(state["body"])
-        if state.get("probes"):
+        if state.get("grid"):
+            assert project["format"] == "mechspc.project/4"
+            assert project["payload"]["grid"] == state["grid"]
+            assert "<VTKFile" not in state["body"] and "housing.vtu" not in state["body"]
+        elif state.get("probes"):
             assert project["format"] == "mechspc.project/3"
             assert project["payload"]["probes"]["source"] == state["probes"]
         else:
@@ -208,6 +212,30 @@ with sync_playwright() as pw:
     click("Apply to workspace")
     expect(panel).to_contain_text("OpenCFD v2312 · housing")
     assert state["uploads"] == 3 and state["downloads"] == 6
+    # The v4 project can travel independently of the original mesh.
+    linked = sample.parents[1] / "linked-fields.mechspc"
+    state["grid"] = json.loads(linked.read_bytes())["payload"]["grid"]
+    click("Project files")
+    dialog.get_by_label("Open a project").set_input_files(linked)
+    click("Apply to workspace")
+    click("Project files")
+    dialog.locator(".drive summary").click()
+    field.fill(client)
+    sign("ok")
+    click("Review upload")
+    expect(dialog).to_contain_text("The grid stays local")
+    click("Save new copy to Drive")
+    expect(status).to_contain_text("Drive copy verified")
+    click("List Drive projects")
+    dialog.locator(".drive-item").click()
+    expect(dialog).to_contain_text("external grid needed")
+    click("Apply to workspace")
+    grid = page.locator(".field-study")
+    expect(grid).to_contain_text("file needed")
+    grid.get_by_label("VTK grid").set_input_files(sample.with_name("housing.vtu"))
+    expect(grid).to_contain_text("Original grid matched")
+    expect(grid).to_contain_text("304.35 K")
+    assert state["uploads"] == 4 and state["downloads"] == 8
     assert not failures, failures
     browser.close()
     print("Drive permission, pop-up, read-back, re-import, paging, denial, expiry and disconnect passed")

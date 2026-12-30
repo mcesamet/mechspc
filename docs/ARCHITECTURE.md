@@ -15,6 +15,7 @@ flowchart TB
   subgraph Inputs
     CAD["CAD, catalog and laboratory files"]
     Probe["OpenFOAM probes file T"]
+    Grid["VTK XML grid and ParaView"]
     Rig["Measurement interface"]
     Gateway["Python industrial gateway"]
     Rig -->|"Modbus TCP, MQTT, OPC UA, classic CAN"| Gateway
@@ -24,6 +25,7 @@ flowchart TB
     Link["Radio, power and mission forms"]
     DAQ["Instruments and clock intervals"]
     Plot["Simulation time and temperatures"]
+    Inspect["VTK surface and field inspector"]
     Files["Project files and checksum"]
     Review["Lean checks and reviewer controls"]
     UI --> Files
@@ -31,6 +33,8 @@ flowchart TB
     DAQ -->|"Attach frozen capture"| Files
     Plot -->|"Attach temperature file and units"| Files
     Files -->|"Check source and restore"| Plot
+    Inspect -->|"Selected field and grid checksum"| Files
+    Files -->|"Request matching local file"| Inspect
     Files -->|"Preview and apply"| UI
     Files -->|"Restore inputs"| Link
     Files -->|"Frozen only"| DAQ
@@ -38,6 +42,8 @@ flowchart TB
     UI -->|"Selected design"| Review
   end
   Probe -->|"Local file picker"| Plot
+  Grid -->|"One local ASCII .vtu"| Inspect
+  Inspect -->|"New .vtu export"| Grid
   CAD --> UI
   Rig -->|"Web Serial JSON lines"| DAQ
   Gateway -->|"Local stream or replay"| DAQ
@@ -78,6 +84,7 @@ flowchart TB
 | --- | --- | --- |
 | [Engineering exchange](EXCHANGE.md) | Imports the supported subset of STEP, DXF, FreeCAD materials, JSON, CSV and laboratory transfers. Validates against the design schema. | A failed preview leaves the draft intact. Keep the source CAD document for full fidelity. |
 | [OpenFOAM temperature study](OPENFOAM.md) | Parse one scalar file locally, plot simulation time and preserve the source with a separate checksum. | A missing location is unavailable. A time reset starts another segment. No simulation value enters a device clock or an approval. |
+| [VTK grid and ParaView](FIELDS.md) | Display scalar or vector arrays by point or cell, export a stationary grid and link it by content. | A project reopens without the mesh. Select the file again to check its size and digest. No project-supplied path is opened. |
 | [Instruments](INSTRUMENTS.md) and [gateway](INDUSTRIAL.md) | Preserve raw packets, corrections, receipt times, gaps and stale indicators. Report bounds only for comparable channels. | A missing clock bound or incomplete declared channel set prevents a timing verdict. The interface has no actuator path. |
 | [Design and materials](ENGINE.md) | Computes geometry, cost, material and thermal quantities with the installed engines. The native Rust extension has a Python fallback. | Missing material properties stay missing. Feasibility and numerical agreement have separate indicators. |
 | [Radio and mission](RADIO.md) | Rust evaluates the link. Python computes mission constraints and independently evaluates shared link quantities. | A discrepancy prevents a combined mission preview or project import. |

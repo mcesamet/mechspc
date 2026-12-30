@@ -1,0 +1,3 @@
+# Preserve writer bytes and checksums on every checkout.
+docs/examples/*.vtu text eol=lf
+docs/examples/openfoam/** text eol=lf

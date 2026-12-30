@@ -1,0 +1,53 @@
+<?xml version='1.0'?>
+<!-- case='housing' region='region0' time='0.75' index='0' -->
+<VTKFile type='UnstructuredGrid' version='0.1' byte_order='LittleEndian' header_type='UInt64'>
+  <UnstructuredGrid>
+    <FieldData>
+      <DataArray type='Float32' Name='TimeValue' NumberOfTuples='1' format='ascii'>
+0.75
+      </DataArray>
+    </FieldData>
+    <Piece NumberOfPoints='12' NumberOfCells='2'>
+      <Points>
+        <DataArray type='Float32' Name='Points' NumberOfComponents='3' format='ascii'>
+0 0 0 0.01 0 0 0.02 0 0
+0 0.01 0 0.01 0.01 0 0.02 0.01 0
+0 0 0.01 0.01 0 0.01 0.02 0 0.01
+0 0.01 0.01 0.01 0.01 0.01 0.02 0.01 0.01
+        </DataArray>
+      </Points>
+      <Cells>
+        <DataArray type='Int32' Name='connectivity' format='ascii'>
+1 7 10 4 0 6 9 3 2
+8 11 5 1 7 10 4
+        </DataArray>
+        <DataArray type='Int32' Name='offsets' format='ascii'>
+8 16
+        </DataArray>
+        <DataArray type='UInt8' Name='types' format='ascii'>
+12 12
+        </DataArray>
+      </Cells>
+      <CellData>
+        <DataArray type='Float32' Name='T' format='ascii'>
+304.35 300.65
+        </DataArray>
+        <DataArray type='Float32' Name='U' NumberOfComponents='3' format='ascii'>
+1 -2 3 -4 5 6
+        </DataArray>
+      </CellData>
+      <PointData>
+        <DataArray type='Float32' Name='T' format='ascii'>
+304.35 302.5 300.65 304.35 302.5 300.65 304.35 302.5 300.65
+304.35 302.5 300.65
+        </DataArray>
+        <DataArray type='Float32' Name='U' NumberOfComponents='3' format='ascii'>
+1 -2 3 -1.5 1.5 4.5 -4 5 6
+1 -2 3 -1.5 1.5 4.5 -4 5 6
+1 -2 3 -1.5 1.5 4.5 -4 5 6
+1 -2 3 -1.5 1.5 4.5 -4 5 6
+        </DataArray>
+      </PointData>
+    </Piece>
+  </UnstructuredGrid>
+</VTKFile>
