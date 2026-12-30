@@ -1,6 +1,7 @@
 """Offline protocol, file and command-line contracts. No external packages needed."""
 
 from copy import deepcopy
+from hashlib import sha256
 from io import BytesIO
 import json
 import os
@@ -11,6 +12,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tools.industrial.archive import RunWriter
+from tools.industrial.audit import audit
 from tools.industrial.capture import Capture, Full
 from tools.industrial.live import prepare
 from tools.industrial.mapping import configuration, parse
@@ -202,6 +205,130 @@ class Industrial(unittest.TestCase):
             out.write_bytes(b"keep me")
             self.assertNotEqual(run("--events", EVENTS, "--output", out).returncode, 0)
             self.assertEqual(out.read_bytes(), b"keep me")
+
+    def test_archive_preserves_source_bytes_and_requires_new_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            events = Path(folder) / "source.ndjson"
+            target = Path(folder) / "run.mechspc-run"
+            # A file from Windows, including an unterminated final line.
+            raw = b"\r\n".join(EVENTS.read_bytes().splitlines())
+            events.write_bytes(raw)
+            cmd = [sys.executable, "-m", "tools.industrial", MAP, "--events", events, "--archive", target]
+            for args in (["--limit-mib", "0"], ["--limit-mib", "1025"], ["--output", target]):
+                self.assertNotEqual(subprocess.run(cmd + args, capture_output=True).returncode, 0)
+                self.assertFalse(target.exists())
+            subprocess.run(cmd, capture_output=True, check=True)
+            saved = target.read_bytes()
+            self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+            self.assertEqual(saved, target.read_bytes())
+            if os.name != "nt":
+                self.assertEqual(target.stat().st_mode & 0o077, 0)
+            first, second, *rows, last = saved.splitlines(keepends=True)
+            previous = None
+            for item in (first, second, last):
+                record, digest = parse(item)
+                self.assertEqual(record.get("previous"), previous)
+                self.assertEqual(digest, sha256(item[1:item.rindex(b',"')]).hexdigest())
+                previous = digest
+            self.assertEqual(parse(first)[0]["mapping_sha256"], sha256(MAP.read_bytes()).hexdigest())
+            self.assertEqual(parse(second)[0]["sha256"], sha256(b"".join(rows)).hexdigest())
+            self.assertEqual(parse(last)[0]["end"], "offline")
+            self.assertEqual(parse(last)[0]["packets"], 18)
+            self.assertEqual("".join(parse(row)["event"] for row in rows).encode(), raw)
+            verified = subprocess.run([sys.executable, "-m", "tools.industrial", MAP, "--verify-archive",
+                                       target], capture_output=True, check=True)
+            self.assertEqual(parse(verified.stdout)["index_sha256"], previous)
+            with self.assertRaisesRegex(ValueError, "Mapping checksum"):
+                audit(BytesIO(saved), MAP.read_bytes() + b" ", self.sources)
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                audit(BytesIO(saved[:-10]), MAP.read_bytes(), self.sources)
+            prefix = audit(BytesIO(saved[:-10]), MAP.read_bytes(), self.sources, recover=True)
+            self.assertEqual((prefix["end"], prefix["packets"]), ("interrupted", 18))
+            self.assertEqual(prefix["ignored_bytes"], len(last) - 10)
+            corrupt = saved.replace(b"2150", b"2000", 1)
+            with self.assertRaisesRegex(ValueError, "Block checksum"):
+                audit(BytesIO(corrupt), MAP.read_bytes(), self.sources, recover=True)
+
+    def test_retranslate_detects_a_wrong_value_even_when_hashes_are_consistent(self):
+        with tempfile.TemporaryFile("w+b") as target:
+            class Changed(RunWriter):
+                def append(self, event, packets):
+                    packets[0]["raw"] = packets[0]["raw"].replace("2150", "2000")
+                    super().append(event, packets)
+
+            writer = Changed(target, MAP.read_bytes(), 6, False, 1)
+            capture = Capture(self.sources, archive=writer)
+            capture.offline(BytesIO(EVENTS.read_bytes()))
+            writer.finish("offline")
+            with self.assertRaisesRegex(ValueError, "Translation mismatch at frame 1"):
+                audit(target, MAP.read_bytes(), self.sources, recover=True)
+
+    def test_archive_continues_past_stream_and_commits_whole_frames(self):
+        with tempfile.TemporaryFile("w+b") as target:
+            stream = BytesIO()
+            writer = RunWriter(target, b"map", 2, True, 2)
+            cap = Capture({"Drive": self.sources["Drive"]}, stream, writer)
+            for i in range(2800):
+                cap.receive("Drive", self.frames[0], elapsed_ms=i, received_us=i * 1000)
+            writer.finish("duration")
+            self.assertEqual((writer.frames, writer.packets, cap.total), (2800, 5600, 5600))
+            self.assertEqual(len(cap.packets), 5000)
+            self.assertIsNone(cap.stream)
+            lines = stream.getvalue().splitlines()
+            self.assertEqual(len(lines), 5002)
+            self.assertEqual(parse(lines[0])["run"], writer.run)
+            self.assertEqual(parse(lines[-1]), {"end": "limit", "packets": 5000})
+            target.seek(0)
+            target.readline()
+            frames = 0
+            while True:
+                record, _ = parse(target.readline())
+                if "end" in record:
+                    self.assertEqual(record["end"], "duration")
+                    break
+                data = target.read(record["bytes"])
+                self.assertEqual(record["sha256"], sha256(data).hexdigest())
+                for line in data.splitlines():
+                    row = parse(line)
+                    self.assertEqual(parse(row["event"])["frame"], self.frames[0])
+                    self.assertEqual([parse(p["raw"])["seq"] for p in row["packets"]], [frames, frames])
+                    frames += 1
+            self.assertEqual(frames, 2800)
+
+    def test_archive_retention_limit_and_error_footer(self):
+        with tempfile.TemporaryFile("w+b") as target:
+            writer = RunWriter(target, b"map", 2, False, 1)
+            cap = Capture({"Drive": self.sources["Drive"]}, archive=writer)
+            event = EVENTS.read_bytes().splitlines()[0] + b"\n"
+            self.assertEqual(cap.offline(BytesIO(event * 3000)), "limit")
+            self.assertFalse(cap.packets)
+            writer.finish("limit")
+            self.assertLessEqual(target.tell(), 1024 ** 2)
+            self.assertGreater(target.tell(), 1000000)
+            self.assertEqual(writer.packets, cap.total)
+            self.assertEqual(writer.frames * 2, cap.total)
+            target.seek(0)
+            self.assertEqual(parse(target.readlines()[-1])[0]["end"], "limit")
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "failure.mechspc-run"
+            events = Path(folder) / "bad.ndjson"
+            events.write_bytes(EVENTS.read_bytes().rstrip() + b"\n{}\n")
+            bad = subprocess.run([sys.executable, "-m", "tools.industrial", MAP, "--events", events,
+                                  "--archive", target], capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+            footer = parse(target.read_bytes().splitlines()[-1])[0]
+            self.assertEqual((footer["end"], footer["packets"]), ("error", 18))
+
+    def test_failed_sync_does_not_append_a_success_marker(self):
+        with tempfile.TemporaryFile("w+b") as target:
+            writer = RunWriter(target, b"map", 2, True, 1)
+            cap = Capture({"Drive": self.sources["Drive"]}, archive=writer)
+            cap.receive("Drive", self.frames[0])
+            with patch("tools.industrial.archive.os.fsync", side_effect=OSError), self.assertRaises(OSError):
+                writer.flush()
+            writer.finish("error")
+            target.seek(0)
+            self.assertNotIn(b'"end":', target.read())
 
     def test_clock_exchanges_and_hardware_trigger(self):
         from tools.industrial.clock import reference, validate

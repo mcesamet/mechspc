@@ -142,7 +142,15 @@ async def collect(sources, capture, seconds, options=None):
             # Do not pass through endpoint URLs, remote error text or payloads.
             raise ValueError(f'{s["protocol"]} source stopped ({type(exc).__name__})') from exc
 
+    async def checkpoint():
+        # Flush a quiet source too. All append and flush calls run on this loop.
+        while True:
+            await asyncio.sleep(1)
+            capture.archive.flush()
+
     tasks = [asyncio.create_task(run(s)) for s in sources.values()]
+    if capture.archive:
+        tasks.append(asyncio.create_task(checkpoint()))
     try:
         await asyncio.wait(tasks, timeout=seconds, return_when=asyncio.FIRST_COMPLETED)
     finally:

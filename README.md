@@ -83,6 +83,21 @@ Choose **Plot window** to follow the last 1, 5 or 30 seconds or view the entire 
 
 Try the [six-channel industrial capture](docs/examples/industrial-capture.json) in **Instruments → Replay capture**. The optional [Python gateway](docs/INDUSTRIAL.md) combines Modbus TCP, MQTT, OPC UA and classic SocketCAN measurements. [Connection profiles](docs/INDUSTRIAL.md#protected-connections) support MQTT with client certificates and OPC UA with signing and encryption. The example uses synthetic data and needs no hardware or network access.
 
+For longer recordings, use [**Long recordings and recovery**](docs/RECORDINGS.md). Keep the full run locally, check all blocks or a selected interval, then attach just the readings you need to a project. Try the four-source example without hardware using Python 3.12.
+
+```sh
+mkdir -p instrument-runs
+python -m tools.industrial docs/examples/industrial.json --events docs/examples/industrial.ndjson --archive instrument-runs/example.mechspc-run
+python -m tools.industrial docs/examples/industrial.json --verify-archive instrument-runs/example.mechspc-run
+```
+
+<details>
+<summary>View a verified window from the recording</summary>
+
+![Four frames and six packets selected in a local recording](docs/screenshots/recordings.png)
+
+</details>
+
 For a local live run, choose **Follow gateway** and select the recorder’s `.ndjson` stream in a supported browser. The alignment indicator waits for all configured channels.
 
 Replay [the two-rate clock example](docs/examples/clock-study.json) to see PTP and NTP clock evidence, frequency correction, jitter and uncertainty. The latest samples have a **381 µs** worst-case separation under the stated bounds. Choose **Check timing with Lean** to verify interval arithmetic. Replacing the recording or changing the tolerance clears the displayed check. [Authenticated review](docs/VERIFICATION.md#timing-and-arithmetic-review) is separate from physical calibration.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity } from "lucide-react";
 import { LeanCheck } from "../LeanCheck";
 import { sha256 } from "../archive";
@@ -22,6 +22,7 @@ import { timeWindow } from "./reduction";
 import type { ProbeStudy } from "./openfoam";
 import type { GridReference } from "../fields/reference";
 import { GridPanel } from "../fields/GridPanel";
+import { RunPanel } from "./RunPanel";
 import { ProbePanel } from "./ProbePanel";
 import "./instruments.css";
 
@@ -114,7 +115,7 @@ export default function Instruments({ attached, onAttach, probes, onProbes, grid
     },
     [],
   );
-  async function start(source: Adapter, origin: Recording["origin"]) {
+  const start = useCallback(async (source: Adapter, origin: Recording["origin"]) => {
     if (active.current) return;
     const control = new AbortController();
     active.current = control;
@@ -202,7 +203,17 @@ export default function Instruments({ attached, onAttach, probes, onProbes, grid
         message(final);
       }
     }
-  }
+  }, []);
+  const openWindow = useCallback((data: Recording, play: boolean) => {
+    if (active.current) return;
+    if (play) {
+      void start(replay(data), data.origin);
+      return;
+    }
+    setSession({ ...restore(data), run: ++run.current });
+    tick(data.packets.at(-1)!.elapsed_ms);
+    message("Archive window · frozen");
+  }, [start]);
   const capture = session?.capture;
   const frame = session?.frame;
   const channels = frame?.channels ?? [];
@@ -320,8 +331,10 @@ export default function Instruments({ attached, onAttach, probes, onProbes, grid
             Follow gateway reads a local .ndjson file. Stop ends viewing only.
             Replay a finished run from its .json capture.</p>
           <p>Captures retain raw lines including invalid ones. Acquisition stops
-            at 5,000 packets or 4 MB. Stop and attach or export before leaving this view.</p>
+            in the browser at 5,000 packets or 4 MB. A separate gateway archive can continue.
+            Stop and attach or export before leaving this view.</p>
         </details>
+        <RunPanel running={running} onUse={openWindow} />
         <ProbePanel attached={probes} onAttach={onProbes} running={running} />
         <GridPanel linked={grid} onLink={onGrid} running={running} />
         {attached && <p>Project attachment · {attached.recording.packets.length} packets at {attached.tolerance_us} µs tolerance.

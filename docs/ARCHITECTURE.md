@@ -18,6 +18,8 @@ flowchart TB
     Grid["VTK XML grid and ParaView"]
     Rig["Measurement interface"]
     Gateway["Python industrial gateway"]
+    Archive["Local .mechspc-run archive"]
+    Gateway -->|"Decoded events and mapped packets"| Archive
     Rig -->|"Modbus TCP, MQTT, OPC UA, classic CAN"| Gateway
   end
   subgraph Browser
@@ -47,6 +49,7 @@ flowchart TB
   CAD --> UI
   Rig -->|"Web Serial JSON lines"| DAQ
   Gateway -->|"Local stream or replay"| DAQ
+  Archive -->|"Check blocks and select a window"| DAQ
   subgraph Local["Local installation"]
     Next["Next.js routing"]
     API["FastAPI design and mission services"]
@@ -89,6 +92,7 @@ flowchart TB
 | [Design and materials](ENGINE.md) | Computes geometry, cost, material and thermal quantities with the installed engines. The native Rust extension has a Python fallback. | Missing material properties stay missing. Feasibility and numerical agreement have separate indicators. |
 | [Radio and mission](RADIO.md) | Rust evaluates the link. Python computes mission constraints and independently evaluates shared link quantities. | A discrepancy prevents a combined mission preview or project import. |
 | [Verification](VERIFICATION.md) | Compares selected results with a compiled Lean program and binds a decision to exact evidence. | Partial or failed checks cannot be approved. A checker outage leaves the solver usable. |
+| [Local recorder](RECORDINGS.md) | Keep gateway frames and readings in indexed blocks. Verify source translations offline and extract a replay with a receipt. | A run stays on the instrument computer. The browser checks a selected interval or all complete blocks. Recovery requires an explicit choice. |
 | [Storage](PROJECTS.md) | Persists server revisions, library data, missions and review events. Browser storage holds link inputs and optional radio history. Portable files carry selected inputs. | Opening a project never starts a live device or restores an approval from the file. Local download remains available when Drive is offline if the local services are running. |
 | [MCP](MCP.md) and [BYOK](AI_EVALUATION.md) | The local MCP bridge exposes a read-only tool set. A separate browser client can contact an external MCP or a model provider with the user's chosen context. | Neither gets a live measurement subscription or control authority. |
 | [Scientific workers](SIMULATION.md) | Run separately using explicit files and isolated dependencies. | Ordinary design work remains available without these workers or a GPU. |

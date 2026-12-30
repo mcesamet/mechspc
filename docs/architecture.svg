@@ -36,13 +36,13 @@
 <text x="820" y="299" font-size="18" font-weight="400" fill="#496376" >Drift, jitter and clock bounds</text>
 </g>
 <path stroke="#087769" fill="none" stroke-width="2.5" d="M1141 258h27m-9 -7 9 7-9 7"/>
-<g id="component-04"><title>The browser can export or attach a frozen capture. A separate gateway process can write local stream and replay files. No instrument data is sent automatically to an AI provider.</title>
+<g id="component-04"><title>The gateway saves complete frames in local blocks. The browser can verify a window, recover complete blocks after interruption and attach up to 5,000 packets. Source archives stay outside project files and AI requests.</title>
 <rect x="1176" y="191" width="334" height="135" rx="13" fill="#fff" stroke="#cbd9e3" stroke-width="1.5"/>
 <rect x="1194" y="209" width="35" height="29" rx="7" fill="#e2f5ee"/>
 <text x="1202" y="229" font-size="17" font-weight="700" fill="#087769" >04</text>
 <text x="1240" y="231" font-size="23" font-weight="700" fill="#112a3f" >Local recorder</text>
-<text x="1196" y="269" font-size="19" font-weight="500" fill="#294458" >Bounded capture and replay</text>
-<text x="1196" y="299" font-size="18" font-weight="400" fill="#496376" >Optional project attachment</text>
+<text x="1196" y="269" font-size="19" font-weight="500" fill="#294458" >Indexed gateway recordings</text>
+<text x="1196" y="299" font-size="18" font-weight="400" fill="#496376" >Verified windows and replay</text>
 </g>
 <text x="48" y="380" font-size="22" font-weight="700" fill="#2557ad" >Design path</text>
 <text x="1510" y="380" font-size="17" font-weight="500" fill="#425c6f" text-anchor="end">Engineering inputs</text>

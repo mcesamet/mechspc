@@ -147,13 +147,18 @@
   padding: 30px 6px;
 }
 
-.probe-study { margin-top: 12px; padding-top: 12px; }
-.probe-study summary::after { content: "+"; }
-.probe-study[open] summary::after { content: "−"; }
-.probe-study fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
-.probe-study fieldset > label { display: grid; max-width: 405px; gap: 7px; }
-.probe-study input[type="file"] { width: 100%; }
-.probe-study form button { margin-top: 12px; }
+:is(.probe-study, .run-study) { margin-top: 12px; padding-top: 12px; }
+:is(.probe-study, .run-study) summary::after { content: "+"; }
+:is(.probe-study, .run-study)[open] summary::after { content: "−"; }
+:is(.probe-study, .run-study) fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+:is(.probe-study, .run-study) fieldset > label { display: grid; max-width: 405px; gap: 7px; }
+:is(.probe-study, .run-study) input[type="file"] { width: 100%; }
+:is(.probe-study, .run-study) form button { margin-top: 12px; }
+.run-study { overflow-wrap: anywhere; }
+.run-study .dev-actions { margin-top: 14px; align-items: center; }
+.run-study .instrument-controls { max-width: 750px; }
+.run-recovery { padding: 0 12px 5px; border-left: 3px solid var(--link); }
+.run-recovery input { vertical-align: middle; }
 .probe-preview {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);

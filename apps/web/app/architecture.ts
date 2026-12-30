@@ -9,7 +9,7 @@ export const lanes = [
       ["01", "Field equipment", "Motors and lab sensors", "Modbus · MQTT · OPC UA · CAN", "Industrial equipment sends observations through approved measurement interfaces. Live CAN uses Linux SocketCAN. No device actuation is exposed.", "INDUSTRIAL.md"],
       ["02", "Source adapters", "Python gateway or Web Serial", "Mapped channels and units", "The gateway normalizes registers, MQTT messages, OPC UA readings and CAN frames. A compatible serial device can instead stream JSON lines directly to the browser.", "INDUSTRIAL.md#map-a-source"],
       ["03", "Instruments", "PTP · NTP · trigger evidence", "Drift, jitter and clock bounds", "The tab checks completeness, sequence and timing. Frozen snapshots can send interval evidence and a capture checksum to the verification API. OpenFOAM probes and VTK fields remain separate from the timing check. Raw inputs stay in the tab unless exported.", "INSTRUMENTS.md#clock-evidence"],
-      ["04", "Local recorder", "Bounded capture and replay", "Optional project attachment", "The browser can export or attach a frozen capture. A separate gateway process can write local stream and replay files. No instrument data is sent automatically to an AI provider.", "INSTRUMENTS.md#what-the-timing-indicator-means"],
+      ["04", "Local recorder", "Indexed gateway recordings", "Verified windows and replay", "The gateway saves complete frames in local blocks. The browser can verify a window, recover complete blocks after interruption and attach up to 5,000 packets. Source archives stay outside project files and AI requests.", "RECORDINGS.md"],
     ],
   },
   {

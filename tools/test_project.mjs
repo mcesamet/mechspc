@@ -260,3 +260,95 @@ test("untrusted upload destinations, invalid IDs, restricted responses and huge 
   mock.mock.mockImplementation(async () => new Response("", {status: 401}));
   await assert.rejects(listProjects(grant, signal), ExpiredGrant);
 });
+
+test("gateway archives retain whole frames across block boundaries, interruption and tampering", async t => {
+  const { decode } = await import("../apps/web/app/instruments/acquisition.ts");
+  const { indexRun, verifyRun, runWindow, incomplete } = await import("../apps/web/app/instruments/runArchive.ts");
+  const folder = mkdtempSync(join(tmpdir(), "mechspc-run-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const path = name => join(folder, name);
+  const map = JSON.parse(readFileSync("docs/examples/industrial.json"));
+  map.sources.length = 1;
+  writeFileSync(path("map"), JSON.stringify(map));
+  const events = Array.from({ length: 3200 }, (_, i) => JSON.stringify({
+    // Equal timestamps on either side of the first 256-frame boundary.
+    device: "Drive", elapsed_ms: 20 + (i === 256 ? 255 : i) * 3, received_us: 1700000000000000 + i * 3000,
+    frame: { registers: [i, 65500] },
+  }) + "\r\n");
+  writeFileSync(path("events"), events.join(""));
+  const cmd = spawnSync(process.platform === "win32" ? "python" : "python3",
+    ["-m", "tools.industrial", path("map"), "--events", path("events"), "--archive", path("run")]);
+  assert.equal(cmd.status, 0, cmd.stderr?.toString());
+  const bytes = readFileSync(path("run"));
+  const run = await indexRun(new Blob([bytes]));
+  assert.equal(run.packets, 6400);
+  assert.equal(run.blocks.length, 13);
+  assert.equal(run.end, "offline");
+  await verifyRun(run, decode);
+  await assert.rejects(verifyRun(run, decode, { signal: AbortSignal.abort() }), /abort/i);
+  const range = { from: 784, until: 791 };
+  const { capture, source, receipt } = await runWindow(run, range, decode);
+  assert.equal(receipt.blocks_checked, 2);
+  assert.equal(receipt.origin_ms, 785);
+  assert.equal(source, events.slice(255, 257).join(""));
+  assert.deepEqual(capture.packets.map(p => decode(p.raw).seq), [255, 255, 256, 256]);
+  assert.deepEqual(capture.packets.map(p => p.elapsed_ms), [0, 0, 0, 0]);
+  assert.equal(capture.packets[2].received_us, JSON.parse(events[256]).received_us);
+  assert.deepEqual(recording(JSON.stringify(capture)), capture);
+  await assert.rejects(runWindow(run, { from: 0, until: 9999 }, decode), /smaller/);
+  await assert.rejects(runWindow(run, { from: 0, until: 20 }, decode), /No observations/);
+  await assert.rejects(runWindow(run, { from: 3, until: 3 }, decode), /milliseconds/);
+  await assert.rejects(runWindow(run, { from: 0.5, until: 3 }, decode), /milliseconds/);
+  const late = await runWindow(run, { from: 9019, until: 9024 }, decode);
+  assert.equal(decode(late.capture.packets[0].raw).seq, 3000);
+  assert.deepEqual(late.capture.packets.map(p => p.elapsed_ms), [0, 0, 3, 3]);
+
+  // A power cut can leave no footer, a partial index entry or a partial frame.
+  const firstEnd = run.blocks[0].offset + run.blocks[0].bytes;
+  for (const stop of [firstEnd, firstEnd + 8, run.blocks[1].offset + 7]) {
+    const cut = await indexRun(new Blob([bytes.subarray(0, stop)]));
+    assert.equal(incomplete(cut), true);
+    assert.equal(cut.frames, 256);
+    assert.equal(cut.ignored, stop - firstEnd);
+    await assert.rejects(runWindow(cut, range, decode), /Confirm recovery/);
+    const recovered = await runWindow(cut, { ...range, recover: true }, decode);
+    assert.equal(recovered.receipt.frames, 1);
+    assert.equal(recovered.receipt.end, "interrupted");
+    assert.equal(recovered.source, events[255]);
+  }
+  await assert.rejects(indexRun(new Blob([bytes.subarray(0, firstEnd - 1)])), /No complete/);
+  const changed = Buffer.from(bytes);
+  changed[run.blocks[4].offset + 20] ^= 1;
+  const bad = await indexRun(new Blob([changed]));
+  assert.deepEqual((await runWindow(bad, range, decode)).receipt, receipt);
+  await assert.rejects(verifyRun(bad, decode), /Checksum mismatch in archive block 5/);
+  await assert.rejects(runWindow(bad, { from: 3100, until: 3110, recover: true }, decode), /Checksum mismatch/);
+  const remove = run.blocks[1].offset + run.blocks[1].bytes;
+  await assert.rejects(indexRun(new Blob([bytes.subarray(0, firstEnd), bytes.subarray(remove)])), /reordered/);
+  await assert.rejects(indexRun(new Blob([bytes, "extra"])), /trailing/);
+  const changedMap = Buffer.from(bytes);
+  changedMap[changedMap.indexOf(run.header.mapping_sha256)] = 120;
+  await assert.rejects(indexRun(new Blob([changedMap])), /checksum mismatch/);
+
+  const cli = (...args) => spawnSync(process.execPath,
+    ["--experimental-strip-types", "tools/read_run.mjs", path("run"), ...args], { encoding: "utf8" });
+  const extract = ["--from-ms", "784", "--until-ms", "791", "--output", path("out"),
+    "--receipt", path("receipt"), "--events-out", path("original")];
+  const output = cli(...extract);
+  assert.equal(output.status, 0, output.stderr);
+  assert.deepEqual(JSON.parse(output.stdout), receipt);
+  assert.equal(readFileSync(path("original"), "utf8"), source);
+  assert.notEqual(cli(...extract).status, 0);
+  const check = ["--check-receipt", path("receipt"), "--check-capture", path("out"),
+    "--check-events", path("original"), "--mapping", path("map")];
+  assert.equal(cli(...check).status, 0);
+  writeFileSync(path("project"), await seal({ design, capture: { recording: capture, frozen_ms: 0, tolerance_us: 1000 } }));
+  assert.equal(cli(...check, "--check-project", path("project")).status, 0);
+  writeFileSync(path("project"), await seal({ design, capture: { recording: late.capture, frozen_ms: 3, tolerance_us: 1000 } }));
+  assert.match(cli(...check, "--check-project", path("project")).stderr, /Project capture differs/);
+  writeFileSync(path("out"), "{}");
+  assert.match(cli(...check).stderr, /Capture checksum mismatch/);
+  writeFileSync(path("receipt"), JSON.stringify({ ...receipt, origin_ms: 0 }));
+  assert.match(cli(...check).stderr, /Receipt differs/);
+  assert.match(cli("--mapping", path("events")).stderr, /file size|checksum mismatch/);
+});

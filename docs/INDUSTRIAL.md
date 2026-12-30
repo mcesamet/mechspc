@@ -17,6 +17,8 @@ python -m unittest -v tools.test_industrial
 
 The [mapping](examples/industrial.json) defines the sources. Each [offline event](examples/industrial.ndjson) pairs a decoded transport frame with its device name, host Unix receipt time in microseconds and monotonic elapsed milliseconds. The same translators process live frames. Offline mode never opens a device connection. Choose a fresh output name for every run. The repository ignores `instrument-runs/` at its root.
 
+For [long recordings and recovery](RECORDINGS.md), use `--archive` in place of `--output`. Run `--verify-archive` with the original mapping to check the full file and repeat every translation offline.
+
 ## Map a source
 
 Use `{"format":"mechspc.industrial/1","sources":[…]}`. Keep only the sources you intend to read. Assign a unique device label to each source block. Use separate labels for multiple register ranges, topics, nodes or identifiers on a single physical instrument. Review all addresses, units, encodings and limits against the equipment manual. The example addresses are fictional.
@@ -90,9 +92,9 @@ Keep this file and its keys in a private directory outside the repository. Paths
 
 ## Watch a local run
 
-1. Start the recorder with `--stream` and `--output` on the same computer as the browser.
+1. Start the recorder with `--stream` and either `--output` or `--archive` on the same computer as the browser.
 2. In **Instruments → Follow gateway**, choose the new **run.ndjson** file. Use a browser with the File System Access picker on localhost or HTTPS. The browser reads the selected file locally every 250 ms. The initial age includes time since the first packet arrived. Keep the system clock stable during the run.
-3. **Stop** only detaches the viewer. The recorder ends at its own duration or capacity limit. Opening a finished stream later can show stale readings. Use **Replay capture** with **run.json** to inspect the original timeline or if file access is unavailable.
+3. **Stop** only detaches the viewer. The recorder ends at its own duration or capacity limit. Opening a finished stream later can show stale readings. Use **Replay capture** with **run.json** to inspect the original timeline or if file access is unavailable. With an archive, use **Long recordings and recovery** to inspect a window from the finished file.
 
 The viewer checks the run identifier, expected channel count and packet count. It waits for complete lines and rejects truncation. An incomplete channel set takes precedence over the timing verdict even after exporting and replaying a partial run. A hard process failure can leave the viewer waiting without an end marker. Stop viewing if the recorder has exited. Do not replace, edit or share an active file. The run identifier detects accidental file changes and does not authenticate the writer. An export while a run is incomplete is a partial record. Sampling rate, file polling and display refresh all differ. This path does not provide deterministic real-time behavior.
 
@@ -114,6 +116,6 @@ A green software test does not certify a controller, a clock or a physical bus. 
 
 The optional stream is append-only UTF-8 JSON Lines with a run header, normalized packets and a final count and reason. The JSON output is a complete replay document. Files contain normalized observations, clock and calibration metadata. Keep them private. Retain the mapping and original equipment logs separately if you need an audit trail.
 
-The mapping permits 16 sources, 64 channels and 64 KiB. Offline events are limited to 32 KiB per line. A live run lasts 1–3,600 seconds (default 30) or stops before a complete frame would exceed 5,000 packets or 4 MB. The final recording must contain data from every configured source. An invalid frame, a disconnect or a missing source fails the run. Inspect the source settings and availability, then use new filenames. A stream ending in error or missing its final record is incomplete. A stopped browser cannot stop the separate Python process.
+The mapping permits 16 sources, 64 channels and 64 KiB. Offline events are limited to 32 KiB per line. A live run lasts 1–3,600 seconds (default 30). With `--output`, the gateway stops before a complete frame would exceed 5,000 packets or 4 MB. With `--archive`, that limit ends only the optional stream. The archive retains complete frames up to its [storage limits](RECORDINGS.md#storage-and-live-acquisition). The final recording must contain data from every configured source. An invalid frame, a disconnect or a missing source fails the run. Inspect the source settings and availability, then use new filenames. A stream ending in error or missing its final record is incomplete. A stopped browser cannot stop the separate Python process.
 
 This diagnostic path is for bench observations. Timing certification, high-rate archival, hardware interlocks and closed-loop control remain separate work in the [delivery plan](INSTRUMENTS.md#phase-8-delivery-plan).

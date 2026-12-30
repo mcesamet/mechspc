@@ -121,7 +121,7 @@ class Clients(unittest.IsolatedAsyncioTestCase):
                 process = await asyncio.to_thread(
                     subprocess.run, [
                         sys.executable, "-m", "tools.industrial", cfg, "--live", "--seconds", "2",
-                        "--output", out, "--stream", stream,
+                        "--output" if function == 3 else "--archive", out, "--stream", stream,
                     ], capture_output=True, timeout=20,
                 )
                 self.assertEqual(process.returncode, 0, process.stderr)
@@ -129,7 +129,17 @@ class Clients(unittest.IsolatedAsyncioTestCase):
                 header, *packets, end = map(json.loads, stream.read_bytes().splitlines())
                 self.assertEqual(header["format"], "mechspc.stream/1")
                 self.assertEqual(end, {"end": "duration", "packets": len(packets)})
-                self.assertEqual(packets, json.loads(out.read_bytes())["packets"])
+                if function == 3:
+                    self.assertEqual(packets, json.loads(out.read_bytes())["packets"])
+                else:
+                    rows = list(map(json.loads, out.read_bytes().splitlines()))
+                    self.assertEqual(rows[0][0]["run"], header["run"])
+                    self.assertEqual(rows[0][0]["mode"], "live")
+                    self.assertEqual(rows[-1][0]["end"], "duration")
+                    frames = [r for r in rows if isinstance(r, dict)]
+                    self.assertEqual(packets, [p for r in frames for p in r["packets"]])
+                    for row in frames:
+                        self.assertEqual(json.loads(row["event"])["frame"], {"registers": [2300, 65500]})
                 self.assertEqual([json.loads(p["raw"])["value"] for p in packets[:2]], [2300, -0.36])
 
     async def test_mqtt_exact_subscription_no_publish_or_retained_snapshot(self):
