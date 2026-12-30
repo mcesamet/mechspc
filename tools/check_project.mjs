@@ -3,6 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { maxBytes, parseProject, sha256, unseal } from "../apps/web/app/archive.ts";
 import { attachment, Capture, timingSnapshot } from "../apps/web/app/instruments/acquisition.ts";
+import { checkStudy } from "../apps/web/app/instruments/openfoam.ts";
 
 function read(path) {
   const stat = statSync(path);
@@ -13,8 +14,15 @@ function read(path) {
 async function inspect(path, verification) {
   const envelope = read(path);
   const project = await unseal(envelope);
-  if (!project) throw Error("Expected a version 2 .mechspc file");
+  if (!project) throw Error("Expected a version 2 or 3 .mechspc file");
   const report = { format: envelope.format, payload_sha256: envelope.sha256, sections: Object.keys(project) };
+  if (project.probes !== undefined) {
+    const table = checkStudy(project.probes);
+    const { sha256, field, unit, timeUnit, lengthUnit, probe, segment } = project.probes;
+    report.probes = { sha256, field, unit, timeUnit, lengthUnit, probe, segment,
+      rows: table.count, segments: table.segments.length, missingValues: table.missingValues,
+      unavailable: table.probes.filter(p => p.missing).map(p => p.id) };
+  }
   if (project.capture !== undefined) {
     const { recording, frozen_ms, tolerance_us } = attachment(project.capture);
     const run = new Capture();

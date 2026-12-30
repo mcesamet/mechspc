@@ -20,7 +20,7 @@ Open **Developer → Architecture** to choose a component and trace incoming and
 
 ## Save and reopen a project
 
-Choose **Project files** to download a `.mechspc` file, save to a synced folder or create a verified copy in Google Drive. A portable project holds design and material inputs, optional radio and mission settings and a frozen capture you explicitly attach. You can reopen earlier design and mission JSON files, review their inputs and save a new copy. Direct Drive access requires a Google OAuth web client and account consent.
+Choose **Project files** to download a `.mechspc` file, save to a synced folder or create a verified copy in Google Drive. A portable project holds design and material inputs, optional radio and mission settings and any [frozen capture](docs/INSTRUMENTS.md) or [OpenFOAM temperature file](docs/OPENFOAM.md) you explicitly attach. You can reopen earlier design and mission JSON files, review their inputs and save a new copy. Direct Drive access requires a Google OAuth web client and account consent.
 
 [Try a portable project](docs/examples/camera-and-timing.mechspc) · [File format and recovery](docs/PROJECTS.md) · [Connect Google Drive](docs/PROJECTS.md#connect-google-drive)
 
@@ -41,7 +41,20 @@ Exchange laboratory and simulation values through JSON or CSV. Transfer mass fra
 
 Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
 
-The [software compatibility roadmap](docs/INTEROPERABILITY.md) starts with importing OpenFOAM probe histories and comparing them with calibrated measurements. It describes how to test proposed exchanges with ParaView, SimScale, CalculiX, RayOptics, Optiland, Orekit and other engineering tools.
+The [software compatibility roadmap](docs/INTEROPERABILITY.md) covers the first OpenFOAM reader, planned comparisons with calibrated measurements and proposed exchanges with VTK, ParaView, SimScale, CalculiX, RayOptics, Optiland, Orekit and other engineering tools.
+
+## Inspect an OpenFOAM temperature history
+
+Open [the probe and timing project](docs/examples/probe-and-timing.mechspc) in **Project files** and choose **Apply to workspace**. In **Instruments**, select **Maximum** on probe 0. The synthetic case peaks at **304.35 K at 0.75 s**. The two-channel recording below it is a separate clock example. Simulation time never changes the measurement timing verdict.
+
+To open an existing case export, choose **Instruments → OpenFOAM temperature probes** and select a scalar `T` file. [Check the units and source](docs/OPENFOAM.md) before attaching a study. This works without a solver installation.
+
+<details>
+<summary>View the OpenFOAM temperature plot</summary>
+
+![Two-location temperature export with probe zero selected at its peak](docs/screenshots/openfoam.png)
+
+</details>
 
 ## Reproduce a material or camera comparison
 

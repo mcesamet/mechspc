@@ -4,7 +4,7 @@
 
 ## How much work remains
 
-The plan covers **36 workstreams across eight phases**. The [software compatibility roadmap](INTEROPERABILITY.md) adds **5.4** for simulation result exchange and **5.5** for model verification and physical validation. The first target is an OpenFOAM probe history compared with a calibrated bench recording. Other candidate integrations extend existing workstreams.
+The plan covers **36 workstreams across eight phases**. The [software compatibility roadmap](INTEROPERABILITY.md) adds **5.4** for simulation result exchange and **5.5** for model verification and physical validation. The [OpenFOAM probe reader](OPENFOAM.md) can preserve a scalar temperature export alongside a bench recording. A calibrated comparison still needs a documented sensor location, time reference and uncertainty. Other candidate integrations extend existing workstreams.
 
 The current software checkpoint is **8.3**. Live plots cover the bounded capture, preserve peaks and allow inspection after stopping. Physical display qualification remains open, alongside the **seven following stages from 8.4 through 8.10**. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
 

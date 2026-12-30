@@ -17,13 +17,14 @@ type Props = {
   radio?: Scenario;
   mission?: MissionDraft;
   attached?: Attachment;
+  probes?: Project["probes"];
   apply: (project: Project) => void;
 };
 type Picker = (options: { suggestedName: string; types: object[] }) =>
   Promise<{ createWritable: () => Promise<WritableStream<string>> }>;
 
 function Contents({ project }: { project: Project }) {
-  const { design, radio, mission, capture } = project;
+  const { design, radio, mission, capture, probes } = project;
   const raw = capture?.recording;
   const [summary] = useState(() => {
     if (!raw) return;
@@ -35,15 +36,17 @@ function Contents({ project }: { project: Project }) {
     {design && <li>{design.name} · {design.stocks.length} {design.stocks.length === 1 ? "material" : "materials"} · {design.stocks[design.selected].name} selected</li>}
     {radio && <li>Radio · {radio.frequency_mhz} MHz · {radio.range_km} km</li>}
     {mission && <li>Mission · {mission.name} · {mission.station}</li>}
+    {probes && <li>OpenFOAM · {probes.producer} · {probes.region} · T ({probes.unit}) · probe {probes.probe} · segment {probes.segment + 1}</li>}
     {raw && <li>Frozen {raw.origin} capture · {raw.packets.length} packets · {summary}</li>}
   </ul>;
 }
 
-export function ProjectFiles({ design, radio, mission, attached, apply }: Props) {
+export function ProjectFiles({ design, radio, mission, attached, probes, apply }: Props) {
   const [name, rename] = useState(design.name);
   const [link, includeLink] = useState(!!radio);
   const [study, includeStudy] = useState(!!mission);
   const [capture, includeCapture] = useState(!!attached);
+  const [withProbes, includeProbes] = useState(!!probes);
   const [busy, lock] = useState(false);
   const [message, notify] = useState("");
   const [problem, warn] = useState("");
@@ -93,7 +96,7 @@ export function ProjectFiles({ design, radio, mission, attached, apply }: Props)
   function selection(): Project {
     return { design, radio: link ? radio : undefined,
       mission: link && study && mission ? missionSettings(mission) : undefined,
-      capture: capture ? attached : undefined };
+      capture: capture ? attached : undefined, probes: withProbes ? probes : undefined };
   }
   async function local(signal: AbortSignal) {
     const text = await pack(selection(), signal);
@@ -127,11 +130,14 @@ export function ProjectFiles({ design, radio, mission, attached, apply }: Props)
         onChange={e => { reset(); includeStudy(e.target.checked); }} />Include mission inputs</label>}
       {attached && <label className="include"><input type="checkbox" checked={capture}
         onChange={e => { reset(); includeCapture(e.target.checked); }} />Include attached capture · {attached.recording.packets.length} raw packets</label>}
+      {probes && <label className="include"><input type="checkbox" checked={withProbes}
+        onChange={e => { reset(); includeProbes(e.target.checked); }} />Include attached OpenFOAM source · {probes.region} · probe {probes.probe}</label>}
+      {probes && withProbes && <p>Including the raw temperature file requires a version 3 project. Older readers can open a copy saved without it.</p>}
       <div className="project-buttons">
         <button className="primary" onClick={() => run(local)}><Download />Download .mechspc</button>
         {picker && <button onClick={() => run(folder)}><FolderOpen />Save as…</button>}
       </div>
-      <p>For Google Drive for desktop, save to your synced folder. Only explicitly attached instrument captures are included.</p>
+      <p>For Google Drive for desktop, save to your synced folder. Only selected attachments are included.</p>
       <label>Open a project or existing JSON
         <input type="file" accept=".mechspc,.json,application/json" onChange={e => {
           const chosen = e.target.files?.[0];
@@ -185,7 +191,8 @@ export function ProjectFiles({ design, radio, mission, attached, apply }: Props)
     {prepared && grant && <section className="project-preview">
       <h3>New Drive copy · {prepared.name}</h3>
       <Contents project={prepared.project} />
-      <p>Review supplier, cost and source information before uploading. {prepared.project.capture &&
+      <p>Review supplier, cost and source information before uploading. {prepared.project.probes &&
+        "The full OpenFOAM file includes all probe coordinates and temperature histories. "}{prepared.project.capture &&
         "The capture includes raw lines, including invalid ones. Check them for private data."}</p>
       <button className="primary" onClick={() => run(async signal => {
         notify("Uploading a new file and checking its contents…");
@@ -201,7 +208,7 @@ export function ProjectFiles({ design, radio, mission, attached, apply }: Props)
       <h3>{preview.source}</h3>
       <Contents project={preview.project} />
       {preview.warnings.map(w => <p key={w}>{w}</p>)}
-      <p>{preview.project.design ? "Replace the workspace. Missing radio, mission and capture sections will be cleared." :
+      <p>{preview.project.design ? "Replace the workspace. Missing radio, mission, capture and probe sections will be cleared." :
         "Replace only the listed sections."} Save unsaved work first. Any active capture will stop. Saved calculations and approvals are ignored.</p>
       <div className="project-buttons">
         <button className="primary" onClick={() => apply(preview.project)}>Apply to workspace</button>

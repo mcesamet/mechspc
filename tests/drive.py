@@ -2,6 +2,7 @@
 
 import json
 import os
+from pathlib import Path
 import shutil
 from urllib.parse import urlparse, parse_qs
 
@@ -59,7 +60,12 @@ def drive(route):
         assert metadata == {"name": "Camera spacer.mechspc", "mimeType": "application/json",
                             "appProperties": {"mechspc": "project"}}
         state["body"] = parts[2].split("\r\n\r\n")[1].removesuffix("\r\n")
-        assert json.loads(state["body"])["format"] == "mechspc.project/2"
+        project = json.loads(state["body"])
+        if state.get("probes"):
+            assert project["format"] == "mechspc.project/3"
+            assert project["payload"]["probes"]["source"] == state["probes"]
+        else:
+            assert project["format"] == "mechspc.project/2" and "probes" not in project["payload"]
         assert token not in state["body"] and client not in state["body"]
         state["uploads"] += 1
         return route.fulfill(json={"id": "File_123"}, headers=headers)
@@ -71,7 +77,7 @@ def drive(route):
             state["next"] = True
             return route.fulfill(json={"files": []}, headers=headers)
         return route.fulfill(json={"files": [{"id": "File_123", "name": "Saved example.mechspc",
-                                                "size": str(len(state["body"])), "modifiedTime": "2026-12-20T00:00:00Z"}],
+                                                "size": str(len(state["body"].encode())), "modifiedTime": "2026-12-20T00:00:00Z"}],
                                    "nextPageToken": "abc/λ+"}, headers=headers)
     assert u.path == "/drive/v3/files/File_123" and params == {"alt": ["media"]}
     state["downloads"] += 1
@@ -168,6 +174,40 @@ with sync_playwright() as pw:
     expect(dialog.get_by_text("Review upload")).to_have_count(0)
     assert token not in page.evaluate("JSON.stringify([sessionStorage,localStorage,document.cookie])")
     assert state["uploads"] == 2 and state["downloads"] == 4
+    # A version 3 upload must disclose all probe locations before sending.
+    dialog.get_by_title("Close").click()
+    click("Instruments")
+    panel = page.locator(".probe-study")
+    panel.locator("summary").click()
+    sample = Path(__file__).resolve().parents[1] / "docs/examples/openfoam/T"
+    state["probes"] = sample.read_text()
+    panel.get_by_label("OpenFOAM T file").set_input_files(sample)
+    panel.get_by_label("Producer and version").fill("OpenCFD v2312")
+    panel.get_by_label("Case region").fill("housing")
+    panel.get_by_label("Simulation time unit").select_option("s")
+    panel.get_by_label("Coordinate unit").select_option("m")
+    panel.get_by_label("Temperature unit").select_option("K")
+    click("Preview temperatures")
+    click("Attach probes to project")
+    click("Project files")
+    dialog.locator(".drive summary").click()
+    field.fill(client)
+    sign("ok")
+    click("Review upload")
+    expect(dialog).to_contain_text("all probe coordinates and temperature histories")
+    assert state["uploads"] == 2
+    dialog.get_by_label("Include attached OpenFOAM source").uncheck()
+    expect(dialog.get_by_text("Save new copy to Drive")).to_have_count(0)
+    dialog.get_by_label("Include attached OpenFOAM source").check()
+    click("Review upload")
+    click("Save new copy to Drive")
+    expect(status).to_contain_text("Drive copy verified")
+    click("List Drive projects")
+    dialog.locator(".drive-item").click()
+    expect(dialog).to_contain_text("project and probe checksums verified")
+    click("Apply to workspace")
+    expect(panel).to_contain_text("OpenCFD v2312 · housing")
+    assert state["uploads"] == 3 and state["downloads"] == 6
     assert not failures, failures
     browser.close()
     print("Drive permission, pop-up, read-back, re-import, paging, denial, expiry and disconnect passed")

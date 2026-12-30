@@ -2,7 +2,8 @@ import { example, type Design } from "./design";
 import type { Scenario } from "./Radio";
 import type { MissionSettings } from "./Mission";
 import { attachment, recording, type Attachment } from "./instruments/acquisition";
-import { object, parseProject, seal, unseal } from "./archive";
+import { checkStudy, type ProbeStudy } from "./instruments/openfoam";
+import { object, parseProject, seal, sha256, unseal } from "./archive";
 import { post } from "./studyTools";
 
 export type Project = {
@@ -10,13 +11,20 @@ export type Project = {
   radio?: Scenario;
   mission?: MissionSettings;
   capture?: Attachment;
+  probes?: ProbeStudy;
 };
 export type Preview = { project: Project; source: string; warnings: string[] };
-// Only design and simulation inputs are sent to local calculation services.
-// Recordings may contain raw, malformed device messages. Keep those in the tab.
+// Only design, radio and mission inputs go to local calculation services.
+// Keep raw device messages and probe files in the tab.
 async function validate(project: Project, source: string, signal: AbortSignal): Promise<Preview> {
   const warnings: string[] = [];
   const checked: Project = {};
+  if (project.probes !== undefined) {
+    checkStudy(project.probes);
+    if (project.probes.sha256 !== await sha256(project.probes.source))
+      throw Error("Probe source checksum mismatch");
+    checked.probes = project.probes;
+  }
   if (project.capture !== undefined) {
     if (!object(project.capture) || !object(project.capture.recording))
       throw Error("Invalid capture attachment");
@@ -69,7 +77,9 @@ export async function pack(project: Project, signal: AbortSignal) {
 export async function openProject(text: string, signal: AbortSignal): Promise<Preview> {
   const doc = parseProject(text);
   const project = await unseal(doc);
-  if (project) return validate(project, "Version 2 · checksum verified", signal);
+  if (project) return validate(project, project.probes
+    ? "Version 3 · project and probe checksums verified"
+    : "Version 2 · checksum verified", signal);
   if (doc.format === "mechspc.capture/1") {
     const data = recording(text);
     return validate({ capture: { recording: data, frozen_ms: data.packets.at(-1)!.elapsed_ms,

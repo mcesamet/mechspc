@@ -146,3 +146,22 @@
   border-radius: 6px;
   padding: 30px 6px;
 }
+
+.probe-study { margin-top: 12px; padding-top: 12px; }
+.probe-study summary::after { content: "+"; }
+.probe-study[open] summary::after { content: "−"; }
+.probe-study fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+.probe-study fieldset > label { display: grid; max-width: 405px; gap: 7px; }
+.probe-study input[type="file"] { width: 100%; }
+.probe-study form button { margin-top: 12px; }
+.probe-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  gap: 24px;
+  align-items: center;
+  margin: 10px 0 18px;
+}
+.instruments .probe-preview svg { color: var(--link); display: block; width: 100%; transform: none; }
+@media (max-width: 780px) {
+  .probe-preview { grid-template-columns: 1fr; gap: 4px; }
+}

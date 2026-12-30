@@ -2,6 +2,8 @@
 
 MECHSPC can read a compatible measurement stream, compare its latest samples and replay a local capture. The browser never sends a device command. **Opening a serial port can reset a controller or change its control lines.** Use an isolated measurement output approved for the instrument. Check the hardware manual first. Keep emergency stops, interlocks and all control loops outside the browser.
 
+For an existing simulation, choose **Instruments → OpenFOAM temperature probes**. The [temperature study](OPENFOAM.md) uses the case's simulation time in a separate plot. Attaching it alongside a capture keeps the two sources independent. Only measurements contribute to the timing indicator and Lean interval check.
+
 ## Try a motor without hardware
 
 1. Open **Instruments → Simulate motor**. The example produces five readings per synthetic tick at about 10 Hz. Speed, voltage, current, torque and temperature have one generated timestamp. The zero timing bound describes how the example was constructed.

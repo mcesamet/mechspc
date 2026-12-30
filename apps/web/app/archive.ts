@@ -10,6 +10,7 @@ export async function sha256(text: string) {
 
 export const maxBytes = 8_000_000;
 const format = "mechspc.project/2";
+const probeFormat = "mechspc.project/3";
 const encoder = new TextEncoder();
 
 export function projectName(value: string) {
@@ -37,17 +38,29 @@ export function parseProject(text: string) {
 export async function seal(payload: Project) {
   const body = JSON.stringify(payload);
   checkSize(body);
-  const text = JSON.stringify({ format, sha256: await sha256(body), payload });
+  // Only a study with a probe source needs the new envelope. Plain projects
+  // remain readable in existing version 2 installations.
+  const text = JSON.stringify({
+    format: payload.probes === undefined ? format : probeFormat,
+    sha256: await sha256(body), payload,
+  });
   checkSize(text);
   return text;
 }
 
 export async function unseal(doc: Record<string, unknown>): Promise<Project | undefined> {
-  if (doc.format === format) {
+  if (doc.format === format || doc.format === probeFormat) {
     if (Object.keys(doc).length !== 3 || !object(doc.payload) || !object(doc.payload.design) ||
-        Object.keys(doc.payload).some(k => !["design", "radio", "mission", "capture"].includes(k)))
+        (doc.format === probeFormat) !== ("probes" in doc.payload) ||
+        Object.keys(doc.payload).some(k => !["design", "radio", "mission", "capture", "probes"].includes(k)))
       throw Error("Invalid project envelope");
     if (doc.sha256 !== await sha256(JSON.stringify(doc.payload))) throw Error("Project checksum mismatch");
+    if (doc.format === probeFormat) {
+      const probes = doc.payload.probes;
+      if (!object(probes) || typeof probes.source !== "string" ||
+          probes.sha256 !== await sha256(probes.source))
+        throw Error("Probe source checksum mismatch");
+    }
     return doc.payload as Project;
   }
   if ("payload" in doc || "sha256" in doc) throw Error("Unrecognized project envelope");

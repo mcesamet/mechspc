@@ -8,6 +8,8 @@ import { spawnSync } from "node:child_process";
 import { downloadProject, uploadProject, listProjects, ExpiredGrant } from "../apps/web/app/drive.ts";
 import { seal, unseal, parseProject, projectName, sha256 } from "../apps/web/app/archive.ts";
 import { recording, Capture, timingSnapshot } from "../apps/web/app/instruments/acquisition.ts";
+import { parseProbes, checkStudy, series } from "../apps/web/app/instruments/openfoam.ts";
+import { reduceSeries } from "../apps/web/app/instruments/reduction.ts";
 
 const grant = { token: "fixture", expires: Date.now() + 300_000 };
 const signal = new AbortController().signal;
@@ -52,6 +54,103 @@ test("offline replay detects a changed packet even when the project checksum was
     if (!status) assert.equal(JSON.parse(result.stdout).timing_inputs_match, true);
     else assert.match(result.stderr.toString(), /differ/);
     data.packets[0].raw += " ";
+  }
+});
+
+const exported = readFileSync("docs/examples/openfoam/T", "utf8");
+const header = "# Probe 0 (0 0 0)\n# Time 0\n";
+const probes = {
+  field: "T", producer: "OpenFOAM Foundation 13", region: "housing", unit: "K",
+  lengthUnit: "m", timeUnit: "s", probe: 0, segment: 0,
+  source: exported, sha256: createHash("sha256").update(exported).digest("hex"),
+};
+
+test("OpenFOAM scalar exports map locations by column ID, including out-of-bounds probes", () => {
+  const reference = checkStudy(probes);
+  assert.equal(reference.count, 6);
+  assert.deepEqual(reference.probes.map(p => p.xyz), [[0.005, 0.005, 0.005], [0.015, 0.005, 0.005]]);
+  assert.deepEqual(reference.segments[0].map(r => [r.time, ...r.values]), [
+    [0, 293.15, 294.25], [0.25, 295.4, 295.85], [0.5, 299.25, 298.5],
+    [0.75, 304.35, 300.65], [1, 303.75, 301.15], [1.25, 302.55, 300.85],
+  ]);
+  for (const layout of ["omitted", "sentinel"]) {
+    const rows = parseProbes(readFileSync("docs/examples/openfoam/" + layout + "/T", "utf8"));
+    assert.equal(rows.probes[1].missing, true);
+    assert.ok(rows.segments[0].every(row => row.values[1] === null));
+    assert.throws(() => series(rows, 1, 0), /available/);
+    assert.deepEqual(series(rows, 2, 0), series(reference, 1, 0));
+  }
+  const reversed = parseProbes("# Probe 0 (0 0 0)\n# Probe 1 (1 0 0)\n# Time 1 0\n0 310 290");
+  assert.deepEqual(reversed.segments[0][0].values, [290, 310]);
+});
+
+test("published study retains the writer bytes and the independent motor capture", async () => {
+  const text = readFileSync("docs/examples/probe-and-timing.mechspc", "utf8");
+  const study = await unseal(parseProject(text));
+  assert.equal(study.probes.sha256, "95a34f1620e58c4083cffb46b249eb52c023a2985fdbefee9e0b5290b48bb5f9");
+  assert.equal(study.probes.source.replace(/ +$/gm, ""), exported);
+  assert.deepEqual(checkStudy(study.probes), parseProbes(exported));
+  assert.deepEqual(study.capture.recording, JSON.parse(readFileSync("docs/examples/clock-study.json", "utf8")));
+});
+
+test("restarted times, missing values and simulation coordinates stay separate", () => {
+  const source = "\uFEFF" + (header + "-1 3e2\n0 -1e+300\n.5 -1e37\n1 290\n1 295\n0 280").replaceAll("\n", "\r\n");
+  const table = parseProbes(source);
+  assert.deepEqual(table.segments.map(rows => rows.length), [4, 1, 1]);
+  assert.equal(table.missingValues, 2);
+  const points = series(table, 0, 0);
+  assert.deepEqual(points, [{ time: -1, seq: 0, value: 300, gap: 0 }, { time: 1, seq: 3, value: 290, gap: 2 }]);
+  const plot = reduceSeries(points, p => p.time, { start: -1, end: 1 });
+  assert.deepEqual(plot.vertices.map(p => [p.x, p.move]), [[0, true], [1, true]]);
+  assert.equal(series(table, 0, 1)[0].value, 295);
+  assert.equal(series(table, 0, 2)[0].value, 280);
+  assert.throws(() => checkStudy({ ...probes, source: header + "0 -1e300\n0 300" }), /No readings/);
+});
+
+test("invalid probe formats, dimensions, metadata and unbounded histories are rejected", () => {
+  for (const source of [
+    null, "", "#include foo\n", "# Probe 2 (0 0 0)\n# Time 2\n0 300",
+    "# Probe 0 (0 0)\n# Time 0\n0 300", "# Probe 0 (0 0 0)\n0 300",
+    "# Probe 0 (0 0 0)\n# Time 0 0\n0 1 2", "# Probe 0 (0 0 0)\n# Time 1\n0 300",
+    "# Probe 0 (0 0 0) # Not Found\n# Time 0\n0 300", exported + exported,
+    " ".repeat(2_000_001), "\n".repeat(10100), header + " ".repeat(8193),
+    header + "0 300\n".repeat(65),
+    header + Array.from({length:5001}, (_, i) => i + " 300").join("\n"),
+    Array.from({length:65}, (_, i) => "# Probe " + i + " (0 0 0)\n").join("") + "# Time 0\n0 300",
+    ...["", "0", "0 1 2", "0 (1 2 3)", "1e13 300", "0 0x12", "0 -1e300", "0 -273.16",
+        "0 Infinity", "0 NaN", "0 1e500", "0 1e-500", "0 1\u0000", "0 1\n#codeStream"].map(s => header + s),
+  ]) assert.throws(() => parseProbes(source));
+  for (const edit of [
+    { extra: true }, { field: "p" }, { unit: "F" }, { producer: " " }, { region: "a\nb" },
+    { timeUnit: "UTC" }, { lengthUnit: "cm" }, { probe: 2 }, { segment: -1 }, { probe: "0" },
+    { sha256: "no" }, { source: header + "0 -1" },
+  ]) assert.throws(() => checkStudy({ ...probes, ...edit }));
+  assert.equal(checkStudy({ ...probes, source: header + "0 -273.15", unit: "°C" }).count, 1);
+});
+
+test("only a project with temperature probes uses v3 and the source checksum is independent", async t => {
+  const plain = parseProject(await seal({ design }));
+  const full = parseProject(await seal({ design, probes }));
+  assert.equal(plain.format, "mechspc.project/2");
+  assert.equal(full.format, "mechspc.project/3");
+  assert.deepEqual(await unseal(full), { design, probes });
+  await assert.rejects(unseal({ ...plain, format: full.format }), /envelope/);
+  await assert.rejects(unseal({ ...full, format: plain.format }), /envelope/);
+  const dir = mkdtempSync(join(tmpdir(), "probe-test-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const path = join(dir, "study.mechspc");
+  for (const [edit, status] of [[{}, 0], [{ source: exported + " " }, 1], [{ unit: "Pa" }, 1]]) {
+    const text = await seal({ design, probes: { ...probes, ...edit } });
+    if (edit.source) await assert.rejects(unseal(parseProject(text)), /Probe source checksum/);
+    writeFileSync(path, text);
+    const result = spawnSync(process.execPath, ["--experimental-strip-types", "tools/check_project.mjs", path]);
+    assert.equal(result.status, status, result.stderr.toString());
+    if (!status) {
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.probes.rows, 6);
+      assert.equal(report.probes.sha256, probes.sha256);
+      assert.equal(report.capture, undefined);
+    }
   }
 });
 

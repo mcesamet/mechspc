@@ -19,6 +19,8 @@ import {
 import { gateway, motor, replay, serial } from "./adapters";
 import { Trace, interval } from "./Trace";
 import { timeWindow } from "./reduction";
+import type { ProbeStudy } from "./openfoam";
+import { ProbePanel } from "./ProbePanel";
 import "./instruments.css";
 
 type Session = {
@@ -89,8 +91,9 @@ function FrozenTiming({ session, elapsed, tolerance }: {
   </>;
 }
 
-export default function Instruments({ attached, onAttach }: {
+export default function Instruments({ attached, onAttach, probes, onProbes }: {
   attached?: Attachment; onAttach: (attachment?: Attachment) => void;
+  probes?: ProbeStudy; onProbes: (study?: ProbeStudy) => void;
 }) {
   const active = useRef<AbortController | null>(null);
   const run = useRef(0);
@@ -316,6 +319,7 @@ export default function Instruments({ attached, onAttach }: {
           <p>Captures retain raw lines including invalid ones. Acquisition stops
             at 5,000 packets or 4 MB. Stop and attach or export before leaving this view.</p>
         </details>
+        <ProbePanel attached={probes} onAttach={onProbes} running={running} />
         {attached && <p>Project attachment · {attached.recording.packets.length} packets at {attached.tolerance_us} µs tolerance.
           Save a project file to keep the attachment after closing this tab.</p>}
       </section>

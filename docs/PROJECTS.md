@@ -19,6 +19,7 @@ Use **Project files** in the header to save a working copy or reopen one. The `.
 | Radio link | Open **Radio & power** to recover a browser draft or load an exported link report. Select the radio option when saving. |
 | Mission | Open a mission export or restore a shared mission revision. Enter or preview mission inputs. The mission and link must use a consistent transmission duration. |
 | Instrument run | Stop acquisition and choose **Attach capture to project**, or load a `mechspc.capture/1` file. Use **Replace project capture** after changing the chosen run or timing tolerance. A standalone capture uses the final packet time and a default 1,000 µs tolerance. |
+| [OpenFOAM temperature history](OPENFOAM.md) | Confirm units, producer and region in **Instruments**. Choose **Attach probes to project**, then include the source when saving. [Try a project with both attachments](examples/probe-and-timing.mechspc). |
 | CAD, laboratory file, material library or partial change | Use [Exchange](EXCHANGE.md) to merge the supported inputs into a design. Keep the original source document for anything outside that schema. |
 
 Valid inputs can be saved while an engineering study is incomplete. An unavailable property can stay unknown. Correct invalid geometry or omit a malformed optional study before saving. The project file holds inputs. Server revision history, reusable library versions, raw upstream CAD documents, model-provider keys, Google access tokens and calculation approval records stay outside the file. Inherited material-review claims require local validation. Imports detach foreign library version references.
@@ -33,11 +34,11 @@ Valid inputs can be saved while an engineering study is incomplete. An unavailab
 2. Create an OAuth client of type **Web application**. Add the exact authorized JavaScript origin of the workbench, including scheme, hostname and port. For example, `http://localhost:3000` and `http://localhost:3810` are different origins. Use HTTPS for a hosted installation. Avoid opening the default trusted local stack to the public internet.
 3. Enter the public client ID ending in `.apps.googleusercontent.com` in **Project files → Google Drive**. Administrators can set `GOOGLE_DRIVE_CLIENT_ID` in the Compose environment and recreate the web service to prefill the same ID. The ID is public. Never supply a client secret, password or API key here.
 4. Select **Connect Google Drive**, allow the sign-in window, then select **Continue with Google**. Confirm the app and account. Access uses the [`drive.file` scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) for files created by or explicitly opened with the application. MECHSPC requests no additional Google scopes.
-5. Choose **Review upload**. Inspect the file name and included sections. Review raw lines, quotes and source records for private information. Select **Save new copy to Drive** to create a file in My Drive. Each save makes a new file, even when the name matches an earlier one. No file is automatically shared.
+5. Choose **Review upload**. Inspect the file name and included sections. Review raw lines, quotes and source records for private information. Including a probe file transfers every location and time segment, even when viewing a single probe. Select **Save new copy to Drive** to create a file in My Drive. Each save makes a new file, even when the name matches an earlier one. No file is automatically shared.
 6. **Drive copy verified** appears after the browser reads the new file back and compares it with the original. Choose **List Drive projects** to browse this app's copies, newest first. Select a file to validate it locally and preview the inputs before applying.
 7. **Disconnect** or close **Project files** to discard the browser grant. Connections expire and require a new sign-in. To remove an existing Google authorization, use [Google account connections](https://myaccount.google.com/connections).
 
-The Google library loads in a separate sign-in window after a user action. A random, origin-scoped channel carries a short-lived access token back to the workbench. Requests to Drive go directly from the browser to Google. MECHSPC keeps the token in memory while the dialog is open. Ordinary input validation still uses the configured local design and radio services. The raw capture stays in the browser unless the user chooses a transfer.
+The Google library loads in a separate sign-in window after a user action. A random, origin-scoped channel carries a short-lived access token back to the workbench. Requests to Drive go directly from the browser to Google. MECHSPC keeps the token in memory while the dialog is open. Ordinary input validation still uses the configured local design and radio services. The raw capture and temperature file stay in the browser unless the user chooses a transfer.
 
 If sign-in is blocked, check the JavaScript origin, browser popup permissions and Google Workspace policy. A denied request, quota error, missing scope, interrupted read-back or an expired grant cannot confirm a save. An interrupted upload may already have created a file. Check Drive before retrying. The list filters on the private application property `mechspc=project`. Manually uploaded copies and files created with a different app may require the local file picker.
 
@@ -45,21 +46,25 @@ If sign-in is blocked, check the JavaScript origin, browser popup permissions an
 
 | Field | Meaning |
 | --- | --- |
-| `format` | Exactly `mechspc.project/2` |
+| `format` | `mechspc.project/2` without a probe attachment or `mechspc.project/3` with one |
 | `sha256` | Lowercase hexadecimal SHA-256 of the UTF-8 bytes of `JSON.stringify(payload)`, without extra spaces or a final newline. Preserve the property order used by the writer. |
 | `payload.design` | Required workbench design including its stock snapshots |
 | `payload.radio` | Optional radio scenario in the current service's explicit units |
 | `payload.mission` | Optional mission settings, excluding the shared `design` and `radio`. Both are required when including a mission. |
 | `payload.capture` | Optional `recording`, `frozen_ms` and `tolerance_us`. The recording retains raw lines, source and receipt clocks, elapsed time, sequence information and optional declared channel count. |
+| `payload.probes` | Required in version 3 and excluded from version 2. The [attachment contract](OPENFOAM.md#what-a-project-keeps) includes all source text, a separate SHA-256 digest, field, region, producer, units and selected probe and segment. |
+
+For an older reader, uncheck **Include attached OpenFOAM source** and save a separate version 2 copy. Keep the version 3 original. Opening an unsupported version fails before applying any inputs.
 
 The checksum detects accidental changes. Anyone editing the file can recalculate it. It supplies neither encryption nor proof of authorship. Unknown versions, duplicate keys, invalid UTF-8, excessive nesting and inconsistent checksums fail before import. The project limit is 8,000,000 bytes, the capture limit is 4,000,000 bytes of serialized packets or 5,000 packets, and the design passes through the existing two-million-character exchange limit. Keep backups private.
 
 ## Offline evidence check
 
-Use Node 24 to verify the file checksum without connecting to any service. Supply an optional downloaded timing report to compare every submitted clock interval, sample age, capture digest and timing decision input with the frozen capture. The utility outputs counts and checksums. It leaves the files unchanged.
+Use Node 24 to verify the file checksum without connecting to any service. Supply an optional downloaded timing report to compare every submitted clock interval, sample age, capture digest and timing decision input with the frozen capture. The utility also checks version 3 source bytes, parses the temperature file and reports the selected probe, units, counts and unavailable locations. It does not calculate a physical error or approve the simulation. It leaves the files unchanged.
 
 ```sh
 node --experimental-strip-types tools/check_project.mjs docs/examples/camera-and-timing.mechspc
+node --experimental-strip-types tools/check_project.mjs docs/examples/probe-and-timing.mechspc
 node --experimental-strip-types tools/check_project.mjs study.mechspc mechspc-verification.json
 services/api/.venv/bin/python tools/replay.py mechspc-verification.json
 ```

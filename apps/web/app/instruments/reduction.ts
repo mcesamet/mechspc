@@ -17,7 +17,15 @@ export function trace(history: Point[], shared: Axis | null, durationUs: number)
     durationUs,
   );
   const time = (p: Point) => shared ? p.utc_us! : p.t_us;
-  const position = (p: Point) => start === end ? 0.5 : (time(p) - start) / (end - start);
+  return reduceSeries(history, time, { start, end });
+}
+
+// Keep the horizontal unit with the caller. Simulation series have their
+// own time origins and must never acquire synthetic capture or UTC metadata.
+export function reduceSeries<T extends { seq: number; value: number; gap: number }>(
+  history: T[], time: (p: T) => number, { start, end }: Axis,
+) {
+  const position = (p: T) => start === end ? 0.5 : (time(p) - start) / (end - start);
   const first = history.findIndex((p) => time(p) >= start);
   if (first === -1) return null;
   const count = history.length - first;

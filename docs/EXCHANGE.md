@@ -4,7 +4,7 @@ Keep geometry, constraints, assemblies and feature history in your CAD applicati
 
 ## Resume a study
 
-Use **Project files** for [portable .mechspc files](PROJECTS.md), Google Drive, radio inputs, missions and frozen capture attachments. The design-only exchange path below retains version 1 JSON for external integrations. A project or revision JSON exported here also opens under **Project files**.
+Use **Project files** for [portable .mechspc files](PROJECTS.md), Google Drive, radio inputs, missions, frozen captures and [OpenFOAM temperature studies](OPENFOAM.md). The design-only exchange path below retains version 1 JSON for external integrations. A project or revision JSON exported here also opens under **Project files**.
 
 Open **Workbench → Exchange**. Download your current project before replacing a draft. Choose a format, open a UTF-8 file or paste text, then select **Preview import**. Compare the proposed inputs with your current draft. **Apply to draft** recalculates the design. Save a revision separately when ready. A preview never saves a design or writes to the material library.
 
@@ -120,7 +120,7 @@ In advisory mode **Include selected pack dimensions, quantity, prices and order 
 
 ## Laboratory and simulation exchange
 
-For proposed OpenFOAM, SimScale, SU2 and other solver imports, see the [software compatibility roadmap](INTEROPERABILITY.md#54-import-existing-simulation-results). The formats below describe the current exchange interface.
+For a scalar OpenFOAM `T` probe file, use [Instruments → OpenFOAM temperature probes](OPENFOAM.md). This reader preserves the simulation timeline separately from design inputs. Full OpenFOAM fields, SimScale, SU2 and other proposed solver imports are on the [software compatibility roadmap](INTEROPERABILITY.md#54-import-existing-simulation-results). The formats below use the Exchange dialog.
 
 For a selected [catalog glass](GLASS.md#supplemental-thermal-data), provide conductivity, specific heat and reference temperature together for the matching stock. The preview records a supplement tied to that glass, the submitted run type and the run source. Imported values cannot change catalog facts. The generic lab export describes a design. Keep the `.mechspc` file for the current citation and the original lab report for the underlying evidence.
 
