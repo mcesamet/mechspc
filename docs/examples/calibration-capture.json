@@ -1,0 +1,26 @@
+{
+  "format": "mechspc.capture/1",
+  "origin": "simulated",
+  "packets": [
+    {
+      "raw": "{\"v\":1,\"device\":\"synthetic-bench\",\"channel\":\"jacket\",\"unit\":\"K\",\"clock\":\"synthetic-clock\",\"seq\":1,\"t_us\":0,\"offset_us\":1800000000000000,\"uncertainty_us\":2,\"calibration\":\"SYNTHETIC-001\",\"u\":0.3,\"value\":300}",
+      "received_us": 1800000000010000,
+      "elapsed_ms": 0
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"synthetic-bench\",\"channel\":\"jacket\",\"unit\":\"K\",\"clock\":\"synthetic-clock\",\"seq\":2,\"t_us\":1000,\"offset_us\":1800000000000000,\"uncertainty_us\":2,\"calibration\":\"SYNTHETIC-001\",\"u\":0.3,\"value\":280}",
+      "received_us": 1800000000011000,
+      "elapsed_ms": 1
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"synthetic-bench\",\"channel\":\"jacket\",\"unit\":\"K\",\"clock\":\"synthetic-clock\",\"seq\":3,\"t_us\":2000,\"offset_us\":1800000000000000,\"uncertainty_us\":2,\"calibration\":\"SYNTHETIC-001\",\"u\":0.3,\"value\":320}",
+      "received_us": 1800000000012000,
+      "elapsed_ms": 2
+    },
+    {
+      "raw": "{\"v\":1,\"device\":\"synthetic-bench\",\"channel\":\"jacket\",\"unit\":\"K\",\"clock\":\"synthetic-clock\",\"seq\":4,\"t_us\":3000,\"offset_us\":1800000000000000,\"uncertainty_us\":2,\"calibration\":\"SYNTHETIC-001\",\"u\":0.3,\"value\":321}",
+      "received_us": 1800000000013000,
+      "elapsed_ms": 3
+    }
+  ]
+}

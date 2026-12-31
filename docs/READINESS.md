@@ -6,14 +6,14 @@
 
 The plan covers **36 workstreams across eight phases**. The [software compatibility roadmap](INTEROPERABILITY.md) adds **5.4** for simulation result exchange and **5.5** for model verification and physical validation. The [OpenFOAM probe reader](OPENFOAM.md) can preserve a scalar temperature export alongside a bench recording. The [VTK field inspector](FIELDS.md) supports one stationary ASCII grid. Tests cover an OpenFOAM export and a synthetic finned sleeve. A calibrated comparison still needs a documented sensor location, time reference and uncertainty. Other candidate integrations extend existing workstreams.
 
-The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDINGS.md) to the bounded plots from 8.3. The **six later stages from 8.5 through 8.10** remain ahead. Storage and physical display qualification are still open. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
+The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDINGS.md) to the bounded plots from 8.3. The [8.5 software checkpoint](CALIBRATION.md) checks one additive temperature correction against synthetic evidence. The first [8.6 regression](EVENT_COMPARISON.md) uses a synthetic trigger. Physical calibration, live coupling and stages 8.7 through 8.10 remain open. Storage and physical display qualification are still open. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
 
 | Stage | Next result needed |
 | --- | --- |
 | 8.3 Display | Extend the [sustained synthetic tests](INSTRUMENTS.md#measure-display-delay) to real devices and longer sessions. Measure acquisition loss, clock uncertainty, operating system buffering and physical presentation against an independent timing reference. |
 | 8.4 Storage | Two readers checked 100,000 synthetic packets. A process interruption preserved 512 committed frames and lost 13 pending frames. Test actual power failure, disk exhaustion, retention and sustained acquisition on each supported filesystem. |
-| 8.5 Calibration | Verify traceability, expiry, correction curves, propagated uncertainty and covariance against calibrated instruments. |
-| 8.6 Digital twins | Bind model and project revisions to calibrated channels. Check time origins, resampling, missing samples and simulation residuals against a measured run. |
+| 8.5 Calibration | Independently verify traceability, validity intervals, dependency assumptions and propagated uncertainty against real instruments. General correction curves remain open. |
+| 8.6 Digital twins | Verify the declared sensor location and conditions independently. Check time origins, resampling, missing samples and simulation residuals against a measured run. |
 | 8.7 Hardware in the loop | Establish deterministic deadlines, communication loss handling and safe shutdown on isolated equipment. Keep control outside the browser and AI. |
 | 8.8 MCP and BYOK | Evaluate explicit consent, scoped summaries, redaction, retention and model-version records for instrument analysis. |
 | 8.9 Safety and permissions | Independently review isolation, revocation, interlocks, watchdogs and fault responses before considering any actuation. |
@@ -23,7 +23,7 @@ The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDING
 
 These group existing requirements for a stable release. They overlap the numbered workstreams. Each area needs evidence against the same release candidate.
 
-1. **Engineering acceptance.** Name responsible maintainers and independent reviewers for all supported equations. The [register](../services/api/equations.json) has 19 outputs with roles and no recorded independent sign-offs at this checkpoint. Close discrepancies and document unsupported quantities. Arithmetic approval on a run has a narrower scope.
+1. **Engineering acceptance.** Name responsible maintainers and independent reviewers for all supported equations. The [register](../services/api/equations.json) has 21 outputs with roles and no recorded independent sign-offs at this checkpoint. Close discrepancies and document unsupported quantities. Arithmetic approval on a run has a narrower scope.
 2. **Measured validation.** Establish physical error and uncertainty budgets for supported materials, camera, radio, power, thermal, timing and sensor models. Reproduce representative CAD and laboratory transfers. Compare a real motor bench and demonstrator against independent references.
 3. **Security and governance.** Review deployment isolation, identity, access control, revocation, Google authorization, provider-data handling, dependency advisories and audit retention. The default workbench assumes a trusted local installation and shared data. An OAuth test double or a reviewer token alone cannot qualify an enterprise deployment.
 4. **Reliability and recovery.** Test sustained workloads, high-rate acquisition, interruptions, resource pressure and supported upgrades. Restore real deployment backups in isolation and verify recovered projects, review events and library versions. CI rehearses recovery against synthetic data.

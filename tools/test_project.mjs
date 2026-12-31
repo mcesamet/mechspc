@@ -1,3 +1,4 @@
+import { bindCalibration } from "../apps/web/app/instruments/calibration.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -343,6 +344,10 @@ test("gateway archives retain whole frames across block boundaries, interruption
     "--check-events", path("original"), "--mapping", path("map")];
   assert.equal(cli(...check).status, 0);
   writeFileSync(path("project"), await seal({ design, capture: { recording: capture, frozen_ms: 0, tolerance_us: 1000 } }));
+  assert.equal(cli(...check, "--check-project", path("project")).status, 0);
+  const frozen = { recording: capture, frozen_ms: 0, tolerance_us: 1000 };
+  const calibration = await bindCalibration(readFileSync("docs/examples/calibration-reference.json", "utf8"), frozen, sha256);
+  writeFileSync(path("project"), await seal({ design, capture: frozen, calibration }));
   assert.equal(cli(...check, "--check-project", path("project")).status, 0);
   writeFileSync(path("project"), await seal({ design, capture: { recording: late.capture, frozen_ms: 3, tolerance_us: 1000 } }));
   assert.match(cli(...check, "--check-project", path("project")).stderr, /Project capture differs/);

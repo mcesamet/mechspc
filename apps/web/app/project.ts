@@ -1,3 +1,4 @@
+import { checkCalibration, type Calibration } from "./instruments/calibration";
 import { example, type Design } from "./design";
 import type { Scenario } from "./Radio";
 import type { MissionSettings } from "./Mission";
@@ -12,6 +13,7 @@ export type Project = {
   radio?: Scenario;
   mission?: MissionSettings;
   capture?: Attachment;
+  calibration?: Calibration;
   probes?: ProbeStudy;
   grid?: GridReference;
 };
@@ -32,6 +34,11 @@ async function validate(project: Project, source: string, signal: AbortSignal): 
     if (!object(project.capture) || !object(project.capture.recording))
       throw Error("Invalid capture attachment");
     checked.capture = attachment(project.capture);
+  }
+  if (project.calibration !== undefined) {
+    await checkCalibration(project.calibration, checked.capture, sha256);
+    checked.calibration = project.calibration;
+    warnings.push("Recheck the original calibration document locally in Instruments. Traceability requires independent review.");
   }
   if (project.design !== undefined) {
     if (!object(project.design)) throw Error("Invalid design");
@@ -80,7 +87,9 @@ export async function pack(project: Project, signal: AbortSignal) {
 export async function openProject(text: string, signal: AbortSignal): Promise<Preview> {
   const doc = parseProject(text);
   const project = await unseal(doc);
-  if (project) return validate(project, project.grid
+  if (project) return validate(project, project.calibration
+    ? "Version 5 · capture and calibration reference checksums verified"
+    : project.grid
     ? "Version 4 · project checksum verified · external grid needed"
     : project.probes
     ? "Version 3 · project and probe checksums verified"

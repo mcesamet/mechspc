@@ -34,7 +34,7 @@ Modbus TCP and OPC UA require `period_ms` from 100 to 60,000. This is the wait a
 
 Each channel specifies `channel` and `unit`. Binary channels also specify a zero-based `byte` within the returned block, `type` (u8, i8, u16, i16, u32, i32, f32 or f64) and `order` (big or little). For 32-bit values, word-swap reverses two big-endian 16-bit words. This supports byte-aligned fields. CANopen object dictionaries, DBC bitfields and CAN FD need separate translators.
 
-The conversion is `raw × scale + bias` with defaults 1 and 0. Optional `calibration` and `u` carry a label and standard uncertainty in the output unit. The gateway checks the clock envelope and preserves it. Instruments applies the signed rate correction. Measurement certificate validation remains a separate task. Use a known reference before trusting a conversion.
+The conversion is `raw × scale + bias` with defaults 1 and 0. Optional `calibration` and `u` carry a label and standard uncertainty in the output unit. The gateway checks the clock envelope and preserves it. Instruments applies the signed rate correction. The [calibration review](CALIBRATION.md) checks declared applicability separately. Supply reading uncertainty excluding the correction only when the source budget supports this interpretation. Use a known reference before trusting a conversion.
 
 ## Connect deliberately
 

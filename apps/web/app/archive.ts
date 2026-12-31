@@ -1,4 +1,5 @@
 import { strictJson } from "./strictJson.mjs";
+import { checkCalibration } from "./instruments/calibration.ts";
 import type { Project } from "./project";
 
 export async function sha256(text: string) {
@@ -11,10 +12,12 @@ export async function sha256(text: string) {
 export const maxBytes = 8_000_000;
 const format = "mechspc.project/2";
 const probeFormat = "mechspc.project/3";
+const calibrationFormat = "mechspc.project/5";
 const gridFormat = "mechspc.project/4";
 
 // Keep writing the oldest envelope that can represent all selected sections.
-function version(payload: Pick<Project, "probes" | "grid">) {
+function version(payload: Pick<Project, "probes" | "grid" | "calibration">) {
+  if (payload.calibration !== undefined) return calibrationFormat;
   return payload.grid !== undefined ? gridFormat : payload.probes !== undefined ? probeFormat : format;
 }
 const encoder = new TextEncoder();
@@ -42,6 +45,7 @@ export function parseProject(text: string) {
 }
 
 export async function seal(payload: Project) {
+  if (payload.calibration !== undefined) await checkCalibration(payload.calibration, payload.capture, sha256);
   const body = JSON.stringify(payload);
   checkSize(body);
   const text = JSON.stringify({
@@ -53,10 +57,10 @@ export async function seal(payload: Project) {
 }
 
 export async function unseal(doc: Record<string, unknown>): Promise<Project | undefined> {
-  if (doc.format === format || doc.format === probeFormat || doc.format === gridFormat) {
+  if (doc.format === format || doc.format === probeFormat || doc.format === gridFormat || doc.format === calibrationFormat) {
     if (Object.keys(doc).length !== 3 || !object(doc.payload) || !object(doc.payload.design) ||
         doc.format !== version(doc.payload) ||
-        Object.keys(doc.payload).some(k => !["design", "radio", "mission", "capture", "probes", "grid"].includes(k)))
+        Object.keys(doc.payload).some(k => !["design", "radio", "mission", "capture", "probes", "grid", "calibration"].includes(k)))
       throw Error("Invalid project envelope");
     if (doc.sha256 !== await sha256(JSON.stringify(doc.payload))) throw Error("Project checksum mismatch");
     if ("probes" in doc.payload) {
@@ -65,7 +69,9 @@ export async function unseal(doc: Record<string, unknown>): Promise<Project | un
           probes.sha256 !== await sha256(probes.source))
         throw Error("Probe source checksum mismatch");
     }
-    return doc.payload as Project;
+    const project = doc.payload as Project;
+    if (project.calibration !== undefined) await checkCalibration(project.calibration, project.capture, sha256);
+    return project;
   }
   if ("payload" in doc || "sha256" in doc) throw Error("Unrecognized project envelope");
 }

@@ -17,6 +17,7 @@ type Props = {
   radio?: Scenario;
   mission?: MissionDraft;
   attached?: Attachment;
+  calibration?: Project["calibration"];
   probes?: Project["probes"];
   grid?: Project["grid"];
   apply: (project: Project) => void;
@@ -39,14 +40,16 @@ function Contents({ project }: { project: Project }) {
     {mission && <li>Mission · {mission.name} · {mission.station}</li>}
     {probes && <li>OpenFOAM · {probes.producer} · {probes.region} · T ({probes.unit}) · probe {probes.probe} · segment {probes.segment + 1}</li>}
     {grid && <li>VTK link · {grid.region} · {grid.association === "CellData" ? "Cell" : "Point"} {grid.name} ({grid.unit}) · {grid.sha256.slice(0, 12)}… · separate file required</li>}
+    {project.calibration && <li>Calibration reference · {project.calibration.source_sha256.slice(0, 12)}… · separate document required</li>}
     {raw && <li>Frozen {raw.origin} capture · {raw.packets.length} packets · {summary}</li>}
   </ul>;
 }
 
-export function ProjectFiles({ design, radio, mission, attached, probes, grid, apply }: Props) {
+export function ProjectFiles({ design, radio, mission, attached, calibration, probes, grid, apply }: Props) {
   const [name, rename] = useState(design.name);
   const [link, includeLink] = useState(!!radio);
   const [study, includeStudy] = useState(!!mission);
+  const [withCalibration, includeCalibration] = useState(!!calibration);
   const [capture, includeCapture] = useState(!!attached);
   const [withProbes, includeProbes] = useState(!!probes);
   const [withGrid, includeGrid] = useState(!!grid);
@@ -99,6 +102,7 @@ export function ProjectFiles({ design, radio, mission, attached, probes, grid, a
   function selection(): Project {
     return { design, radio: link ? radio : undefined,
       mission: link && study && mission ? missionSettings(mission) : undefined,
+      calibration: capture && withCalibration ? calibration : undefined,
       capture: capture ? attached : undefined, probes: withProbes ? probes : undefined,
       grid: withGrid ? grid : undefined };
   }
@@ -134,11 +138,15 @@ export function ProjectFiles({ design, radio, mission, attached, probes, grid, a
         onChange={e => { reset(); includeStudy(e.target.checked); }} />Include mission inputs</label>}
       {attached && <label className="include"><input type="checkbox" checked={capture}
         onChange={e => { reset(); includeCapture(e.target.checked); }} />Include attached capture · {attached.recording.packets.length} raw packets</label>}
+      {calibration && capture && <label className="include"><input type="checkbox" checked={withCalibration}
+        onChange={e => { reset(); includeCalibration(e.target.checked); }} />Include calibration reference and lab metadata · excludes document</label>}
       {probes && <label className="include"><input type="checkbox" checked={withProbes}
         onChange={e => { reset(); includeProbes(e.target.checked); }} />Include attached OpenFOAM source · {probes.region} · probe {probes.probe}</label>}
       {grid && <label className="include"><input type="checkbox" checked={withGrid}
         onChange={e => { reset(); includeGrid(e.target.checked); }} />Include VTK link · {grid.region} · {grid.name}</label>}
-      {grid && withGrid
+      {calibration && capture && withCalibration
+        ? <p>Version 5 requires the separate calibration document{grid && withGrid ? " and grid file" : ""} for rechecking.</p>
+        : grid && withGrid
         ? <p>A version 4 project saves the grid reference. Keep the original .vtu file separately.</p>
         : probes && withProbes && <p>Including the raw temperature file requires a version 3 project. Older readers can open a copy saved without it.</p>}
       <div className="project-buttons">
@@ -199,7 +207,8 @@ export function ProjectFiles({ design, radio, mission, attached, probes, grid, a
     {prepared && grant && <section className="project-preview">
       <h3>New Drive copy · {prepared.name}</h3>
       <Contents project={prepared.project} />
-      <p>Review supplier, cost and source information before uploading. {prepared.project.grid &&
+      <p>Review supplier, cost and source information before uploading. {prepared.project.calibration &&
+        "The calibration reference includes instrument, laboratory and traceability metadata. "}{prepared.project.grid &&
         "The VTK link includes field details and a checksum. The grid stays local. "}{prepared.project.probes &&
         "The full OpenFOAM file includes all probe coordinates and temperature histories. "}{prepared.project.capture &&
         "The capture includes raw lines, including invalid ones. Check them for private data."}</p>
@@ -217,7 +226,7 @@ export function ProjectFiles({ design, radio, mission, attached, probes, grid, a
       <h3>{preview.source}</h3>
       <Contents project={preview.project} />
       {preview.warnings.map(w => <p key={w}>{w}</p>)}
-      <p>{preview.project.design ? "Replace the workspace. Missing radio, mission, capture, probe and grid sections will be cleared." :
+      <p>{preview.project.design ? "Replace the workspace. Missing radio, mission, capture, calibration, probe and grid sections will be cleared." :
         "Replace only the listed sections."} Save unsaved work first. Any active capture will stop. Saved calculations and approvals are ignored.</p>
       <div className="project-buttons">
         <button className="primary" onClick={() => apply(preview.project)}>Apply to workspace</button>

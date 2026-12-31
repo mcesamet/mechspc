@@ -38,7 +38,7 @@ Keep the case and mesh as the authority for coordinate frames, dimensions, refer
 
 ## What a project keeps
 
-A [version 3 project](PROJECTS.md#file-contract) and any version 4 project with probes contain one `payload.probes` object. It stores `field` (`T`), `producer`, `region`, `timeUnit`, `lengthUnit`, `unit`, zero-based `probe` and `segment`, `source` and `sha256`. The interface numbers segments from 1. The inner digest covers the exact original UTF-8 bytes including line endings, padding and any leading byte order mark. The outer digest covers the full project payload. These checks detect changes and confer no evidence of authorship or physical correctness.
+A [version 3 project](PROJECTS.md#file-contract) and any version 4 or 5 project with probes contain one `payload.probes` object. It stores `field` (`T`), `producer`, `region`, `timeUnit`, `lengthUnit`, `unit`, zero-based `probe` and `segment`, `source` and `sha256`. The interface numbers segments from 1. The inner digest covers the exact original UTF-8 bytes including line endings, padding and any leading byte order mark. The outer digest covers the full project payload. These checks detect changes and confer no evidence of authorship or physical correctness.
 
 The raw file stays in the tab until you export or transfer it. The project includes **all locations and times**. Review coordinates, source labels and raw data before saving to Google Drive or sharing a copy. Saving without the probe attachment or grid link keeps version 2 compatibility. The recording, if present, has its own timing evidence. Neither the temperature source nor its labels go to the calculation or timing API.
 

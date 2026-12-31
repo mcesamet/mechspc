@@ -1,3 +1,7 @@
 # Preserve writer bytes and checksums on every checkout.
+docs/examples/synthetic-event.mechspc text eol=lf
+docs/examples/synthetic-document.txt text eol=lf
+docs/examples/calibration-*.json text eol=lf
+docs/examples/result-folders/** text eol=lf
 docs/examples/*.vtu text eol=lf
 docs/examples/openfoam/** text eol=lf

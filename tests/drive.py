@@ -57,11 +57,16 @@ def drive(route):
         boundary = req.headers["content-type"].split("boundary=")[1]
         parts = req.post_data.split("--" + boundary)
         metadata = json.loads(parts[1].split("\r\n\r\n")[1])
-        assert metadata == {"name": "Camera spacer.mechspc", "mimeType": "application/json",
+        expected_name = "Synthetic event arithmetic" if state.get("calibration") else "Camera spacer"
+        assert metadata == {"name": expected_name + ".mechspc", "mimeType": "application/json",
                             "appProperties": {"mechspc": "project"}}
         state["body"] = parts[2].split("\r\n\r\n")[1].removesuffix("\r\n")
         project = json.loads(state["body"])
-        if state.get("grid"):
+        if state.get("calibration"):
+            assert project["format"] == "mechspc.project/5"
+            assert project["payload"]["calibration"] == state["calibration"]
+            assert "SYNTHETIC TEST BYTES" not in state["body"]
+        elif state.get("grid"):
             assert project["format"] == "mechspc.project/4"
             assert project["payload"]["grid"] == state["grid"]
             assert "<VTKFile" not in state["body"] and "housing.vtu" not in state["body"]
@@ -236,6 +241,30 @@ with sync_playwright() as pw:
     expect(grid).to_contain_text("Original grid matched")
     expect(grid).to_contain_text("304.35 K")
     assert state["uploads"] == 4 and state["downloads"] == 8
+    calibrated = sample.parents[1] / "synthetic-event.mechspc"
+    state["calibration"] = json.loads(calibrated.read_bytes())["payload"]["calibration"]
+    click("Project files")
+    dialog.get_by_label("Open a project").set_input_files(calibrated)
+    click("Apply to workspace")
+    panel = page.locator(".calibration")
+    panel.locator("summary").first.click()
+    panel.get_by_label("Original calibration document").set_input_files(calibrated.with_name("synthetic-document.txt"))
+    expect(panel).to_contain_text("3 of 3 readings evaluated")
+    click("Project files")
+    dialog.locator(".drive summary").click()
+    field.fill(client)
+    sign("ok")
+    click("Review upload")
+    expect(dialog).to_contain_text("laboratory and traceability metadata")
+    click("Save new copy to Drive")
+    expect(status).to_contain_text("Drive copy verified")
+    click("List Drive projects")
+    dialog.locator(".drive-item").click()
+    expect(dialog).to_contain_text("Version 5")
+    click("Apply to workspace")
+    panel.locator("summary").first.click()
+    expect(panel).to_contain_text("unverified-document")
+    assert state["uploads"] == 5 and state["downloads"] == 10
     assert not failures, failures
     browser.close()
     print("Drive permission, pop-up, read-back, re-import, paging, denial, expiry and disconnect passed")

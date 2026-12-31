@@ -170,3 +170,22 @@
 @media (max-width: 780px) {
   .probe-preview { grid-template-columns: 1fr; gap: 4px; }
 }
+.calibration { overflow-wrap: anywhere; min-width: 0; }
+.calibration summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+.calibration summary::after { content: "+"; color: var(--link); }
+.calibration details[open] > summary::after, .calibration[open] > summary::after { content: "−"; }
+.calibration .dev-actions, .calibration h3 { margin-top: 18px; }
+.calibration-sources label { position: relative; align-content: start; }
+.calibration-sources input[type=file] { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; }
+.calibration-sources label:focus-within { outline: 2px solid var(--link); outline-offset: 4px; }
+.calibration-sources span { border: 1px solid var(--line); border-radius: 7px; padding: 9px 12px; color: var(--link); }
+.calibration-sources label:hover span { border-color: var(--link); }
+.calibration-sources small { font-weight: 400; color: var(--muted); }
+.calibration dl > div { border-left: 3px solid var(--line); padding-left: 12px; }
+.calibration dl > div:nth-child(3) { border-color: var(--link); }
+.calibration dl > div:last-child { border-color: var(--signal); }
+.calibration pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; }
+.calibration dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 16px; }
+.calibration dt { font-size: 13px; }
+.calibration dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.calibration input[type=range] { display: block; width: 100%; }

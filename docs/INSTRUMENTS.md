@@ -4,7 +4,11 @@ MECHSPC can read a compatible measurement stream, compare its latest samples and
 
 For an existing simulation, choose **Instruments → OpenFOAM temperature probes**. The [temperature study](OPENFOAM.md) uses the case's simulation time in a separate plot. Attaching it alongside a capture keeps the two sources independent. Only measurements contribute to the timing indicator and Lean interval check.
 
+For an unpacked case, [inspect a result folder](RESULT_FOLDERS.md) without starting a solver.
+
 For a spatial result, **Instruments → VTK and ParaView fields** opens a [stationary ASCII grid](FIELDS.md). Stop live acquisition before inspecting simulations. A project saves the grid link separately from any embedded temperature history.
+
+For an attached capture, [review calibration evidence](CALIBRATION.md) separately from clock verification. The optional reference applies to one temperature channel and does not alter the plotted data or packet export.
 
 ## Try a motor without hardware
 
@@ -173,8 +177,8 @@ The optional [industrial gateway](INDUSTRIAL.md) reads explicitly configured reg
 | 8.2 Acquisition and clock synchronization | Signed drift, jitter, latency indicator, expiring PTP/NTP and trigger evidence, [Lean interval checks](#clock-evidence) and synthetic multi-rate replay | Qualify timestamps and actual error budgets with traceable hardware references |
 | 8.3 Live display | [Windowed plots](#inspect-a-trace), peak retention, frozen sample inspection, [synthetic load tests](#measure-display-delay) and [gateway viewing](INDUSTRIAL.md#watch-a-local-run) | Validate physical latency and loss under sustained multi-device load. Qualify an authenticated WebSocket relay |
 | 8.4 Storage and replay | [Indexed archives](RECORDINGS.md), size limits, interrupted run recovery, translation checks, paced replay and [project attachments](PROJECTS.md) | Qualify storage stalls, disk failure, retention and recovery across filesystems |
-| 8.5 Calibration | Calibration labels and standard uncertainties | Validate certificates, correction curves, covariance and uncertainty propagation |
-| 8.6 Digital twins | Optional same-event reference and difference | Bind probes and calibrated channels to the same location and time origin. Test [FMI Co-Simulation](INTEROPERABILITY.md#other-priority-exchanges) and define resampling policies |
+| 8.5 Calibration | [Additive kelvin correction and covariance review](CALIBRATION.md) | Qualify real instruments, certificate chains and general curves |
+| 8.6 Digital twins | [Synthetic temperature binding and residuals](EVENT_COMPARISON.md) | Establish physical location and common time origin. Test [FMI Co-Simulation](INTEROPERABILITY.md#other-priority-exchanges) and define resampling policies |
 | 8.7 Hardware in the loop | Separate acquisition from control | Test an isolated deterministic controller with deadline, disconnect and fault scenarios |
 | 8.8 MCP and BYOK | Captures stay local | Add explicitly authorized, redacted time windows and model evaluation |
 | 8.9 Safety and permissions | User-selected port and read-only interface | Validate physical interlocks, watchdogs, permissions and independent shutdown before considering actuation |

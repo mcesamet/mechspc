@@ -1,4 +1,7 @@
 // Offline checksum and capture consistency check. No solver, device or network access.
+import { compareEvent } from "./compare_event.mjs";
+import { parseArgs } from "node:util";
+import { certificate, documentLimit, documentMatches, review } from "../apps/web/app/instruments/calibration.ts";
 import { readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { maxBytes, parseProject, sha256, unseal } from "../apps/web/app/archive.ts";
@@ -12,11 +15,38 @@ function read(path) {
   return parseProject(new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)));
 }
 
-async function inspect(path, verification, external) {
+async function inspect(path, verification, external, document, binding, reviewPath) {
+  if (reviewPath && !document) throw Error("A saved review requires --certificate");
+  if (binding && !document) throw Error("A binding requires --certificate");
   const envelope = read(path);
   const project = await unseal(envelope);
-  if (!project) throw Error("Expected a version 2, 3 or 4 .mechspc file");
+  if (!project) throw Error("Expected a version 2, 3, 4 or 5 .mechspc file");
   const report = { format: envelope.format, payload_sha256: envelope.sha256, sections: Object.keys(project) };
+  if (project.calibration) {
+    const { source, source_sha256, capture_sha256 } = project.calibration;
+    const reference = certificate(source);
+    if (document !== undefined) {
+      const stat = statSync(document);
+      if (!stat.isFile() || !stat.size || stat.size > documentLimit)
+        throw Error("Calibration document size mismatch");
+      const bytes = Uint8Array.from(readFileSync(document)).buffer;
+      if (!await documentMatches(reference, bytes)) throw Error("Calibration document checksum mismatch");
+      if (binding) {
+        const info = statSync(binding);
+        if (!info.isFile() || info.size > 16384) throw Error("Expected a binding up to 16 KiB");
+        const text = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(binding));
+        report.comparison = await compareEvent(envelope, text, bytes);
+      }
+    }
+    report.calibration = { reference, source_sha256, capture_sha256, traceability_verified: false,
+      ...review(project.capture, reference, document === undefined ? "unchecked" : "matched") };
+    if (reviewPath) {
+      // Ignore property order and normalize undefined fields just as the JSON writer does.
+      if (!isDeepStrictEqual(read(reviewPath), JSON.parse(JSON.stringify(report.calibration))))
+        throw Error("Calibration review differs from the recomputed result");
+      report.calibration_review_matches = true;
+    }
+  } else if (document !== undefined) throw Error("Project has no calibration reference");
   if (project.grid !== undefined) {
     const grid = checkGridReference(project.grid);
     report.grid = { ...grid, file_checked: false };
@@ -56,11 +86,14 @@ async function inspect(path, verification, external) {
 }
 
 try {
-  const args = process.argv.slice(2);
-  const external = args.at(-2) === "--grid" ? args.splice(-2)[1] : undefined;
-  if (args.length < 1 || args.length > 2 || args.includes("--grid"))
-    throw Error("Usage: node tools/check_project.mjs project.mechspc [verification.json] [--grid original.vtu]");
-  console.log(JSON.stringify(await inspect(args[0], args[1], external), null, 2));
+  const { values, positionals: args } = parseArgs({ allowPositionals: true, options: {
+    review: { type: "string", multiple: true },
+    binding: { type: "string", multiple: true },
+    grid: { type: "string", multiple: true }, certificate: { type: "string", multiple: true },
+  } });
+  if (args.length < 1 || args.length > 2 || Object.values(values).some(a => a.length !== 1 || !a[0]))
+    throw Error("Usage: node tools/check_project.mjs project.mechspc [verification.json] [--grid original.vtu] [--certificate document [--binding event.json] [--review calibration-review.json]]");
+  console.log(JSON.stringify(await inspect(args[0], args[1], values.grid?.[0], values.certificate?.[0], values.binding?.[0], values.review?.[0]), null, 2));
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

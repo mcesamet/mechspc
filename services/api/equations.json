@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "lean_version": "4.37.1",
-  "revision": "896406d77e7b73accdb78a2da29fa8c2b1a7aba49ba3b37b6e99db8a9bee2849",
+  "revision": "c81510279fc435473922f896c164fbbd4c455244a78358cee8c0956839363ff2",
   "variables": {
     "f": {
       "name": "Frequency",
@@ -191,6 +191,48 @@
       "unit": "1",
       "to_si": "1",
       "limits": "positive, F greater than C for catalog glasses"
+    },
+    "reported": {
+      "name": "Reported temperature",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "Inside declared range"
+    },
+    "correction": {
+      "name": "Additive correction",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "Signed, corrected minimum nonnegative"
+    },
+    "readingU": {
+      "name": "Reading standard uncertainty",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "1e-12 to 1e6, excludes correction"
+    },
+    "statedU": {
+      "name": "Stated correction uncertainty",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "1e-12 to 1e6"
+    },
+    "coverage": {
+      "name": "Coverage factor",
+      "si": "1",
+      "unit": "1",
+      "to_si": "1",
+      "limits": "1 for standard or (1,100] for expanded"
+    },
+    "corr": {
+      "name": "Correlation coefficient",
+      "si": "1",
+      "unit": "1",
+      "to_si": "1",
+      "limits": "Strictly between -1 and 1"
     }
   },
   "constants": {
@@ -210,7 +252,7 @@
   "source": "https://www.bipm.org/en/measurement-units/si-defining-constants",
   "evidence": {
     "formal": "Lean rational identity",
-    "numerical": "Rust or Python binary64 vs Lean rational vectors",
+    "numerical": "Rust, Python or TypeScript binary64 vs Lean rational vectors",
     "experimental": "No experimental validation claimed",
     "review": "Engineering review pending",
     "uncertainty": "Deterministic nominal values. Separate uncertainty estimates where supplied.",
@@ -763,6 +805,68 @@
       "fixture": "verification/thermal.csv",
       "fixture_column": 16,
       "test": "services/api/test_temperature.py#test_lean_thermal_vectors"
+    },
+    {
+      "id": "calibration.corrected",
+      "version": 1,
+      "name": "Corrected temperature",
+      "domain": "Instruments",
+      "owner_role": "Instrumentation maintainer",
+      "reviewer": null,
+      "review_record": null,
+      "solver": "calibration-1",
+      "implementation": "apps/web/app/instruments/calibration.ts#propagate",
+      "reference": "docs/CALIBRATION.md",
+      "expression_si": "reported+correction",
+      "latex": "T_c=T+C",
+      "inputs": [
+        "reported",
+        "correction"
+      ],
+      "output": {
+        "field": "corrected",
+        "si": "K",
+        "unit": "K",
+        "to_si": "1"
+      },
+      "assumptions": "One additive correction in kelvin. The reading uncertainty excludes the correction. Correlation and coverage factor are supplied. No physical validation.",
+      "definition": "correctedTemperature",
+      "theorem": "undoCorrection",
+      "fixture": "verification/calibration.csv",
+      "fixture_column": 7,
+      "test": "tools/test_calibration.mjs#checkCalibrationVectors"
+    },
+    {
+      "id": "calibration.variance",
+      "version": 1,
+      "name": "Combined temperature variance",
+      "domain": "Instruments",
+      "owner_role": "Instrumentation maintainer",
+      "reviewer": null,
+      "review_record": null,
+      "solver": "calibration-1",
+      "implementation": "apps/web/app/instruments/calibration.ts#propagate",
+      "reference": "docs/CALIBRATION.md",
+      "expression_si": "readingU*readingU+(statedU/coverage)*(statedU/coverage)+2*corr*readingU*statedU/coverage",
+      "latex": "u_c^2=a^2+(U/k)^2+2 r a U/k",
+      "inputs": [
+        "readingU",
+        "statedU",
+        "coverage",
+        "corr"
+      ],
+      "output": {
+        "field": "variance",
+        "si": "K²",
+        "unit": "K²",
+        "to_si": "1"
+      },
+      "assumptions": "One additive correction in kelvin. The reading uncertainty excludes the correction. Correlation and coverage factor are supplied. No physical validation.",
+      "definition": "calibrationVariance",
+      "theorem": "varianceStableForm",
+      "fixture": "verification/calibration.csv",
+      "fixture_column": 8,
+      "test": "tools/test_calibration.mjs#checkCalibrationVectors"
     }
   ]
 }

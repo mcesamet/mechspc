@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CalibrationPanel } from "./CalibrationPanel";
+import type { Calibration } from "./calibration";
 import { Activity } from "lucide-react";
 import { LeanCheck } from "../LeanCheck";
 import { sha256 } from "../archive";
@@ -21,6 +23,7 @@ import { Trace, interval } from "./Trace";
 import { timeWindow } from "./reduction";
 import type { ProbeStudy } from "./openfoam";
 import type { GridReference } from "../fields/reference";
+import { ResultFolder } from "../fields/ResultFolder";
 import { GridPanel } from "../fields/GridPanel";
 import { RunPanel } from "./RunPanel";
 import { ProbePanel } from "./ProbePanel";
@@ -94,7 +97,8 @@ function FrozenTiming({ session, elapsed, tolerance }: {
   </>;
 }
 
-export default function Instruments({ attached, onAttach, probes, onProbes, grid, onGrid }: {
+export default function Instruments({ attached, onAttach, calibration, onCalibration, probes, onProbes, grid, onGrid }: {
+  calibration?: Calibration; onCalibration: (link?: Calibration) => void;
   attached?: Attachment; onAttach: (attachment?: Attachment) => void;
   probes?: ProbeStudy; onProbes: (study?: ProbeStudy) => void;
   grid?: GridReference; onGrid: (ref?: GridReference) => void;
@@ -337,9 +341,11 @@ export default function Instruments({ attached, onAttach, probes, onProbes, grid
         <RunPanel running={running} onUse={openWindow} />
         <ProbePanel attached={probes} onAttach={onProbes} running={running} />
         <GridPanel linked={grid} onLink={onGrid} running={running} />
+        <ResultFolder running={running} />
         {attached && <p>Project attachment · {attached.recording.packets.length} packets at {attached.tolerance_us} µs tolerance.
           Save a project file to keep the attachment after closing this tab.</p>}
       </section>
+      {attached && !running && <CalibrationPanel capture={attached} linked={calibration} onLink={onCalibration} />}
       {session && frame && (
         <>
           <section className="panel instrument-summary">
@@ -481,7 +487,7 @@ export default function Instruments({ attached, onAttach, probes, onProbes, grid
             {!running && <>
               <div className="dev-actions">
                 <button onClick={() => onAttach({ recording: asRecording(session), frozen_ms: elapsed, tolerance_us: tolerance })}>
-                  {attached ? "Replace project capture" : "Attach capture to project"}
+                  {calibration ? "Replace capture and clear calibration" : attached ? "Replace project capture" : "Attach capture to project"}
                 </button>
                 {attached && <button onClick={() => onAttach(undefined)}>Detach capture</button>}
               </div>

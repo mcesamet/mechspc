@@ -8,7 +8,7 @@ export const lanes = [
     nodes: [
       ["01", "Field equipment", "Motors and lab sensors", "Modbus · MQTT · OPC UA · CAN", "Industrial equipment sends observations through approved measurement interfaces. Live CAN uses Linux SocketCAN. No device actuation is exposed.", "INDUSTRIAL.md"],
       ["02", "Source adapters", "Python gateway or Web Serial", "Mapped channels and units", "The gateway normalizes registers, MQTT messages, OPC UA readings and CAN frames. A compatible serial device can instead stream JSON lines directly to the browser.", "INDUSTRIAL.md#map-a-source"],
-      ["03", "Instruments", "PTP · NTP · trigger evidence", "Drift, jitter and clock bounds", "The tab checks completeness, sequence and timing. Frozen snapshots can send interval evidence and a capture checksum to the verification API. OpenFOAM probes and VTK fields remain separate from the timing check. Raw inputs stay in the tab unless exported.", "INSTRUMENTS.md#clock-evidence"],
+      ["03", "Instruments", "PTP · NTP · trigger evidence", "Drift, jitter and clock bounds", "The tab checks completeness, sequence and timing. Frozen snapshots can send interval evidence and a capture checksum to the verification API. Calibration reviews use the frozen project capture and locally selected document bytes. OpenFOAM probes and VTK fields remain separate from the timing check. Raw inputs stay in the tab unless exported.", "INSTRUMENTS.md#clock-evidence"],
       ["04", "Local recorder", "Indexed gateway recordings", "Verified windows and replay", "The gateway saves complete frames in local blocks. The browser can verify a window, recover complete blocks after interruption and attach up to 5,000 packets. Source archives stay outside project files and AI requests.", "RECORDINGS.md"],
     ],
   },
@@ -18,7 +18,7 @@ export const lanes = [
     color: "#2557ad",
     tint: "#e9efff",
     nodes: [
-      ["05", "Engineering files", "CAD · stock · OpenFOAM · VTK", "STEP tool · DXF · CSV · JSON", "MECHSPC imports supported geometry and properties. The browser reads scalar OpenFOAM T files and stationary ASCII VTU grids. It can export point and cell arrays for ParaView. Keep the full upstream assembly and constraints in the source CAD application.", "EXCHANGE.md"],
+      ["05", "Engineering files", "CAD · stock · OpenFOAM · VTK", "STEP tool · DXF · CSV · JSON", "MECHSPC imports supported geometry and properties. The browser reads scalar OpenFOAM T files and stationary ASCII VTU grids. It can inventory simple fluid and multiblock folders and export point and cell arrays for ParaView. Keep the full upstream assembly and constraints in the source CAD application.", "EXCHANGE.md"],
       ["06", "Workbench", "Next.js · React · Three.js", "Compare, inspect and revise", "The local browser edits a design, previews material and camera studies, and routes requests to the design and radio services.", "ENGINE.md"],
       ["07", "Design API", "FastAPI · Python · PyO3", "Rust kernels and study models", "The design API validates inputs and evaluates stocks, optics, procurement and mission scenarios. A Python fallback is available without the native library.", "ENGINE.md#development"],
       ["08", "Revision store", "PostgreSQL in Compose", "SQLite in standalone mode", "The database stores designs, stock versions, shared missions and review events. Decisions about checked arithmetic are bound to a specific input, checker build and equation register.", "MATERIALS.md"],
@@ -45,7 +45,7 @@ export const lanes = [
       ["13", "MCP bridge", "Local stdio to API routes", "Scoped read-only tools", "An external assistant can request calculations over the local bridge. Protected mission summaries and stock access are disabled by default.", "MCP.md"],
       ["14", "BYOK & peers", "User-authorized requests", "Provider or external MCP", "Provider calls and connections to other MCP servers are separate from the local bridge. Review the proposed data before sending or applying it.", "AI_EVALUATION.md"],
       ["15", "Scientific workers", "Offline file exchange", "Thermal, RF and solver checks", "Optional scientific and thermal containers run separately using exported data or independent reference cases. Their dependencies are isolated from the UI.", "SIMULATION.md"],
-      ["16", "Project files", "Local .mechspc · Google Drive", "Checksum and import preview", "Projects can hold a capture and OpenFOAM source. A VTK link stores metadata and a checksum. Reopen the grid manually. Google sign-in is optional. The browser verifies each new Drive copy by reading it back. Importing a project never starts a device.", "PROJECTS.md"],
+      ["16", "Project files", "Local .mechspc · Google Drive", "Checksum and import preview", "Projects can hold a capture and OpenFOAM source. Grid links and calibration references retain checksums. Reopen the original grid and certificate manually. Google sign-in is optional. The browser verifies each new Drive copy by reading it back. Importing a project never starts a device.", "PROJECTS.md"],
     ],
   },
 ] as const;

@@ -82,6 +82,21 @@ theorem focusLaw (t n : Rat) (hn : 0 < n) :
   unfold focus
   grind
 
+-- Add a signed correction to a reported temperature. b is the standard
+-- uncertainty of that correction after conversion from expanded units.
+def correctedTemperature (x delta : Rat) := x + delta
+def calibrationVariance (a b corr : Rat) := a*a + b*b + 2*corr*a*b
+
+theorem undoCorrection (x delta : Rat) :
+    correctedTemperature x delta - delta = x := by
+  unfold correctedTemperature
+  grind
+
+theorem varianceStableForm (a b corr : Rat) :
+    calibrationVariance a b corr = (a-b)^2 + 2*a*b*(1+corr) := by
+  unfold calibrationVariance
+  grind
+
 end Physics
 
 namespace Physics

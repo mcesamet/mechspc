@@ -55,7 +55,13 @@ class RegisterTests(unittest.TestCase):
             validate(self.data)
 
     def test_duplicate_thermal_column(self):
-        self.data["equations"][-1]["fixture_column"] = 15
+        next(e for e in self.data["equations"] if e["definition"] == "trapezoid")["fixture_column"] = 15
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
+    def test_wrong_covariance_sign(self):
+        variance = next(e for e in self.data["equations"] if e["definition"] == "calibrationVariance")
+        variance["expression_si"] = variance["expression_si"].replace("+2*corr", "-2*corr")
         with self.assertRaises(AssertionError):
             validate(self.data)
 

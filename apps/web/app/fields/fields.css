@@ -1,10 +1,14 @@
-.field-study { margin-top: 12px; padding-top: 12px; }
-.field-study summary::after { content: "+"; }
-.field-study[open] summary::after { content: "−"; }
-.field-study fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
-.field-study fieldset > label { display: grid; max-width: 405px; gap: 7px; }
-.field-study input[type="file"] { width: 100%; }
-.field-study :is(label, strong, p, .trace-inspector) { overflow-wrap: anywhere; }
+.result-folder pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.result-folder form { margin: 16px 0; display: grid; gap: 12px; }
+.result-folder button { margin-top: 12px; justify-self: start; }
+.result-folder select { width: 100%; }
+:is(.field-study, .result-folder) { margin-top: 12px; padding-top: 12px; }
+:is(.field-study, .result-folder) summary::after { content: "+"; }
+:is(.field-study, .result-folder)[open] summary::after { content: "−"; }
+:is(.field-study, .result-folder) fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+:is(.field-study, .result-folder) fieldset > label { display: grid; max-width: 405px; gap: 7px; }
+:is(.field-study, .result-folder) input[type="file"] { width: 100%; }
+:is(.field-study, .result-folder) :is(label, strong, p, .trace-inspector) { overflow-wrap: anywhere; }
 .grid-heading, .grid-link {
   display: flex;
   align-items: center;
@@ -14,9 +18,9 @@
   margin-block: 16px;
 }
 .grid-link { border-left: 3px solid var(--signal); padding-left: 12px; }
-.field-study :is(.grid-heading, .grid-link) p { margin: 5px 0 0; }
+:is(.field-study, .result-folder) :is(.grid-heading, .grid-link) p { margin: 5px 0 0; }
 .grid-heading label, .grid-readout label { display: grid; min-width: 0; gap: 6px; }
-.field-study select { max-width: 100%; min-width: 0; }
+:is(.field-study, .result-folder) select { max-width: 100%; min-width: 0; }
 .grid-preview {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(245px, 1fr);

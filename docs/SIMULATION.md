@@ -16,6 +16,8 @@ For a custom case, select a material in Workbench and enter **Add thermal proper
 
 ## Physical reference
 
+The [independent finite-volume checks](TRANSPORT.md) reproduce this conduction case and a fully developed laminar pipe case without running the workers.
+
 The [DOLFINx worker](../services/simulation/thermal.py) uses continuous piecewise linear elements on an interval. The part has fixed cross-section A, length L and uniform conductivity k. Both ends are held at the same temperature. The sidewall is insulated and heating is uniform. It solves −kT″ = P/(AL) for the rise above the end temperature. The input workbench temperature change is deliberately unused. No thermal contact resistance, lateral radiation, transients or mechanical restraint are modeled.
 
 For a 20 mm spacer with 30 mm outer diameter, 24 mm bore, k = 100 W/(m·K) and P = 1 W, peak rise PL/(8Ak) is about 0.098244 K. The exact spatial mean is two thirds of the peak. The worker checks the parabolic profile at mesh nodes and requires the error in the integrated mean to fall by a factor of four between 8, 16, 32 and 64 cells. A mismatch exits with failure. The output contains 65 rises in kelvin ordered from 0 to L.

@@ -5,6 +5,7 @@ import { ProjectFiles } from "./ProjectFiles";
 import { Procurement } from "./Procurement";
 import { Exchange } from "./Exchange";
 import { TraceFields, traceData } from "./Traceability";
+import type { Calibration } from "./instruments/calibration";
 import type { Attachment } from "./instruments/acquisition";
 import type { GridReference } from "./fields/reference";
 import type { ProbeStudy } from "./instruments/openfoam";
@@ -538,6 +539,7 @@ export default function Page() {
     "workbench",
   );
   const [d, set] = useState<Design>(example);
+  const [calibration, setCalibration] = useState<Calibration>();
   const [attached, attach] = useState<Attachment>();
   const [probes, attachProbes] = useState<ProbeStudy>();
   const [grid, linkGrid] = useState<GridReference>();
@@ -740,7 +742,8 @@ export default function Page() {
         </nav>
       </header>
       <main>
-        {view === "instruments" ? <Instruments key={generation} attached={attached} onAttach={attach}
+        {view === "instruments" ? <Instruments key={generation} attached={attached} onAttach={a => { attach(a); setCalibration(undefined); }}
+          calibration={calibration} onCalibration={setCalibration}
           probes={probes} onProbes={attachProbes} grid={grid} onGrid={linkGrid} /> : view === "radio" ? (
           <Radio key={generation} design={d} scenario={radio} restoreLocal={generation === 0} update={setRadio}
             mission={mission} editMission={editMission}
@@ -1103,15 +1106,15 @@ export default function Page() {
             <X />
           </button>
         </div>
-        {modal === "Project files" && <ProjectFiles design={d} radio={radio} mission={mission} attached={attached} probes={probes} grid={grid}
+        {modal === "Project files" && <ProjectFiles design={d} radio={radio} mission={mission} attached={attached} calibration={calibration} probes={probes} grid={grid}
           apply={project => {
             if (project.design) { dimensions.current = {}; set(project.design); }
             if (project.design || project.radio) setRadio(project.radio);
             if (project.design) editMission(project.mission ? missionDraft(project.mission) : undefined);
-            if (project.design || project.capture) attach(project.capture);
+            if (project.design || project.capture) { attach(project.capture); setCalibration(project.calibration); }
             if (project.design) { attachProbes(project.probes); linkGrid(project.grid); }
             resetViews(g => g + 1);
-            setView(project.probes || project.grid ? "instruments" : project.mission || (project.radio && !project.design) ? "radio"
+            setView(project.calibration || project.probes || project.grid ? "instruments" : project.mission || (project.radio && !project.design) ? "radio"
               : project.design ? "workbench" : "instruments");
             notice("Project inputs loaded");
             open("");

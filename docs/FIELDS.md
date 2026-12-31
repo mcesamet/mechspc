@@ -25,7 +25,7 @@ Only the active selection has the user-confirmed unit in the project link. Other
 
 **Link grid to project** records the selected point or cell field, its unit, region, producer and version, coordinate unit, optional time and time unit, byte count and the SHA-256 digest of the original file. Confirm stationarity and units first. Choose **Edit grid link** to keep a different selection. Save with **Project files**.
 
-- A [version 4 project](PROJECTS.md#file-contract) contains one `payload.grid` reference with format `vtk.vtu/1`. There is no embedded mesh, file name, path or network address. The link contains metadata that may itself be private.
+- A [version 4 project](PROJECTS.md#file-contract) or a version 5 project with a grid contains one `payload.grid` reference with format `vtk.vtu/1`. There is no embedded mesh, file name, path or network address. The link contains metadata that may itself be private.
 - Keep the original file alongside the project. The workbench only reads a file you select. A moved or renamed copy with identical bytes works. Modified contents or line endings require the original copy or an explicit new link. A normalized export can have the same engineering values and a different digest.
 - Google Drive receives the link in the project. Back up the grid separately. A restored project with no local grid can still show its other inputs. Opening the project performs no automatic file search.
 - **Detach grid link** removes the reference from this workspace. The preview and previously saved projects remain available.

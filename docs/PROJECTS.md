@@ -48,20 +48,24 @@ If sign-in is blocked, check the JavaScript origin, browser popup permissions an
 
 | Field | Meaning |
 | --- | --- |
-| `format` | `mechspc.project/2` for plain projects and optional captures, `mechspc.project/3` with embedded probes, `mechspc.project/4` with an external grid link and optional probes |
+| `format` | `mechspc.project/2` for plain projects and optional captures, `mechspc.project/3` with embedded probes, `mechspc.project/4` with an external grid link and optional probes, `mechspc.project/5` with a calibration reference and capture |
 | `sha256` | Lowercase hexadecimal SHA-256 of the UTF-8 bytes of `JSON.stringify(payload)`, without extra spaces or a final newline. Preserve the property order used by the writer. |
 | `payload.design` | Required workbench design including its stock snapshots |
 | `payload.radio` | Optional radio scenario in the current service's explicit units |
 | `payload.mission` | Optional mission settings, excluding the shared `design` and `radio`. Both are required when including a mission. |
 | `payload.capture` | Optional `recording`, `frozen_ms` and `tolerance_us`. The recording retains raw lines, source and receipt clocks, elapsed time, sequence information and optional declared channel count. |
-| `payload.probes` | Required in version 3, optional in version 4 and excluded from version 2. The [attachment contract](OPENFOAM.md#what-a-project-keeps) includes all source text, a separate SHA-256 digest, field, region, producer, units and selected probe and segment. |
-| `payload.grid` | Required only in version 4. The [external link](FIELDS.md#keep-a-link-in-a-project) records a byte count, SHA-256, producer, region, coordinates' unit, optional time and time unit, array association, name and unit. No file paths or raw grid values are included. |
+| `payload.probes` | Required in version 3, optional in versions 4 and 5 and excluded from version 2. The [attachment contract](OPENFOAM.md#what-a-project-keeps) includes all source text, a separate SHA-256 digest, field, region, producer, units and selected probe and segment. |
+| `payload.grid` | Required in version 4 and optional in version 5. The [external link](FIELDS.md#keep-a-link-in-a-project) records a byte count, SHA-256, producer, region, coordinates' unit, optional time and time unit, array association, name and unit. No file paths or raw grid values are included. |
 
-For an older reader, uncheck **Include VTK link** and **Include attached OpenFOAM source** as needed and save a separate copy. Keep the original with its linked file. Opening an unsupported version fails before applying any inputs.
+Version 5 requires `payload.calibration` with the [reference](CALIBRATION.md) text in `source`, its UTF-8 `source_sha256` and the `capture_sha256` of the validated recording serialized with JSON.stringify. The raw certificate, path, local document match and derived values stay outside the project. The reference includes instrument and lab identifiers. Excluding the capture also excludes calibration. Replacing the capture clears the link.
+
+For an older reader, uncheck **Include calibration reference**, **Include VTK link** and **Include attached OpenFOAM source** as needed and save a separate copy. Keep the original with its linked file. Opening an unsupported version fails before applying any inputs.
 
 The checksum detects accidental changes. Anyone editing the file can recalculate it. It supplies neither encryption nor proof of authorship. Unknown versions, duplicate keys, invalid UTF-8, excessive nesting and inconsistent checksums fail before import. The project limit is 8,000,000 bytes, the capture limit is 4,000,000 bytes of serialized packets or 5,000 packets, and the design passes through the existing two-million-character exchange limit. Keep backups private.
 
 ## Offline evidence check
+
+For a versioned model-to-channel binding, see the [synthetic comparison](EVENT_COMPARISON.md).
 
 Use Node 24 to verify the file checksum without connecting to any service. Supply an optional downloaded timing report to compare every submitted clock interval, sample age, capture digest and timing decision input with the frozen capture. The utility also checks embedded probe source bytes, parses the temperature file and reports the selected probe, units, counts and unavailable locations. It does not calculate a physical error or approve the simulation. It leaves the files unchanged.
 
@@ -73,6 +77,6 @@ node --experimental-strip-types tools/check_project.mjs study.mechspc mechspc-ve
 services/api/.venv/bin/python tools/replay.py mechspc-verification.json
 ```
 
-For a version 4 project, the grid remains unchecked until you supply its path after `--grid`. The utility compares file size and digest. Use the [field inspector](FIELDS.md) to validate the actual arrays.
+For any project with a grid link, the grid remains unchecked until you supply its path after `--grid`. The utility compares file size and digest. For version 5 add `--certificate document` to check the separately selected bytes and recompute eligible rows. Use the [field inspector](FIELDS.md) to validate the actual arrays.
 
 The last command needs the API dependencies and compiled Lean checker. It compares the saved calculation with a fresh evaluation. The offline checksum utility cannot validate the engineering input schema, a hardware clock or an authenticated human decision. See [verification](VERIFICATION.md#timing-and-arithmetic-review) and [clock evidence](INSTRUMENTS.md#clock-evidence) for the boundaries.

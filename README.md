@@ -8,7 +8,7 @@ Compare a low-cost camera spacer against a thermal tolerance, inspect a glass wi
 
 [Thermal simulation](docs/SIMULATION.md) · [MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
-Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 19 registered outputs link SI expressions to Rust and Python calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
+Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 21 registered outputs link SI expressions to Rust, Python and TypeScript calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
 
 ## System architecture
 
@@ -99,6 +99,10 @@ python -m tools.industrial docs/examples/industrial.json --verify-archive instru
 </details>
 
 For a local live run, choose **Follow gateway** and select the recorder’s `.ndjson` stream in a supported browser. The alignment indicator waits for all configured channels.
+
+[Inspect a local simulation folder](docs/RESULT_FOLDERS.md) with a single-region uniform field example or a named VTK multiblock assembly. Reproduce [pipe-flow and conduction checks](docs/TRANSPORT.md) or a [synthetic same-event temperature comparison](docs/EVENT_COMPARISON.md) offline. SimScale export qualification and physical model validation remain open.
+
+[Review a temperature calibration](docs/CALIBRATION.md) on a frozen capture. Check the document locally, inspect the validity interval and covariance for each accepted reading, then save a version 5 project with a reference. The original observations stay intact. The example uses synthetic data and does not establish traceability.
 
 Replay [the two-rate clock example](docs/examples/clock-study.json) to see PTP and NTP clock evidence, frequency correction, jitter and uncertainty. The latest samples have a **381 µs** worst-case separation under the stated bounds. Choose **Check timing with Lean** to verify interval arithmetic. Replacing the recording or changing the tolerance clears the displayed check. [Authenticated review](docs/VERIFICATION.md#timing-and-arithmetic-review) is separate from physical calibration.
 

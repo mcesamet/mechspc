@@ -108,7 +108,7 @@ def test_search():
 def test_equation_trace_survives_save():
     with TestClient(app) as client:
         register = client.get("/api/equations").json()
-        assert len(register["equations"]) == 19
+        assert len(register["equations"]) == 21
         saved = client.post("/api/revisions", json=example()).json()
         trace = saved["result"]["equation_register"]
         assert trace["revision"] == register["revision"]

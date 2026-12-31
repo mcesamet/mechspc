@@ -13,7 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 REGISTER = ROOT / "services/api/equations.json"
 PHYSICS = "crates/core/tests/physics.csv"
 THERMAL = "verification/thermal.csv"
+CALIBRATION = "verification/calibration.csv"
 SOURCES = (
+    CALIBRATION, "verification/CalibrationVectors.lean", "apps/web/app/instruments/calibration.ts",
+    "tools/test_calibration.mjs",
     "crates/core/src/units.rs", "crates/core/tests/precision.csv", "tools/precision.py",
     "verification/Audit.lean", "services/api/audit.py",
     "verification/Timing.lean", "services/api/timing.py", "apps/web/app/instruments/acquisition.ts",
@@ -36,7 +39,7 @@ DIM = {
     "1": (0, 0, 0, 0), "Hz": (0, 0, -1, 0), "s": (0, 0, 1, 0),
     "m": (0, 1, 0, 0), "m/s": (0, 1, -1, 0), "m³": (0, 3, 0, 0),
     "kg": (1, 0, 0, 0), "kg/m³": (1, -3, 0, 0), "W": (1, 2, -3, 0),
-    "K": (0, 0, 0, 1), "1/K": (0, 0, 0, -1), "J": (1, 2, -2, 0),
+    "K²": (0, 0, 0, 2), "K": (0, 0, 0, 1), "1/K": (0, 0, 0, -1), "J": (1, 2, -2, 0),
     "J s": (1, 2, -1, 0), "J/K": (1, 2, -2, -1),
 }
 
@@ -72,6 +75,9 @@ def vectors(path, columns, minimum):
 
 
 def inputs(path, row):
+    if path == CALIBRATION:
+        keys = "reported correction readingU statedU coverage corr"
+        return dict(zip(keys.split(), row[:6], strict=True))
     if path == THERMAL:
         keys = "alpha0 alpha1 k0 k1 cp0 cp1 rho u vEnd cpStart cpEnd kEnd dT"
         return dict(zip(keys.split(), row[:13], strict=True))
@@ -89,8 +95,10 @@ def validate(data):
     assert len(items) == len({e["id"] for e in items})
     assert len({e["output"]["field"] for e in items}) == len(items)
     assert data["evidence"]["fixture"] == PHYSICS
-    fixtures = {PHYSICS: vectors(PHYSICS, 30, 4), THERMAL: vectors(THERMAL, 16, 5)}
+    fixtures = {PHYSICS: vectors(PHYSICS, 30, 4), THERMAL: vectors(THERMAL, 16, 5),
+                CALIBRATION: vectors(CALIBRATION, 8, 5)}
     expected = {(PHYSICS, i) for i in range(15, 31)} | {(THERMAL, i) for i in range(14, 17)}
+    expected.update((CALIBRATION, i) for i in (7, 8))
     assert len(items) == len(expected)
     assert {(e.get("fixture", PHYSICS), e["fixture_column"]) for e in items} == expected
     for e in items:
@@ -99,17 +107,17 @@ def validate(data):
         if e["reviewer"] is not None:
             assert e["reviewer"].strip() and e["review_record"].strip()
         assert e["version"] > 0 and e["latex"] and e["assumptions"]
-        assert e["reference"] in ("docs/RADIO.md", "docs/GLASS.md", "docs/CAMERA.md", "docs/TEMPERATURE.md")
+        assert e["reference"] in ("docs/RADIO.md", "docs/GLASS.md", "docs/CAMERA.md", "docs/TEMPERATURE.md", "docs/CALIBRATION.md")
         assert (ROOT / e["reference"]).is_file()
         for kind, key in (("def", "definition"), ("theorem", "theorem")):
             assert re.search(rf"^{kind} {re.escape(e[key])}\b", proof, re.M), e["id"]
         path, symbol = e["implementation"].split("#")
         fixture = e.get("fixture", PHYSICS)
-        keyword = "def" if fixture == THERMAL else "fn"
+        keyword = {THERMAL: "def", CALIBRATION: "function"}.get(fixture, "fn")
         assert path in SOURCES and f"{keyword} {symbol}(" in (ROOT / path).read_text()
-        if fixture == THERMAL:
+        if fixture in (THERMAL, CALIBRATION):
             test, function = e["test"].split("#")
-            assert test in SOURCES and f"def {function}(" in (ROOT / test).read_text()
+            assert test in SOURCES and f"{keyword} {function}(" in (ROOT / test).read_text()
         tree = ast.parse(e["expression_si"], mode="eval").body
         names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
         assert names - data["constants"].keys() == set(e["inputs"])
@@ -155,7 +163,7 @@ if __name__ == "__main__":
         check_release(json.load(sys.stdin), register)
     elif sys.argv[1:] == ["--refresh"]:
         register["revision"] = current
-        REGISTER.write_text(json.dumps(register, ensure_ascii=False, indent=2) + "\n")
+        REGISTER.write_text(json.dumps(register, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     elif sys.argv[1:]:
         sys.exit("Use --refresh or provide the stable release JSON on stdin with --check-release")
     if register["revision"] != current:

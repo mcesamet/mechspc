@@ -1,0 +1,23 @@
+{
+  "format": "mechspc.temperature-binding/1",
+  "project_sha256": "ff12343c0e27210775e38516655149ac18d5c86915e1a54892eb98000b75137a",
+  "model_revision": "Synthetic regression v1",
+  "probe_sha256": "b6a25da1c699d90eec4b302b21cd504d41008fd598ed5f7d87c0a31e8956965d",
+  "device": "synthetic-bench",
+  "channel": "jacket",
+  "region": "jacket",
+  "probe": 0,
+  "segment": 0,
+  "frame": "Synthetic local Cartesian XYZ",
+  "xyz_m": [
+    0.005,
+    0.005,
+    0.005
+  ],
+  "conditions": "Synthetic three-point ramp, no physical apparatus",
+  "trigger": "step-1",
+  "reference": "synthetic-clock",
+  "event_utc_us": 1800000000000000,
+  "max_radius_us": 2,
+  "policy": "exact-complete"
+}
