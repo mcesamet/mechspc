@@ -35,9 +35,10 @@ The numerical thresholds below apply to individual comparisons. They do not spec
 
 | Check | Evidence at this checkpoint | Interpretation |
 | --- | --- | --- |
-| Formal statements | 30 rational theorems and seven integer clock theorems, replayed with Lean 4.37.1 | Identities and bounds under stated assumptions |
+| Formal statements | 32 rational theorems and seven integer clock theorems, replayed with Lean 4.37.1 | Identities and bounds under stated assumptions |
 | Rust model fixture | Four rows × 16 quantities, relative threshold 2 × 10⁻¹³, exact at zero | Detects changes to shared definitions, units or implementation |
 | Python thermal fixture | Five synthetic paths × three results | Selected interpolation and heat calculations |
+| TypeScript calibration fixture | Five synthetic inputs × two registered results | Signed corrections and combined variance, including negative correlation |
 | Live checks | Up to eight selected design quantities and 15 radio quantities with relative tolerance 2 × 10⁻¹² and zero absolute tolerance | A skipped quantity is shown separately and blocks arithmetic approval |
 | Clock checks | Two endpoints per observed channel plus span and threshold decision, exact integer agreement | With supplied bounds, every possible sample instant lies in the computed envelope. A matched failure is still outside tolerance. |
 | Independent timing cases | 768 synthetic observations in 12 sets compared against rational interval endpoints, plus browser replay with reordered packets | Tests signed drift, rounding and common time comparison. Hardware accuracy remains unmeasured. |

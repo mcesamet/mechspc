@@ -274,7 +274,7 @@ CATALOG = {
         "thermal": None,
         "review": None,
     }
-    for r in json.loads(Path(__file__).with_name("glasses.json").read_text())
+    for r in json.loads(Path(__file__).with_name("glasses.json").read_text(encoding="utf-8"))
 }
 for item in CATALOG.values():
     item.pop("price_usd")

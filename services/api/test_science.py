@@ -113,6 +113,13 @@ def test_restart(tmp_path, monkeypatch):
         assert client.get("/api/revisions").json() == [latest, original]
 
 
+def test_glass_source_is_utf8():
+    # The API and isolated MCP interpreter can have different locale defaults.
+    from science import CATALOG
+
+    assert CATALOG["N-BK7"]["source"] == "SCHOTT · opticalglass 2.0.3 · SCHOTT.xls · sheet 1, row 30"
+
+
 def glass_design(**changes):
     from main import catalog
 

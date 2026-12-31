@@ -49,12 +49,18 @@ async def verify(library=False):
             return
         resources = (await session.list_resources()).resources
         assert len(resources) == 7
+        expected = json.loads((Path(__file__).resolve().parents[1] / "api/equations.json").read_bytes())
+        registers = []
         for resource in resources:
             guide = await session.read_resource(resource.uri)
             if resource.mimeType == "application/json":
-                assert len(json.loads(guide.contents[0].text)["equations"]) == 19
+                assert str(resource.uri) == "mechspc://guides/equations"
+                registers.append(json.loads(guide.contents[0].text))
                 continue
             assert guide.contents[0].text.startswith("#")
+        # Check the full, independently validated register, including each
+        # equation's units, applicability and proof links. A count misses stale copies.
+        assert registers == [expected]
         try:
             await session.read_resource("mechspc://guides/unknown")
         except McpError:
@@ -99,17 +105,18 @@ async def verify(library=False):
             results["csv"]["items"][0]["density_g_cm3"] == 2.7
             and not results["csv"]["errors"]
         )
-        assert results["radio"]["equation_register"]["revision"] == (
-            results["spacer"]["result"]["equation_register"]["revision"]
-        )
+        assert results["radio"]["equation_register"]["revision"] == expected["revision"]
+        assert results["spacer"]["result"]["equation_register"]["revision"] == expected["revision"]
         budget = results["radio"]["budget"]
         assert math.isclose(budget["energy_wh"], 0.8) and budget["doppler_hz"] < 0
-        mission = json.loads((Path(__file__).resolve().parents[2]/"docs/examples/mission.json").read_text())
+        mission = json.loads((Path(__file__).resolve().parents[2]/"docs/examples/mission.json").read_bytes())
         study = await call("preview_mission", mission)
         for k in ("bus_w", "margin_db", "field_v_m", "screen_m"):
             assert math.isclose(study["link"][k], budget[k], rel_tol=1e-11)
         stocks = (await call("glass_catalog", {}))["stocks"]
-        assert len(stocks) == 12
+        catalog = json.loads((Path(__file__).resolve().parents[1] / "api/glasses.json").read_bytes())
+        assert len(stocks) == len(catalog) == 12
+        assert [(s["name"], s["source"]) for s in stocks] == [(s["name"], s["source"]) for s in catalog]
         design = results["spacer"]["design"]
         reading = dict(quantity="density", value=2700, unit="kg/m3", source="Example",
                        revision="R1", license="Internal", method="Gauge", conditions="20 C", uncertainty=2)
