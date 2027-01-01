@@ -37,4 +37,34 @@ The archive limit is 64 MiB with at most 2,048 entries, 512 KiB of central direc
 
 The XML limit is 2 MiB of UTF-8, 32 levels, 25,000 elements, 64 attributes per element and 4,096 variables. Directives, DTDs, aliased value references, extra scalar children and inconsistent output lists are unsupported. This subset omits dependency graphs, initial states, display units and vendor extensions. It does not perform full schema or model conformance testing. See the [FMI specification](https://github.com/modelica/fmi-standard/releases/tag/v2.0.5).
 
-The next qualification step requires an isolated runner and a known step response, reset behavior, time origin, missing-data policy and independent numerical reference. No FMU runtime, hardware coupling or general vendor support is claimed.
+## Isolated execution
+
+The separate [command](../tools/run_fmu.py) runs only the exact Gain, Stair and Dahlquist hashes in the [inventory manifest](../verification/fmi.json). Opening a project or inspecting metadata cannot invoke this command. The Simulink example and other archives remain inspection-only.
+
+Use an unprivileged x86-64 Ubuntu account with system Python 3.12 or 3.14, bubblewrap with user namespaces enabled, libseccomp2 and ordinary system C/C++ libraries. Supply the archives separately as described above. The runner retrieves nothing. If isolation is unavailable the operation fails. Never disable host isolation settings to run a test.
+
+```sh
+python3 tools/test_fmi_runtime.py
+python3 tools/run_fmu.py path/to/examples/Gain.fmu
+python3 tools/check_fmi_runtime.py path/to/examples
+```
+
+### Scope and containment
+
+The host hashes a bounded snapshot before opening the ZIP and copies only the selected Linux shared object from that same snapshot. The [launcher](../tools/twins/sandbox.py) starts [bubblewrap](https://github.com/containers/bubblewrap) with separate user, PID, network, IPC, mount and host name namespaces. The worker receives a read-only root, system interpreter and libraries, an empty resources directory, a fresh environment, the checked binary and a numeric request. There is no project mount, device tree, home directory, host network or service socket. The host retains the report and compares it independently.
+
+Before dynamic loading the [worker](../tools/twins/worker.py) installs [libseccomp](https://man7.org/linux/man-pages/man3/seccomp_init.3.html) rules allowing a small set of system calls. It checks a denied call and applies a four-second CPU limit, 256 MiB address-space ceiling, 32 file descriptor ceiling, zero core size and 256 KiB per output file. The parent enforces a ten-second wall deadline. Any non-OK FMI status, missing sample, nonfinite result, discrepant replay, reference failure or worker failure aborts the report. An interrupted run discards the process. There is no host execution fallback.
+
+This is a constrained test facility for known examples. It shares the host kernel, trusts the checkout and system installation, and cannot certify arbitrary native code. A matching digest identifies the reviewed file version without proving safety. Use a separately administered disposable machine for higher assurance. No browser, model provider or MCP tool has access to this runner.
+
+### Numerical contract
+
+All cases use the [FMI 2.0 Co-Simulation ABI](https://github.com/modelica/fmi-standard/releases/tag/v2.0.5) on Linux x86-64. Time starts at zero. The first observation follows initialization. Later observations follow each successful step. The importer terminates, resets the same instance, initializes it again, repeats the complete run and requires identical samples before freeing it. Simulation time is derived from integer microseconds. Wall-clock scheduling is outside this test.
+
+| Profile | Test | Observed reference comparison |
+| --- | --- | --- |
+| Gain | Set k to 2.5. Hold input 0, 1 and −0.5 for 10, 20 and 20 intervals of 20 ms. Read at interval ends. | 51 values including the initial value. Maximum absolute error 0, limit 10⁻¹⁰. Both signal units remain unspecified. |
+| Stair | Check the integer output at 100 ms intervals through 3.5 s. | 36 values. Counter starts at 1 and changes exactly at 1, 2 and 3 s on this grid. |
+| Dahlquist | Compare the internal 100 ms Euler step for dx/dt = −x to (9/10)ⁿ through 2 s. | 21 values. Maximum scheme discrepancy 1.11 × 10⁻¹⁶, limit 2 × 10⁻¹⁵. Maximum discrepancy from exp(−t) is 0.0192010011. |
+
+For step h = 0.1, the logarithm series gives 0 ≤ −log(1−h)−h ≤ h²/(2(1−h)). The difference between the exact solution and the Euler sequence is at most t exp(−t) h/(2(1−h)), bounded by 1/(18e). A finer communication grid did not refine the solver. A 20 ms trial repeated states between internal steps. No accuracy claim transfers to other models.

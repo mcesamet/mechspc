@@ -185,6 +185,10 @@ def inspect(path):
     require(path.is_file() and path.suffix.lower() == ".fmu", "Select one local .fmu file")
     with path.open("rb") as stream:
         raw = stream.read(LIMIT + 1)
+    return inspect_bytes(raw)
+
+
+def inspect_bytes(raw):
     xml, count = description(raw)
     return dict(format="mechspc.fmi-inventory/1", archive_sha256=sha256(raw).hexdigest(),
                 bytes=len(raw), entries=count, xml_sha256=sha256(xml).hexdigest(),

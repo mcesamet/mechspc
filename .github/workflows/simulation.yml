@@ -3,6 +3,29 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  fmi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the host contract
+        run: python3 tools/test_fmi_runtime.py
+      - name: Install the Linux process boundary
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bubblewrap libseccomp2
+          bwrap --version
+      - name: Obtain the pinned upstream examples
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --proto '=https' -fsSL --retry 3 --max-filesize 33554432 -o models.zip https://github.com/modelica/Reference-FMUs/releases/download/v0.0.42/Reference-FMUs.zip
+          echo 'b6b4a195b9c0f6bdd3459cd949cbb35fc21ee2049d6dab4cb7a3ba7da63b1e97  models.zip' | sha256sum --check -
+          unzip -j models.zip 2.0/Dahlquist.fmu 2.0/Stair.fmu
+          curl --proto '=https' -fsSL --retry 3 --max-filesize 1048576 -o Gain.fmu https://raw.githubusercontent.com/OpenModelica/OMSimulator/d932f88086ed5e03922e637a210f705fd7a5af1a/testsuite/tests/resources/LinearTransformation/resources/Gain.fmu
+      - name: Run signed step, timed counter and decay with reset
+        run: python3 tools/check_fmi_runtime.py "$RUNNER_TEMP"
   coupled:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

@@ -4,9 +4,11 @@
 
 ## How much work remains
 
+Track the [twelve overlapping release milestones](MILESTONES.md) separately from the original phase numbers.
+
 The plan covers **36 workstreams across eight phases**. The [software compatibility roadmap](INTEROPERABILITY.md) adds **5.4** for simulation result exchange and **5.5** for model verification and physical validation. The [OpenFOAM probe reader](OPENFOAM.md) can preserve a scalar temperature export alongside a bench recording. The [VTK field inspector](FIELDS.md) supports one stationary ASCII grid. Tests cover an OpenFOAM export and a synthetic finned sleeve. A calibrated comparison still needs a documented sensor location, time reference and uncertainty. Other candidate integrations extend existing workstreams.
 
-The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDINGS.md) to the bounded plots from 8.3. The [8.5 software checkpoint](CALIBRATION.md) checks one additive temperature correction against synthetic evidence. The first [8.6 regression](EVENT_COMPARISON.md) uses a synthetic trigger. An offline [FMI inventory](FMI.md) agrees with FMPy on 74 scalar variables across eight pinned archives. No FMU runtime is connected. Physical calibration, live coupling and stages 8.7 through 8.10 remain open. Storage and physical display qualification are still open. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
+The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDINGS.md) to the bounded plots from 8.3. The [8.5 software checkpoint](CALIBRATION.md) checks one additive temperature correction against synthetic evidence. The first [8.6 regression](EVENT_COMPARISON.md) uses a synthetic trigger. An offline [FMI inventory](FMI.md) agrees with FMPy on 74 scalar variables across eight pinned archives. The [isolated FMI runner](FMI.md#isolated-execution) exercises three exact model versions offline. Physical calibration, live coupling and stages 8.7 through 8.10 remain open. Storage and physical display qualification are still open. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
 
 | Stage | Next result needed |
 | --- | --- |
