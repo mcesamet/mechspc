@@ -10,6 +10,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Check steady transport references and refinement
         run: python3 tools/test_transport_reference.py
+      - name: Test bounded FMI metadata inspection
+        run: python3 tools/test_fmi_inventory.py
       - name: Build isolated CPU workers
         run: docker compose -f compose.simulation.yaml build
       - name: Check boundaries and held-out error gate

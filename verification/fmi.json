@@ -1,0 +1,42 @@
+[
+  {
+    "file": "BouncingBall.fmu",
+    "sha256": "1c7a40ab239c03e4795b230c6fe414a673030d0ce9f26a160301dadca7ff30b7",
+    "variables": 8
+  },
+  {
+    "file": "Dahlquist.fmu",
+    "sha256": "8f716dddc2fadef29e35d37e29586d5e607894b8a2adb4f16b4a78a1aca58e86",
+    "variables": 4
+  },
+  {
+    "file": "Feedthrough.fmu",
+    "sha256": "97efc93d9317a4f313a7075aac199107416015dfe394407ff341030861914f96",
+    "variables": 15
+  },
+  {
+    "file": "Gain.fmu",
+    "sha256": "4b485503964f589b248082b5f467ada2d5dccd74d18ac29ec8b6a5bba03d310f",
+    "variables": 3
+  },
+  {
+    "file": "Resource.fmu",
+    "sha256": "ebbaf400ab38db705ff690ac94f7ef9044ff3a284bae57f50562e3a93952eaf5",
+    "variables": 2
+  },
+  {
+    "file": "Stair.fmu",
+    "sha256": "f2ee100d131b7abff6f9e8365590b3e53fb494d51457a6af4810b5374d5aaad1",
+    "variables": 2
+  },
+  {
+    "file": "TestModel1_sf.fmu",
+    "sha256": "b01dd6c6e1db6d4f8b8f2c5e72cdd603993a0fb3d918f5e2637c9d95adf550e5",
+    "variables": 34
+  },
+  {
+    "file": "VanDerPol.fmu",
+    "sha256": "46e12af728cc5dcd0aa0afbf177f25c11736fce594e01a4edbf3a2e12a2f3157",
+    "variables": 6
+  }
+]
