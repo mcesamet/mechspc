@@ -1,6 +1,7 @@
 """Real client libraries against disposable loopback peers and an in-memory CAN bus."""
 
 import asyncio
+from contextlib import suppress
 from datetime import UTC, datetime
 import ipaddress
 import json
@@ -72,7 +73,8 @@ class Clients(unittest.IsolatedAsyncioTestCase):
                 done.set_exception(exc)
             finally:
                 writer.close()
-                await writer.wait_closed()
+                with suppress(ConnectionResetError):
+                    await writer.wait_closed()
 
         server = await asyncio.start_server(serve, "127.0.0.1", 0, ssl=tls)
         self.addAsyncCleanup(server.wait_closed)
@@ -106,12 +108,23 @@ class Clients(unittest.IsolatedAsyncioTestCase):
 
     async def test_modbus_cli_and_only_configured_reads(self):
         for function in (3, 4):
+            replies = []
             async def serve(reader, writer):
-                while prefix := await reader.read(1):
+                while True:
+                    try:
+                        prefix = await reader.read(1)
+                    except ConnectionResetError:
+                        # A duration-limited client can reset between complete exchanges on macOS.
+                        if not replies:
+                            raise
+                        return
+                    if not prefix:
+                        return
                     request = prefix + await reader.readexactly(11)
                     self.assertEqual(request[2:], struct.pack(">HHBBHH", 0, 6, 1, function, 20, 2))
                     writer.write(request[:2] + struct.pack(">HHBBBHH", 0, 7, 1, function, 4, 2300, 65500))
                     await writer.drain()
+                    replies.append(request[:2])
 
             port, done = await self.peer(serve)
             source = self.sources["Drive"] | {"port": port, "function": function}
@@ -127,6 +140,8 @@ class Clients(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(process.returncode, 0, process.stderr)
                 await asyncio.wait_for(done, 3)
                 header, *packets, end = map(json.loads, stream.read_bytes().splitlines())
+                self.assertGreaterEqual(len(packets), 2)
+                self.assertIn(2 * len(replies) - len(packets), (0, 2))
                 self.assertEqual(header["format"], "mechspc.stream/1")
                 self.assertEqual(end, {"end": "duration", "packets": len(packets)})
                 if function == 3:
