@@ -23,7 +23,7 @@ Today, a user can manually transfer a supported scalar through [laboratory JSON 
 
 ## 5.5 Check the model and compare it with measurements
 
-The [steady transport checks](TRANSPORT.md) compare finite-volume solutions to analytical references on six meshes. The [same-event exercise](EVENT_COMPARISON.md) uses a prescribed temperature history. Neither test validates an upstream motor model.
+The [transport checks](TRANSPORT.md) compare finite-volume solutions to analytical references on six meshes and separate spatial and temporal errors. The [bench review](BENCH.md) checks predeclared limits and blocks off-design runs. The [same-event exercise](EVENT_COMPARISON.md) uses a prescribed temperature history. Neither test validates an upstream motor model.
 
 1. **Verify the calculation.** Compare the pressure drop in fully developed laminar pipe flow against the analytical solution and solid conduction against the [existing thermal reference](SIMULATION.md#physical-reference) under matched assumptions. Record the mesh, boundary conditions, material inputs, solver settings, residuals and mass or energy balance. Check mesh refinement and, for transient cases, time-step sensitivity.
 2. **Validate the bench comparison.** Match the physical sensor location, operating point, ambient conditions and time origin. Use a measured start event for transient alignment. Report gaps, calibration uncertainty, temperature bias and peak error. Set acceptance tolerances before running the test. If timing evidence is insufficient, keep the traces on independent axes.

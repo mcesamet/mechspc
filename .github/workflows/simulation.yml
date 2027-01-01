@@ -44,8 +44,10 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Compare SU2 history and all square grid nodes
         run: python3 tools/check_su2.py
-      - name: Check steady transport references and refinement
-        run: python3 tools/test_transport_reference.py
+      - name: Check steady and transient transport refinement
+        run: |
+          python3 tools/test_transport_reference.py
+          python3 tools/test_transient_reference.py
       - name: Test bounded FMI metadata inspection
         run: python3 tools/test_fmi_inventory.py
       - name: Build isolated CPU workers

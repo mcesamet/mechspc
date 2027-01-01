@@ -4,7 +4,7 @@ from math import fsum, isfinite, log2, pi
 from platform import python_version
 
 
-def solve(faces, source):
+def solve(faces, source, *, storage=0.0):
     """Cell-centred diffusion with zero Dirichlet ends or a zero-area face.
 
     faces has n+1 conductances. A Dirichlet boundary is half a cell away.
@@ -14,8 +14,10 @@ def solve(faces, source):
     if (n < 2 or len(faces) != n + 1 or not all(isfinite(x) and x > 0 for x in faces[1:])
             or not isfinite(faces[0]) or faces[0] < 0 or not all(map(isfinite, source))):
         raise ValueError("Invalid finite-volume system")
+    if not isfinite(storage) or storage < 0:
+        raise ValueError("Invalid storage conductance")
     rhs = source.copy()
-    diagonal = [faces[i] + faces[i + 1] for i in range(n)]
+    diagonal = [faces[i] + faces[i + 1] + storage for i in range(n)]
     for i in range(1, n):
         scale = faces[i] / diagonal[i - 1]
         diagonal[i] -= scale * faces[i]
@@ -25,7 +27,7 @@ def solve(faces, source):
     for i in range(n - 2, -1, -1):
         x[i] = (rhs[i] + faces[i + 1] * x[i + 1]) / diagonal[i]
     padded = [0.0, *x, 0.0]
-    errors = [faces[i] * (v - padded[i]) + faces[i + 1] * (v - padded[i + 2]) - source[i]
+    errors = [faces[i] * (v - padded[i]) + faces[i + 1] * (v - padded[i + 2]) + storage * v - source[i]
               for i, v in enumerate(x)]
     return x, max(map(abs, errors))
 

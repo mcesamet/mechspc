@@ -2,6 +2,7 @@
 docs/examples/synthetic-event.mechspc text eol=lf
 docs/examples/synthetic-binding.json text eol=lf
 docs/examples/synthetic-document.txt text eol=lf
+docs/examples/bench-*.json text eol=lf
 docs/examples/calibration-*.json text eol=lf
 docs/examples/result-folders/** text eol=lf
 docs/examples/*.vtu text eol=lf

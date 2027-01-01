@@ -1,0 +1,17 @@
+{
+  "format": "mechspc.bench-observation/1",
+  "case_id": "three-point-software-check",
+  "project_sha256": "ff12343c0e27210775e38516655149ac18d5c86915e1a54892eb98000b75137a",
+  "frame": "Synthetic local Cartesian XYZ",
+  "xyz_m": [
+    0.0051,
+    0.005,
+    0.005
+  ],
+  "ambient_K": 295.2,
+  "speed_rpm": 1999,
+  "torque_Nm": 1.01,
+  "converged": true,
+  "setup_record": "Synthetic example. No actual bench.",
+  "solver_record": "Prescribed synthetic ramp. No physical solver."
+}

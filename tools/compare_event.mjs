@@ -1,4 +1,4 @@
-// A bounded, synthetic regression for a versioned, same-event temperature binding.
+// The replay entry point only accepts simulated data. Bench review selects an explicit origin.
 // The caller supplies every file. No model is loaded or executed.
 import { Capture } from "../apps/web/app/instruments/acquisition.ts";
 import { checkStudy } from "../apps/web/app/instruments/openfoam.ts";
@@ -14,10 +14,14 @@ function label(s) {
 }
 
 export async function compareEvent(envelope, bindingText, document) {
+  return compareBoundSeries(envelope, bindingText, document, "simulated");
+}
+
+export async function compareBoundSeries(envelope, bindingText, document, origin) {
   const project = await unseal(envelope);
   if (!project?.calibration || !project.capture || !project.probes ||
-      project.capture.recording.origin !== "simulated")
-    throw Error("Expected a synthetic calibrated project and temperature history");
+      !["simulated", "serial", "gateway"].includes(origin) || project.capture.recording.origin !== origin)
+    throw Error("Expected a calibrated project with the planned origin and temperature history");
   if (new TextEncoder().encode(bindingText).length > 16384) throw Error("Oversized binding");
   const b = parseProject(bindingText);
   if (Object.keys(b).length !== keys.length || !keys.every(k => Object.hasOwn(b, k)) ||
@@ -67,7 +71,7 @@ export async function compareEvent(envelope, bindingText, document) {
       reported_K: p.value, corrected_K: corrected, measurement_u_K: combined_u,
       model_K: model, residual_K: corrected - model };
   });
-  return { format: "mechspc.event-comparison/1", synthetic: true, physical_validation: false,
+  return { format: "mechspc.event-comparison/1", synthetic: origin === "simulated", physical_validation: false,
     binding: b, producer: probes.producer, capture_sha256: calibration.capture_sha256,
     reference_sha256: calibration.source_sha256, document_sha256: c.document_sha256, rows };
 }
