@@ -41,7 +41,7 @@ The XML limit is 2 MiB of UTF-8, 32 levels, 25,000 elements, 64 attributes per e
 
 The separate [command](../tools/run_fmu.py) runs only the exact Gain, Stair and Dahlquist hashes in the [inventory manifest](../verification/fmi.json). Opening a project or inspecting metadata cannot invoke this command. The Simulink example and other archives remain inspection-only.
 
-Use an unprivileged x86-64 Ubuntu account with system Python 3.12 or 3.14, bubblewrap with user namespaces enabled, libseccomp2 and ordinary system C/C++ libraries. Supply the archives separately as described above. The runner retrieves nothing. If isolation is unavailable the operation fails. Never disable host isolation settings to run a test.
+The local reference environment uses an unprivileged x86-64 Ubuntu 26.04 account with system Python 3.14, bubblewrap 0.11.1 with user namespaces enabled, libseccomp2 and ordinary system C/C++ libraries. A hosted Ubuntu 24.04 trial with bubblewrap 0.9.0 refused network namespace setup before any model ran. Supply the archives separately as described above. The runner retrieves nothing. If isolation is unavailable the operation fails. Never disable host isolation settings to run a test.
 
 ```sh
 python3 tools/test_fmi_runtime.py
