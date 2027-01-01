@@ -5,7 +5,7 @@ The twelve milestones below organize the remaining work in [release readiness](R
 | Milestone | Evidence in this checkout | Outstanding acceptance |
 | --- | --- | --- |
 | 01 · Isolated execution | [Three pinned FMI 2.0 examples](FMI.md#isolated-execution), step response, events, reset and decay | Additional producers, target platforms and independent isolation review |
-| 02 · Synchronization | [Simulated event binding](EVENT_COMPARISON.md) | Replay a clocked input against an isolated model with a declared gap policy and independent reference |
+| 02 · Synchronization | [Clocked synthetic replay](TWIN_REPLAY.md) with a declared gap policy and independent readback | Physical timing, sensor placement, unit mappings and measured residuals |
 | 03 · Exchange | [Result inventories](RESULT_FOLDERS.md), probes and fields | Named solver columns, units, provenance and producer readback |
 | 04 · Validation | [Steady transport](TRANSPORT.md) and synthetic residuals | Time refinement and predeclared bench comparison with measured uncertainty |
 | 05 · Acquisition | [Recovery](RECORDINGS.md), timing and [calibration](CALIBRATION.md) | Sustained load, storage faults, independent clocks and traceable calibration |

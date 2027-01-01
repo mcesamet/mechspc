@@ -79,8 +79,9 @@ def compare(result, expected, tolerance):
     return error
 
 
-def execute(path, samples=None, step_us=20000):
+def execute(path, samples=None, step_us=20000, *, expected_archive=None):
     name, model, binary = prepare(path)
+    require(expected_archive is None or expected_archive == model["archive_sha256"], "Model revision mismatch")
     request, expected, tolerance = plan(name, model, samples, step_us)
     result = invoke(binary, request)
     error = compare(result, expected, tolerance)

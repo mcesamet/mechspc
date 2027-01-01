@@ -1,0 +1,76 @@
+{
+  "format": "mechspc.twin-replay/1",
+  "plan_sha256": "247a6ecc5bca776f8e8ce98cff73f95bc3b5615c290906fa88b9f2dd942035e1",
+  "interval_seq": [
+    1,
+    1,
+    2,
+    2
+  ],
+  "output_u": [
+    1.25,
+    1.25,
+    1.25,
+    1.25,
+    1.25
+  ],
+  "physical_validation": false,
+  "run": {
+    "continuous": null,
+    "format": "mechspc.fmi-run/1",
+    "profile": "Gain.fmu",
+    "model": "Modelica.Blocks.Math.Gain",
+    "archive_sha256": "4b485503964f589b248082b5f467ada2d5dccd74d18ac29ec8b6a5bba03d310f",
+    "binary_sha256": "d2326a05c4e074130de630c578216c984b3284904ba8925b9f7be9f64ab755af",
+    "xml_sha256": "06230510f4272b3939b5e99eb4b697419142b9ecefd66d4f47db12ade032ea00",
+    "output": "y",
+    "request": {
+      "guid": "{48d7bb74-10dc-47ea-9456-e8ac1da39915}",
+      "count": 4,
+      "step_us": 500,
+      "input": 0,
+      "output": 1,
+      "integer": false,
+      "parameters": [
+        [
+          2,
+          2.5
+        ]
+      ],
+      "values": [
+        -0.25,
+        -0.25,
+        0.75,
+        0.75
+      ]
+    },
+    "times_us": [
+      0,
+      500,
+      1000,
+      1500,
+      2000
+    ],
+    "observed": [
+      -0.625,
+      -0.625,
+      -0.625,
+      1.875,
+      1.875
+    ],
+    "reference": [
+      -0.625,
+      -0.625,
+      -0.625,
+      1.875,
+      1.875
+    ],
+    "reset_equal": true,
+    "missing_port_units": [
+      "u",
+      "y"
+    ],
+    "max_abs_error": 0.0,
+    "tolerance": 1e-10
+  }
+}

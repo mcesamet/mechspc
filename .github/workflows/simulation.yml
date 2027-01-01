@@ -10,8 +10,13 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Test the host contract
-        run: python3 tools/test_fmi_runtime.py
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+      - name: Test the host contract and replay readback
+        run: |
+          python3 tools/test_fmi_runtime.py
+          python3 tools/test_twin.py
       - name: Install the Linux process boundary
         run: |
           sudo apt-get update -qq
@@ -26,6 +31,12 @@ jobs:
           curl --proto '=https' -fsSL --retry 3 --max-filesize 1048576 -o Gain.fmu https://raw.githubusercontent.com/OpenModelica/OMSimulator/d932f88086ed5e03922e637a210f705fd7a5af1a/testsuite/tests/resources/LinearTransformation/resources/Gain.fmu
       - name: Run signed step, timed counter and decay with reset
         run: python3 tools/check_fmi_runtime.py "$RUNNER_TEMP"
+      - name: Replay a frozen project and independently check every tick
+        run: |
+          source_files=(docs/examples/synthetic-event.mechspc docs/examples/synthetic-binding.json docs/examples/synthetic-document.txt)
+          node tools/twin_plan.mjs "${source_files[@]}" --write "$RUNNER_TEMP/plan.json"
+          python3 tools/run_twin.py "$RUNNER_TEMP/plan.json" --model "$RUNNER_TEMP/Gain.fmu" --approve 247a6ecc5bca776f8e8ce98cff73f95bc3b5615c290906fa88b9f2dd942035e1 > "$RUNNER_TEMP/replay.json"
+          node tools/twin_plan.mjs "${source_files[@]}" --verify "$RUNNER_TEMP/replay.json"
   coupled:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

@@ -17,7 +17,11 @@
   {
     "file": "Gain.fmu",
     "sha256": "4b485503964f589b248082b5f467ada2d5dccd74d18ac29ec8b6a5bba03d310f",
-    "variables": 3
+    "variables": 3,
+    "binary_sha256": "d2326a05c4e074130de630c578216c984b3284904ba8925b9f7be9f64ab755af",
+    "xml_sha256": "06230510f4272b3939b5e99eb4b697419142b9ecefd66d4f47db12ade032ea00",
+    "model": "Modelica.Blocks.Math.Gain",
+    "guid": "{48d7bb74-10dc-47ea-9456-e8ac1da39915}"
   },
   {
     "file": "Resource.fmu",
