@@ -6,3 +6,5 @@ docs/examples/calibration-*.json text eol=lf
 docs/examples/result-folders/** text eol=lf
 docs/examples/*.vtu text eol=lf
 docs/examples/openfoam/** text eol=lf
+docs/examples/su2-*.csv -text whitespace=-blank-at-eol
+docs/examples/probe-history.csv text eol=lf

@@ -102,6 +102,8 @@ For a local live run, choose **Follow gateway** and select the recorder’s `.nd
 
 Inspect [FMI 2.0 Co-Simulation metadata](docs/FMI.md) offline before mapping signals. The reader reports missing port units and never runs the model. A separate [isolated runner](docs/FMI.md#isolated-execution) exercises three pinned examples on Linux. [Replay a frozen signal](docs/TWIN_REPLAY.md) and check the result independently. Track the [twelve release milestones](docs/MILESTONES.md).
 
+[Inspect solver history CSV](docs/SOLVER_HISTORY.md), compare 153 SU2 conduction nodes with an exact solution or check a temperature probe table with missing samples.
+
 [Inspect a local simulation folder](docs/RESULT_FOLDERS.md) with a single-region uniform field example or a named VTK multiblock assembly. Reproduce [pipe-flow and conduction checks](docs/TRANSPORT.md) or a [synthetic same-event temperature comparison](docs/EVENT_COMPARISON.md) offline. SimScale export qualification and physical model validation remain open.
 
 [Review a temperature calibration](docs/CALIBRATION.md) on a frozen capture. Check the document locally, inspect the validity interval and covariance for each accepted reading, then save a version 5 project with a reference. The original observations stay intact. The example uses synthetic data and does not establish traceability.

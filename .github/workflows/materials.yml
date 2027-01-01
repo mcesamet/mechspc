@@ -66,7 +66,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --experimental-strip-types tools/provider_check.mjs
-      - run: node --experimental-strip-types --test tools/test_acquisition.mjs tools/test_project.mjs tools/test_calibration.mjs tools/test_event.mjs
+      - run: node --experimental-strip-types --test tools/test_acquisition.mjs tools/test_project.mjs tools/test_calibration.mjs tools/test_event.mjs tools/test_solver_history.mjs
       - name: Verify architecture map and portable example
         run: |
           node --experimental-strip-types tools/architecture.mjs

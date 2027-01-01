@@ -6,7 +6,7 @@ The twelve milestones below organize the remaining work in [release readiness](R
 | --- | --- | --- |
 | 01 · Isolated execution | [Three pinned FMI 2.0 examples](FMI.md#isolated-execution), step response, events, reset and decay | Additional producers, target platforms and independent isolation review |
 | 02 · Synchronization | [Clocked synthetic replay](TWIN_REPLAY.md) with a declared gap policy and independent readback | Physical timing, sensor placement, unit mappings and measured residuals |
-| 03 · Exchange | [Result inventories](RESULT_FOLDERS.md), probes and fields | Named solver columns, units, provenance and producer readback |
+| 03 · Exchange | [Result inventories](RESULT_FOLDERS.md), probes, fields and [SU2 history and readback](SOLVER_HISTORY.md) | Original SimScale, Fluent and COMSOL transfers with producer evidence |
 | 04 · Validation | [Steady transport](TRANSPORT.md) and synthetic residuals | Time refinement and predeclared bench comparison with measured uncertainty |
 | 05 · Acquisition | [Recovery](RECORDINGS.md), timing and [calibration](CALIBRATION.md) | Sustained load, storage faults, independent clocks and traceable calibration |
 | 06 · Hardware in the loop | Read-only [industrial adapters](INDUSTRIAL.md) | Deadline, loss and fault handling on an isolated rig |

@@ -189,3 +189,9 @@
 .calibration dt { font-size: 13px; }
 .calibration dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .calibration input[type=range] { display: block; width: 100%; }
+
+.solver-history { overflow-wrap: anywhere; }
+.solver-history .history-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+.solver-history .history-columns label { display: grid; gap: 6px; min-width: 0; }
+.solver-history select { min-width: 0; width: 100%; }
+.solver-history button { margin: 8px 10px 0 0; }
