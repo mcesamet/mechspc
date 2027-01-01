@@ -1,0 +1,37 @@
+{
+  "format": "mechspc.calibration/2",
+  "id": "SYNTHETIC-001",
+  "device": "synthetic-bench",
+  "channel": "jacket",
+  "quantity": "temperature",
+  "unit": "K",
+  "laboratory": "Synthetic fixture only",
+  "traceability": "None - synthetic arithmetic exercise",
+  "document_sha256": "e9bd76e0774cfd4b0f6ed3c2cfd2612ea54b918e1bfd161084af0e4278a728fc",
+  "issued_us": 1799999998000000,
+  "valid_from_us": 1799999999000000,
+  "valid_until_us": 1800000001000000,
+  "minimum": 280,
+  "maximum": 330,
+  "model": "piecewise-linear",
+  "reading_u": "independent-of-knots",
+  "correlation_basis": "Independent inputs by construction in this fixture",
+  "knot_correlation": 0,
+  "knots": [
+    {
+      "x": 280,
+      "correction": -0.5,
+      "u": 0.4
+    },
+    {
+      "x": 320,
+      "correction": 0,
+      "u": 0.2
+    },
+    {
+      "x": 330,
+      "correction": 0.5,
+      "u": 0.25
+    }
+  ]
+}

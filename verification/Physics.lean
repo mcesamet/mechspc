@@ -234,3 +234,24 @@ theorem splitPayload (kbps a b : Rat) :
   grind
 
 end Physics
+
+namespace Physics
+
+-- Fractions are computed from fixed knot abscissas by the caller.
+def curveTemperature (x a b w : Rat) := x + (1-w)*a + w*b
+
+theorem blendCorrected (x a b w : Rat) :
+    curveTemperature x a b w = (1-w)*(x+a) + w*(x+b) := by
+  unfold curveTemperature
+  grind
+
+def curveVariance (u slope a b w r : Rat) :=
+  (slope*u)^2 + ((1-w)*a)^2 + (w*b)^2 + 2*r*(1-w)*w*a*b
+
+theorem blendStable (u slope a b w r : Rat) :
+    curveVariance u slope a b w r =
+      (slope*u)^2 + ((1-w)*a - w*b)^2 + 2*(1+r)*(1-w)*w*a*b := by
+  unfold curveVariance
+  grind
+
+end Physics

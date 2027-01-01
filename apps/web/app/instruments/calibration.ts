@@ -1,3 +1,4 @@
+import { interpolate, interval, validateCurve, type Curve } from "./curve.ts";
 import { strictJson } from "../strictJson.mjs";
 import { attachment, Capture, type Attachment, type Point } from "./acquisition.ts";
 
@@ -6,7 +7,7 @@ import { attachment, Capture, type Attachment, type Point } from "./acquisition.
 export const referenceLimit = 16_384;
 export const documentLimit = 16_000_000;
 export type Certificate = {
-  format: "mechspc.calibration/1";
+  correlation_basis: string;
   id: string;
   device: string;
   channel: string;
@@ -20,6 +21,8 @@ export type Certificate = {
   valid_until_us: number;
   minimum: number;
   maximum: number;
+} & (Curve | {
+  format: "mechspc.calibration/1";
   model: "additive";
   correction: number;
   uncertainty: number;
@@ -27,8 +30,7 @@ export type Certificate = {
   k: number;
   reading_u: "excludes-correction";
   correlation: number;
-  correlation_basis: string;
-};
+});
 export type Calibration = {
   source: string;
   source_sha256: string;
@@ -39,6 +41,8 @@ const bytes = new TextEncoder();
 const keys = ("format id device channel quantity unit laboratory traceability document_sha256 " +
   "issued_us valid_from_us valid_until_us minimum maximum model correction uncertainty kind k " +
   "reading_u correlation correlation_basis").split(" ");
+const curveKeys = keys.filter(k => !["correction", "uncertainty", "kind", "k", "correlation"].includes(k))
+  .concat("knots", "knot_correlation");
 function exact(x: unknown, fields: string[]) {
   return !!x && typeof x === "object" && !Array.isArray(x) &&
     Object.keys(x).length === fields.length && fields.every(f => Object.hasOwn(x, f));
@@ -52,19 +56,25 @@ export function certificate(source: string): Certificate {
   if (typeof source !== "string" || bytes.encode(source).length > referenceLimit)
     throw Error("Expected a calibration reference up to 16 KiB");
   const c: Certificate = strictJson(source, "calibration");
-  if (!exact(c, keys) || c.format !== "mechspc.calibration/1" ||
+  if (!exact(c, c?.model === "piecewise-linear" ? curveKeys : keys) ||
       ![c.id, c.device, c.channel].every(s => label(s)) ||
       ![c.laboratory, c.traceability, c.correlation_basis].every(s => label(s, 256)) ||
       typeof c.document_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(c.document_sha256))
     throw Error("Invalid calibration identity, traceability, digest or fields");
-  if (c.quantity !== "temperature" || c.unit !== "K" || c.model !== "additive" ||
-      ![c.minimum, c.maximum, c.correction].every(v => Number.isFinite(v) && Math.abs(v) <= 1e6) ||
-      c.minimum < 0 || c.maximum <= c.minimum || c.minimum + c.correction < 0)
-    throw Error("Expected an additive temperature correction over a valid kelvin range");
+  if (c.quantity !== "temperature" || c.unit !== "K" ||
+      ![c.minimum, c.maximum].every(v => Number.isFinite(v) && Math.abs(v) <= 1e6) ||
+      c.minimum < 0 || c.maximum <= c.minimum)
+    throw Error("Expected a valid kelvin range");
   if (![c.issued_us, c.valid_from_us, c.valid_until_us].every(Number.isSafeInteger) ||
       c.issued_us < 0 || c.issued_us > c.valid_from_us || c.valid_from_us >= c.valid_until_us)
     throw Error("Invalid issue or validity interval (UTC microseconds)");
-  if (c.reading_u !== "excludes-correction" ||
+  if (c.model === "piecewise-linear") {
+    validateCurve(c);
+    return c;
+  }
+  if (c.format !== "mechspc.calibration/1" || c.model !== "additive" ||
+      !Number.isFinite(c.correction) || Math.abs(c.correction) > 1e6 || c.minimum + c.correction < 0 ||
+      c.reading_u !== "excludes-correction" ||
       !Number.isFinite(c.uncertainty) || c.uncertainty < 1e-12 || c.uncertainty > 1e6 ||
       !Number.isFinite(c.k) || !(c.kind === "standard" ? c.k === 1 :
         c.kind === "expanded" && c.k > 1 && c.k <= 100) ||
@@ -95,6 +105,7 @@ export async function documentMatches(c: Certificate, data: ArrayBuffer) {
 
 // Evaluate variance in a non-cancelling form near anticorrelation.
 export function propagate(value: number, u: number, c: Certificate) {
+  if (c.model === "piecewise-linear") return interpolate(value, u, c);
   const b = c.uncertainty / c.k;
   const covariance = u * b * c.correlation;
   const variance = c.correlation < 0
@@ -113,6 +124,7 @@ function assess(p: Point, c: Certificate) {
   if (lo < c.valid_from_us || hi >= c.valid_until_us) return "ambiguous-time";
   if (p.value < c.minimum || p.value > c.maximum) return "out-of-range";
   if (p.u === undefined || p.u < 1e-12 || p.u > 1e6) return "unsupported-reading-uncertainty";
+  if (c.model === "piecewise-linear" && interval(p.value, p.u, c.knots) < 1) return "ambiguous-segment";
   return "applicable";
 }
 
@@ -135,7 +147,7 @@ export function review(capture: Attachment, c: Certificate, document: "unchecked
     return { seq: p.seq, reported: p.value, unit: p.unit, label: p.calibration, reading_u: p.u,
       utc_us: p.utc_us, uncertainty_us: p.uncertainty_us, status, result };
   });
-  return { format: "mechspc.calibration-review/1", solver: "calibration-1",
+  return { format: "mechspc.calibration-review/1", solver: c.model === "piecewise-linear" ? "curve-1" : "calibration-1",
     origin: recording.origin, document, issues, expected_channels: recording.expected_channels,
     observed_channels: run.channels.size, evaluated: rows.filter(r => r.result).length, rows };
 }

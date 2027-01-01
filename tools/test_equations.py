@@ -65,6 +65,13 @@ class RegisterTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             validate(self.data)
 
+    def test_missing_curve_sensitivity(self):
+        variance = next(e for e in self.data["equations"] if e["definition"] == "curveVariance")
+        variance["expression_si"] = "readingU*readingU"
+        variance["inputs"] = ["readingU"]
+        with self.assertRaises(AssertionError):
+            validate(self.data)
+
     def test_missing_proof(self):
         self.data["equations"][0]["theorem"] = "nonexistent"
         with self.assertRaises(AssertionError):

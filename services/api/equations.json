@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "lean_version": "4.37.1",
-  "revision": "feae6efa092a4b70c9c55d0dd1afbc9570cfa174ca5d59676b2a25a262ab9b10",
+  "revision": "4a5f95fd56571692fcc59592ec3a84973a42b66d216faccf650474f2023657ab",
   "variables": {
     "f": {
       "name": "Frequency",
@@ -233,6 +233,55 @@
       "unit": "1",
       "to_si": "1",
       "limits": "Strictly between -1 and 1"
+    },
+    "lowT": {
+      "name": "Lower temperature knot",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "0 to 1e6 with at least 1e-6 between knots"
+    },
+    "highT": {
+      "name": "Upper temperature knot",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "0 to 1e6 with at least 1e-6 between knots"
+    },
+    "lowCorrection": {
+      "name": "Lower signed correction",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "Magnitude at most 1e6 and increasing corrected values"
+    },
+    "highCorrection": {
+      "name": "Upper signed correction",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "Magnitude at most 1e6 and increasing corrected values"
+    },
+    "lowU": {
+      "name": "Lower correction standard uncertainty",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "1e-12 to 1e6"
+    },
+    "highU": {
+      "name": "Upper correction standard uncertainty",
+      "si": "K",
+      "unit": "K",
+      "to_si": "1",
+      "limits": "1e-12 to 1e6"
+    },
+    "knotCorr": {
+      "name": "Common correlation of knot corrections",
+      "si": "1",
+      "unit": "1",
+      "to_si": "1",
+      "limits": "Greater than −1/(N−1) and less than 1 for N knots"
     }
   },
   "constants": {
@@ -867,6 +916,76 @@
       "fixture": "verification/calibration.csv",
       "fixture_column": 8,
       "test": "tools/test_calibration.mjs#checkCalibrationVectors"
+    },
+    {
+      "id": "curve.corrected",
+      "version": 1,
+      "name": "Segment-corrected temperature",
+      "domain": "Instruments",
+      "owner_role": "Instrumentation maintainer",
+      "reviewer": null,
+      "review_record": null,
+      "solver": "curve-1",
+      "implementation": "apps/web/app/instruments/curve.ts#interpolate",
+      "reference": "docs/CALIBRATION.md",
+      "expression_si": "reported+(1-((reported-lowT)/(highT-lowT)))*lowCorrection+((reported-lowT)/(highT-lowT))*highCorrection",
+      "latex": "T_c=T+(1-w)C_0+w C_1",
+      "inputs": [
+        "reported",
+        "lowT",
+        "highT",
+        "lowCorrection",
+        "highCorrection"
+      ],
+      "output": {
+        "field": "curve.corrected",
+        "si": "K",
+        "unit": "K",
+        "to_si": "1"
+      },
+      "assumptions": "Fixed abscissas, linear segment, independent reading, first-order propagation, common knot correlation. No extrapolation or physical approval.",
+      "definition": "curveTemperature",
+      "theorem": "blendCorrected",
+      "fixture": "verification/curve.csv",
+      "fixture_column": 10,
+      "test": "tools/test_curve.mjs#checkCurveVectors"
+    },
+    {
+      "id": "curve.variance",
+      "version": 1,
+      "name": "Segment temperature variance",
+      "domain": "Instruments",
+      "owner_role": "Instrumentation maintainer",
+      "reviewer": null,
+      "review_record": null,
+      "solver": "curve-1",
+      "implementation": "apps/web/app/instruments/curve.ts#interpolate",
+      "reference": "docs/CALIBRATION.md",
+      "expression_si": "(1+(highCorrection-lowCorrection)/(highT-lowT))*(1+(highCorrection-lowCorrection)/(highT-lowT))*readingU*readingU+((1-((reported-lowT)/(highT-lowT)))*lowU)*((1-((reported-lowT)/(highT-lowT)))*lowU)+(((reported-lowT)/(highT-lowT))*highU)*(((reported-lowT)/(highT-lowT))*highU)+2*knotCorr*((1-((reported-lowT)/(highT-lowT)))*lowU)*(((reported-lowT)/(highT-lowT))*highU)",
+      "latex": "u_c^2=(s u)^2+[(1-w)u_0]^2+(w u_1)^2+2r(1-w)wu_0u_1",
+      "inputs": [
+        "reported",
+        "lowT",
+        "highT",
+        "lowCorrection",
+        "highCorrection",
+        "readingU",
+        "lowU",
+        "highU",
+        "knotCorr"
+      ],
+      "output": {
+        "field": "curve.variance",
+        "si": "K²",
+        "unit": "K²",
+        "to_si": "1"
+      },
+      "assumptions": "Fixed abscissas, linear segment, independent reading, first-order propagation, common knot correlation. No extrapolation or physical approval.",
+      "definition": "curveVariance",
+      "theorem": "blendStable",
+      "fixture": "verification/curve.csv",
+      "fixture_column": 11,
+      "test": "tools/test_curve.mjs#checkCurveVectors"
     }
   ]
 }

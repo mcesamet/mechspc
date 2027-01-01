@@ -95,12 +95,14 @@ function Review({ capture, linked, onLink }: Props) {
           row.utc_us + " ± " + row.uncertainty_us + " µs UTC"}</p>
         <dl>
           <div><dt>Reported</dt><dd>{row.reported} {row.unit}</dd></div>
-          <div><dt>Signed correction</dt><dd>{c.correction} K</dd></div>
+          <div><dt>Signed correction</dt><dd>{c.model === "additive" ? c.correction + " K" : result && "correction" in result ? result.correction + " K" : "Withheld"}</dd></div>
           <div><dt>Corrected</dt><dd>{result ? result.corrected + " K" : "Withheld"}</dd></div>
           <div><dt>Combined standard uncertainty</dt><dd>{result ? Number(result.combined_u.toPrecision(4)) + " K" : "Withheld"}</dd></div>
         </dl>
-        <p>Reading u {row.reading_u ?? "unknown"} {row.unit} · {c.kind} uncertainty {c.uncertainty} K
-          · k = {c.k} · correlation {c.correlation} · {c.correlation_basis}</p>
+        <p>Reading u {row.reading_u ?? "unknown"} {row.unit} · {c.model === "additive"
+          ? <>{c.kind} uncertainty {c.uncertainty} K · k = {c.k} · correlation {c.correlation}</>
+          : <>Linear segments · {c.knots.length} knots · knot correlation {c.knot_correlation}
+            {result && "slope" in result && <> · slope {result.slope}</>}</>} · {c.correlation_basis}</p>
       </>}
       <details><summary>Reference, digests and selected inputs</summary>
         <pre>{JSON.stringify({ reference: c, source_sha256: link.source_sha256,

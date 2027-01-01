@@ -14,7 +14,9 @@ REGISTER = ROOT / "services/api/equations.json"
 PHYSICS = "crates/core/tests/physics.csv"
 THERMAL = "verification/thermal.csv"
 CALIBRATION = "verification/calibration.csv"
+CURVE = "verification/curve.csv"
 SOURCES = (
+    CURVE, "verification/CurveVectors.lean", "apps/web/app/instruments/curve.ts", "tools/test_curve.mjs",
     CALIBRATION, "verification/CalibrationVectors.lean", "apps/web/app/instruments/calibration.ts",
     "tools/test_calibration.mjs",
     "crates/core/src/units.rs", "crates/core/tests/precision.csv", "tools/precision.py",
@@ -75,6 +77,9 @@ def vectors(path, columns, minimum):
 
 
 def inputs(path, row):
+    if path == CURVE:
+        keys = "reported lowT highT lowCorrection highCorrection readingU lowU highU knotCorr"
+        return dict(zip(keys.split(), row[:9], strict=True))
     if path == CALIBRATION:
         keys = "reported correction readingU statedU coverage corr"
         return dict(zip(keys.split(), row[:6], strict=True))
@@ -96,9 +101,10 @@ def validate(data):
     assert len({e["output"]["field"] for e in items}) == len(items)
     assert data["evidence"]["fixture"] == PHYSICS
     fixtures = {PHYSICS: vectors(PHYSICS, 30, 4), THERMAL: vectors(THERMAL, 16, 5),
-                CALIBRATION: vectors(CALIBRATION, 8, 5)}
+                CALIBRATION: vectors(CALIBRATION, 8, 5), CURVE: vectors(CURVE, 11, 5)}
     expected = {(PHYSICS, i) for i in range(15, 31)} | {(THERMAL, i) for i in range(14, 17)}
     expected.update((CALIBRATION, i) for i in (7, 8))
+    expected.update((CURVE, i) for i in (10, 11))
     assert len(items) == len(expected)
     assert {(e.get("fixture", PHYSICS), e["fixture_column"]) for e in items} == expected
     for e in items:
@@ -113,9 +119,9 @@ def validate(data):
             assert re.search(rf"^{kind} {re.escape(e[key])}\b", proof, re.M), e["id"]
         path, symbol = e["implementation"].split("#")
         fixture = e.get("fixture", PHYSICS)
-        keyword = {THERMAL: "def", CALIBRATION: "function"}.get(fixture, "fn")
+        keyword = {THERMAL: "def", CALIBRATION: "function", CURVE: "function"}.get(fixture, "fn")
         assert path in SOURCES and f"{keyword} {symbol}(" in (ROOT / path).read_text()
-        if fixture in (THERMAL, CALIBRATION):
+        if fixture in (THERMAL, CALIBRATION, CURVE):
             test, function = e["test"].split("#")
             assert test in SOURCES and f"{keyword} {function}(" in (ROOT / test).read_text()
         tree = ast.parse(e["expression_si"], mode="eval").body

@@ -18,4 +18,6 @@ lake env lean --run verification/ThermalVectors.lean > "$scratch"
 diff -u verification/thermal.csv "$scratch"
 lake env lean --run verification/CalibrationVectors.lean > "$scratch"
 diff -u verification/calibration.csv "$scratch"
+lake env lean --run verification/CurveVectors.lean > "$scratch"
+diff -u verification/curve.csv "$scratch"
 echo 'Lean proofs replayed and reference vectors reproduced'

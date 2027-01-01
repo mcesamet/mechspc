@@ -1,6 +1,6 @@
 # Temperature calibration review
 
-Use **Instruments** to evaluate one signed correction on one channel of a frozen project capture. The review uses the accepted source observations, independent of the plot window or replay speed. It never replaces a value in the recording, the timing evidence, a comparison or a model input. The camera bench has a [different zero and scale model](CAMERA.md).
+Use **Instruments** to evaluate an additive or piecewise linear correction on one channel of a frozen project capture. The review uses the accepted source observations, independent of the plot window or replay speed. It never replaces a value in the recording, the timing evidence, a comparison or a model input. The camera bench has a [different zero and scale model](CAMERA.md).
 
 ## Reproduce the synthetic example
 
@@ -18,6 +18,8 @@ node --test tools/test_calibration.mjs
 Omit `--certificate` for an unchecked report. A supplied mismatching file fails the command. Add `--review calibration-review.json` with the document to compare the downloaded review field by field against a fresh calculation. Inspect the issues, evaluated count and per-row statuses even on success. The checker also accepts a timing verification and `--grid`. A [run receipt](RECORDINGS.md) separately compares the captured packet sequence. It makes no calibration claim.
 
 ## Reference contract
+
+The following table covers the additive reference. See [piecewise linear calibration](#piecewise-linear-calibration) for segmented corrections.
 
 The closed `mechspc.calibration/1` JSON object is UTF-8 without a BOM, at most 16 KiB. All keys in the example are required. Duplicate and unknown fields are errors. Select a separate nonempty document up to 16 MB. Its bytes are hashed locally without opening it in a viewer. No embedded path or link is followed.
 
@@ -43,3 +45,15 @@ The synthetic inputs give b = 0.8/2 = 0.4 K, a = 0.3 K and r = 0. Variance is 0.
 Calculations use binary64 without intermediate display rounding. The summary shows combined uncertainty to at most four significant digits. The expanded input view and JSON retain the calculated numbers for reproducibility. Display digits are not a claim about resolution. No model discrepancy, drift, response lag, positioning, timing-to-temperature conversion or unreported source of uncertainty is added.
 
 The [equation register](VERIFICATION.md#equation-register) covers the corrected temperature and variance. Lean proves the signed correction can be reversed over rationals and the two variance expressions agree. The five [vectors](../verification/calibration.csv) contain x, C, a, U, k, r, y and variance. Tests compare the production calculation and square root to these cases. Neither the proof nor these synthetic checks approve a certificate, sensor or engineering decision.
+
+## Piecewise linear calibration
+
+Use [the curve example](examples/calibration-curve.json) in place of the additive reference with the same four readings and synthetic document. The reference version changes to `mechspc.calibration/2`. The [project envelope](PROJECTS.md) remains version 5. Older clients that support only additive references reject this reference. The reference text, capture and document checks follow the same rules.
+
+The version 2 model is `piecewise-linear`. Replace the additive fields correction, kind, uncertainty, k and correlation with knots and knot_correlation. Keep the shared identity, validity, units, range and correlation basis. Set reading_u to `independent-of-knots`. A knot has fixed reported temperature x, signed correction and standard correction uncertainty u, all in kelvin. Supply 2–64 strictly increasing knots spanning the declared range with at least 10⁻⁶ K separation. Corrected temperatures must increase, remain nonnegative and have segment slopes from 10⁻⁶ to 10⁶. All N knot errors share the same correlation r, strictly between −1/(N−1) and 1. This excludes singular or indefinite equicorrelation matrices. A different covariance structure needs separate analysis.
+
+For an observation x within a single segment [a,b], set w = (x−a)/(b−a). Apply (1−w)C₀ + wC₁ and use sensitivity s = 1 + (C₁−C₀)/(b−a). With reading standard uncertainty u independent of both knots, let A = (1−w)u₀ and B = wu₁. The first-order combined variance is (s u)² + A² + B² + 2rAB. The [implementation](../apps/web/app/instruments/curve.ts) uses (A−B)² + 2(1+r)AB for the last three terms when r is negative. No division by the number of readings is justified for a shared correction.
+
+Require the whole interval x ± u to fit inside one segment. A crossing or reading directly on a knot is withheld as **ambiguous-segment**. This one-standard-uncertainty screen is a local approximation. It does not bound distribution tails or uncertainty in knot positions. There is no extrapolation. In the fixture, 300 K becomes 299.75 K with slope 1.0125. The 280 and 320 K observations lie on knots and the 321 K observation uses the second segment.
+
+[Five exact cases](../verification/curve.csv) exercise the production calculation. [Lean](../verification/CurveVectors.lean) constructs rational values for reading, lower and upper knot positions, corrections, reading standard uncertainty, two knot standard uncertainties, common correlation, corrected temperature and variance. The identities establish equivalent representations of the blend and variance. Neither verifies an actual correction curve or instrument.

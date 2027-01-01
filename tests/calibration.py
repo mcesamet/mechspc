@@ -85,6 +85,16 @@ with sync_playwright() as pw:
     doc.set_input_files(examples / "synthetic-document.txt")
     expect(panel).to_contain_text("3 of 4 readings evaluated")
     assert report == json.loads(download("Download calibration review"))
+    panel.get_by_label("Calibration reference (JSON)").set_input_files(examples / "calibration-curve.json")
+    expect(panel).to_contain_text("Linear segments")
+    expect(panel).to_contain_text("unverified-document")
+    doc.set_input_files(examples / "synthetic-document.txt")
+    expect(panel).to_contain_text("2 of 4 readings evaluated")
+    expect(panel).to_contain_text("slope 1.0125")
+    panel.get_by_role("slider").press("ArrowRight")
+    expect(panel).to_contain_text("ambiguous-segment")
+    curve = json.loads(download("Download calibration review"))
+    assert curve["solver"] == "curve-1" and curve["rows"][0]["result"]["corrected"] == 299.75
     click("Replace capture and clear calibration")
     expect(panel).to_contain_text("no reference")
     assert not errors, errors

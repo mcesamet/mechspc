@@ -8,7 +8,7 @@ Compare a low-cost camera spacer against a thermal tolerance, inspect a glass wi
 
 [Thermal simulation](docs/SIMULATION.md) · [MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
-Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 21 registered outputs link SI expressions to Rust, Python and TypeScript calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
+Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 23 registered outputs link SI expressions to Rust, Python and TypeScript calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
 
 ## System architecture
 
@@ -101,6 +101,8 @@ python -m tools.industrial docs/examples/industrial.json --verify-archive instru
 For a local live run, choose **Follow gateway** and select the recorder’s `.ndjson` stream in a supported browser. The alignment indicator waits for all configured channels.
 
 Inspect [FMI 2.0 Co-Simulation metadata](docs/FMI.md) offline before mapping signals. The reader reports missing port units and never runs the model. A separate [isolated runner](docs/FMI.md#isolated-execution) exercises three pinned examples on Linux. [Replay a frozen signal](docs/TWIN_REPLAY.md) and check the result independently. Track the [twelve release milestones](docs/MILESTONES.md).
+
+[Review additive or segmented temperature corrections](docs/CALIBRATION.md) against frozen observations and independently checked reference bytes.
 
 [Recover a verified recording prefix](docs/RECORDINGS.md#recover-an-interrupted-prefix-to-a-new-file) to a separate file or reproduce the million-packet offline benchmark.
 
