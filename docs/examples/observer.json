@@ -1,0 +1,40 @@
+{
+  "format": "mechspc.observer-trace/1",
+  "plan": {
+    "cycles": 3,
+    "period_us": 20000,
+    "deadline_us": 16000,
+    "max_age_us": 10000,
+    "max_radius_us": 10,
+    "watchdog_us": 32000
+  },
+  "events": [
+    {
+      "kind": "frame",
+      "seq": 0,
+      "sample_us": 1000,
+      "radius_us": 5,
+      "at_us": 1200,
+      "quality": true,
+      "interlock": true
+    },
+    {
+      "kind": "frame",
+      "seq": 1,
+      "sample_us": 21000,
+      "radius_us": 5,
+      "at_us": 21200,
+      "quality": true,
+      "interlock": true
+    },
+    {
+      "kind": "frame",
+      "seq": 2,
+      "sample_us": 41000,
+      "radius_us": 5,
+      "at_us": 41200,
+      "quality": true,
+      "interlock": true
+    }
+  ]
+}

@@ -9,7 +9,7 @@ The twelve milestones below organize the remaining work in [release readiness](R
 | 03 · Exchange | [Result inventories](RESULT_FOLDERS.md), probes, fields and [SU2 history and readback](SOLVER_HISTORY.md) | Original SimScale, Fluent and COMSOL transfers with producer evidence |
 | 04 · Validation | [Steady and transient transport](TRANSPORT.md) and [predeclared comparison](BENCH.md) | Independent setup, convergence, calibration and measured uncertainty evidence |
 | 05 · Acquisition | [Million-packet readback and injected storage faults](RECORDINGS.md), timing and [piecewise calibration](CALIBRATION.md#piecewise-linear-calibration) | Physical load and power loss, independent clocks and traceable calibration |
-| 06 · Hardware in the loop | Read-only [industrial adapters](INDUSTRIAL.md) | Deadline, loss and fault handling on an isolated rig |
+| 06 · Hardware in the loop | Read-only [industrial adapters](INDUSTRIAL.md) and [deadline observer](OBSERVER.md) | Deadline, loss and fault handling on an isolated rig |
 | 07 · Analysis | [MCP tools](MCP.md) | Scoped instrument summaries and opt-in model proposals with consent and retention evidence |
 | 08 · Protection | Trusted local deployment | Independent review of isolation, revocation, permissions and safe fault responses |
 | 09 · Compatibility | Individual transfer checks | Reproducible platform, format and rate measurements with explicit limitations |

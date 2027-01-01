@@ -10,6 +10,7 @@ fi
 lake build
 lake env leanchecker Physics
 lake env leanchecker Timing
+lake env leanchecker Observer
 scratch=$(mktemp)
 trap 'rm -f "$scratch"' EXIT
 lake env lean --run verification/Vectors.lean > "$scratch"

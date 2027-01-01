@@ -104,6 +104,8 @@ Inspect [FMI 2.0 Co-Simulation metadata](docs/FMI.md) offline before mapping sig
 
 [Review additive or segmented temperature corrections](docs/CALIBRATION.md) against frozen observations and independently checked reference bytes.
 
+[Review a hardware-in-the-loop timing trace](docs/OBSERVER.md) with the standalone Rust observer or measure a two-thread shadow run. No device commands are issued.
+
 [Recover a verified recording prefix](docs/RECORDINGS.md#recover-an-interrupted-prefix-to-a-new-file) to a separate file or reproduce the million-packet offline benchmark.
 
 [Inspect solver history CSV](docs/SOLVER_HISTORY.md), compare 153 SU2 conduction nodes with an exact solution or check a temperature probe table with missing samples.

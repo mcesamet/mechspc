@@ -1,5 +1,5 @@
 name = "mechspc"
-defaultTargets = ["Physics", "Timing"]
+defaultTargets = ["Physics", "Timing", "Observer"]
 
 [leanOptions]
 warningAsError = true
@@ -10,6 +10,10 @@ srcDir = "verification"
 
 [[lean_lib]]
 name = "Timing"
+srcDir = "verification"
+
+[[lean_lib]]
+name = "Observer"
 srcDir = "verification"
 
 [[lean_exe]]

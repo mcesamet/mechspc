@@ -8,7 +8,7 @@ Track the [twelve overlapping release milestones](MILESTONES.md) separately from
 
 The plan covers **36 workstreams across eight phases**. The [software compatibility roadmap](INTEROPERABILITY.md) adds **5.4** for simulation result exchange and **5.5** for model verification and physical validation. The [OpenFOAM probe reader](OPENFOAM.md) can preserve a scalar temperature export alongside a bench recording. The [VTK field inspector](FIELDS.md) supports one stationary ASCII grid. Tests cover an OpenFOAM export and a synthetic finned sleeve. A calibrated comparison still needs a documented sensor location, time reference and uncertainty. Other candidate integrations extend existing workstreams.
 
-The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDINGS.md) to the bounded plots from 8.3. The [8.5 software checkpoint](CALIBRATION.md) checks additive and piecewise linear temperature corrections against synthetic evidence. The first [8.6 regression](EVENT_COMPARISON.md) uses a synthetic trigger. An offline [FMI inventory](FMI.md) agrees with FMPy on 74 scalar variables across eight pinned archives. The [isolated FMI runner](FMI.md#isolated-execution) exercises three exact model versions offline. Physical calibration, live coupling and stages 8.7 through 8.10 remain open. Storage and physical display qualification are still open. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
+The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDINGS.md) to the bounded plots from 8.3. The [8.5 software checkpoint](CALIBRATION.md) checks additive and piecewise linear temperature corrections against synthetic evidence. The first [8.6 regression](EVENT_COMPARISON.md) uses a synthetic trigger. An offline [FMI inventory](FMI.md) agrees with FMPy on 74 scalar variables across eight pinned archives. The [isolated FMI runner](FMI.md#isolated-execution) exercises three exact model versions offline. The [8.7 observer](OBSERVER.md) now evaluates timestamped traces and a synthetic timing trial. Physical calibration, live coupling, rig qualification and stages 8.8 through 8.10 remain open. Storage and physical display qualification are still open. Earlier adapters and clock corrections also need physical qualification. These counts cannot predict the number of commits, sprints or weeks until 1.0.
 
 | Stage | Next result needed |
 | --- | --- |
@@ -16,7 +16,7 @@ The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDING
 | 8.4 Storage | Two readers checked [1,000,000 synthetic packets](RECORDINGS.md#throughput-experiment) and the writer tests inject storage failures. A process interruption preserved 512 committed frames and lost 13 pending frames. Test actual power failure, disk exhaustion, retention and sustained acquisition on each supported filesystem. |
 | 8.5 Calibration | Independently verify traceability, validity intervals, dependency assumptions and propagated uncertainty against real instruments. General covariance models and uncertain knot positions remain open. |
 | 8.6 Digital twins | Verify the declared sensor location and conditions independently. Check time origins, resampling, missing samples and simulation residuals against a measured run. |
-| 8.7 Hardware in the loop | Establish deterministic deadlines, communication loss handling and safe shutdown on isolated equipment. Keep control outside the browser and AI. |
+| 8.7 Hardware in the loop | Use the [observer](OBSERVER.md) to review timing evidence. Qualify deterministic deadlines, communication loss handling and safe shutdown on isolated equipment. Keep control outside the browser and AI. |
 | 8.8 MCP and BYOK | Evaluate explicit consent, scoped summaries, redaction, retention and model-version records for instrument analysis. |
 | 8.9 Safety and permissions | Independently review isolation, revocation, interlocks, watchdogs and fault responses before considering any actuation. |
 | 8.10 Compatibility | Publish measured results by device, firmware, operating system, browser, transport and rate. For each software adapter, list the tested versions, formats, transfer direction and known losses. |
@@ -37,7 +37,7 @@ The numerical thresholds below apply to individual comparisons. They do not spec
 
 | Check | Evidence at this checkpoint | Interpretation |
 | --- | --- | --- |
-| Formal statements | 34 rational theorems and seven integer clock theorems, replayed with Lean 4.37.1 | Identities and bounds under stated assumptions |
+| Formal statements | 34 rational theorems, seven integer clock theorems and three observer theorems, replayed with Lean 4.37.1 | Identities and bounds under stated assumptions |
 | Rust model fixture | Four rows × 16 quantities, relative threshold 2 × 10⁻¹³, exact at zero | Detects changes to shared definitions, units or implementation |
 | Python thermal fixture | Five synthetic paths × three results | Selected interpolation and heat calculations |
 | TypeScript calibration fixtures | Ten synthetic inputs with two results each | Signed corrections, interpolation and propagated variance |

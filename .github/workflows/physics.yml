@@ -31,5 +31,7 @@ jobs:
         run: tools/check-physics.sh
       - name: Check numerical kernels
         run: cargo test --locked --release --workspace
+      - name: Replay the read-only deadline observer
+        run: cargo run --locked --release -p mechspc-observer < docs/examples/observer.json
       - name: Require detection of unit and sign errors in disposable copies
         run: tools/test-physics-mutations.sh
