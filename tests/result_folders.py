@@ -23,6 +23,26 @@ with sync_playwright() as pw, TemporaryDirectory() as scratch:
     upload = panel.get_by_label("Result folder")
     download = panel.get_by_role("button", name="Download result inventory")
 
+    def select_folder(folder):
+        # Some Linux Chrome builds never signal directory selection through
+        # CDP. Exercise the real input change handler with the same FileList.
+        if os.getenv("MECHSPC_NATIVE_PICKER") == "1":
+            upload.set_input_files(folder)
+            return
+        files = [(f.relative_to(folder.parent).as_posix(), list(f.read_bytes()))
+                 for f in sorted(folder.rglob("*")) if f.is_file()]
+        upload.evaluate("""(input, files) => {
+            if (!input.webkitdirectory) throw Error("Directory selector missing");
+            const transfer = new DataTransfer();
+            for (const [path, bytes] of files) {
+                const file = new File([new Uint8Array(bytes)], path.split("/").pop());
+                Object.defineProperty(file, "webkitRelativePath", {value: path});
+                transfer.items.add(file);
+            }
+            input.files = transfer.files;
+            input.dispatchEvent(new Event("change", {bubbles: true}));
+        }""", files)
+
     def report():
         with page.expect_download() as event:
             download.click()
@@ -33,7 +53,7 @@ with sync_playwright() as pw, TemporaryDirectory() as scratch:
             page.set_viewport_size(dict(width=w, height=900))
             assert panel.evaluate("p => p.scrollWidth <= p.clientWidth + 1"), w
 
-    upload.set_input_files(examples / "structural")
+    select_folder(examples / "structural")
     expect(panel).to_contain_text("parts/bracket.vtu")
     panel.get_by_label("Upstream run").fill("Synthetic fixture 1")
     panel.get_by_label("Local point").fill("1")
@@ -61,7 +81,7 @@ with sync_playwright() as pw, TemporaryDirectory() as scratch:
     expect(panel).to_contain_text("parts/support.vtu")
     assert "comparison" not in report()
 
-    upload.set_input_files(examples / "fluid")
+    select_folder(examples / "fluid")
     expect(panel).to_contain_text("2.5 m²/s²")
     panel.get_by_label("Simulation time folder").select_option("1")
     expect(panel).to_contain_text("(-1, 0.25, 0)")
@@ -73,7 +93,7 @@ with sync_playwright() as pw, TemporaryDirectory() as scratch:
     assert fluid["samples"][1]["time"] == "0.5"
 
     def reject(folder, reason):
-        upload.set_input_files(folder)
+        select_folder(folder)
         expect(panel.get_by_role("alert")).to_contain_text(reason)
         expect(download).to_have_count(0)
 
@@ -100,7 +120,7 @@ with sync_playwright() as pw, TemporaryDirectory() as scratch:
     field.write_text(original.replace("0 2 -2", "1 -1 -2"))
     reject(case, "convention changed")
     (case / "0.5/p").write_text(field.read_text())
-    upload.set_input_files(case)
+    select_folder(case)
     expect(panel).to_contain_text("2.5 Pa")
     motion = case / "constant/dynamicMeshDict"
     motion.touch()
