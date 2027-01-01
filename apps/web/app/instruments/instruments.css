@@ -147,13 +147,13 @@
   padding: 30px 6px;
 }
 
-:is(.probe-study, .run-study) { margin-top: 12px; padding-top: 12px; }
-:is(.probe-study, .run-study) summary::after { content: "+"; }
-:is(.probe-study, .run-study)[open] summary::after { content: "−"; }
-:is(.probe-study, .run-study) fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
-:is(.probe-study, .run-study) fieldset > label { display: grid; max-width: 405px; gap: 7px; }
-:is(.probe-study, .run-study) input[type="file"] { width: 100%; }
-:is(.probe-study, .run-study) form button { margin-top: 12px; }
+:is(.probe-study, .run-study, .solver-history) { margin-top: 12px; padding-top: 12px; }
+:is(.probe-study, .run-study, .solver-history) summary::after { content: "+"; }
+:is(.probe-study, .run-study, .solver-history)[open] summary::after { content: "−"; }
+:is(.probe-study, .run-study, .solver-history) fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+:is(.probe-study, .run-study, .solver-history) fieldset > label { display: grid; max-width: 405px; gap: 7px; }
+:is(.probe-study, .run-study, .solver-history) input[type="file"] { width: 100%; }
+:is(.probe-study, .run-study, .solver-history) form button { margin-top: 12px; }
 .run-study { overflow-wrap: anywhere; }
 .run-study .dev-actions { margin-top: 14px; align-items: center; }
 .run-study .instrument-controls { max-width: 750px; }

@@ -84,7 +84,7 @@ export const HistoryPanel = memo(function HistoryPanel({ running }: { running: b
       warn(e instanceof TypeError ? "Expected UTF-8 CSV" : e instanceof Error ? e.message : "Cannot read history");
     } finally { load(false); }
   }
-  return <details className="probe-study solver-history">
+  return <details className="solver-history">
     <summary>Solver history CSV</summary>
     <p>Inspect SU2 residuals by iteration or temperature probes by time. Use headers such as Time [ms] and Temperature [K].
       The file stays in this tab. Keep the original for verification.</p>
