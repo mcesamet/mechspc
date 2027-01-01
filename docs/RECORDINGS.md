@@ -80,3 +80,22 @@ In a synthetic run, 50,000 two-channel register frames produced 100,000 readings
 Run `python tools/recording_baseline.py` with Python 3.12 and Node 24 to [repeat both cases](../tools/recording_baseline.py). The script uses a temporary directory and exits a disposable child process before its last block can be flushed.
 
 [Gateway tests](../tools/test_industrial.py) · [Cross-reader and corruption tests](../tools/test_project.mjs) · [Browser tests](../tests/recordings.py) · [Release readiness](READINESS.md)
+
+## Recover an interrupted prefix to a new file
+
+When an offline audit reports an interruption, stop the writer and preserve the original. Verify the identity of the mapping. To save just the complete prefix use Python 3.12 in a private directory.
+
+```sh
+python -m tools.industrial docs/examples/industrial.json --verify-archive instrument-runs/interrupted.mechspc-run --recover --recover-to instrument-runs/prefix.mechspc-run
+python -m tools.industrial docs/examples/industrial.json --verify-archive instrument-runs/prefix.mechspc-run --recover
+```
+
+The gateway replays every complete block against the mapping, creates the destination exclusively, copies the verified prefix, flushes and syncs it and audits it again. The copy has the same run and index identity and **still requires recovery mode**. The operation never creates a success footer. It refuses an already finalized recording, an existing destination, a damaged complete block or a run with no complete blocks. A failed copy can leave a partial new file. Use the original for any retry and choose a different destination. A changed size or modification timestamp during recovery is an error. The source must be quiescent.
+
+The writer handles short blocking writes, rejects a stalled output and stops on storage errors. Fault tests include a full device at the next block boundary, partway through an index and inside a payload. These are injected faults. No disk was deliberately filled and no power supply was interrupted.
+
+## Throughput experiment
+
+Run `python -m tools.recording_stress --frames 500000` with Python and Node 24 available. The upper bound creates roughly 300 MB of temporary data. Use an appropriate test volume. The run generates frames in a tight loop with a simulated 5 ms timestamp interval, times the writes and verifies both readers after closing. No connection is made to hardware.
+
+One Windows AMD64 run using Python 3.12.10 wrote 500,000 two-channel register frames in 14.10 seconds. Both readers accepted 1,000,000 packets in 2,500 blocks and 299,223,017 bytes. Median block write and sync latency was 0.437 ms, 99th percentile 1.143 ms and maximum 7.478 ms. These timings exclude independent readback. The timestamp interval describes synthetic input only. Throughput depends on machine, caching and storage. It cannot establish device deadlines, physical durability or a supported live rate.

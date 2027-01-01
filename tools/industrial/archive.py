@@ -4,7 +4,7 @@ from hashlib import sha256
 import os
 import secrets
 
-from .capture import encode, Full
+from .capture import encode, Full, write_all
 from .mapping import integer, require
 
 
@@ -41,14 +41,15 @@ class RunWriter:
         line = (encode([meta, checksum]) + "\n").encode()
         require(len(line) <= LINE_BYTES, "Oversized index record")
         self.failed = True
-        self.target.write(line)
-        self.target.write(payload)
+        write_all(self.target, line)
+        write_all(self.target, payload)
         self.target.flush()
         os.fsync(self.target.fileno())
         self.previous = checksum
         self.failed = False
 
     def flush(self):
+        require(not self.closed and not self.failed, "Archive is closed")
         if not self.count:
             return
         self.record({

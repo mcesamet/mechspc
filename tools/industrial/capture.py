@@ -12,6 +12,16 @@ def encode(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
+def write_all(target, data):
+    """Short blocking writes can succeed without consuming a full frame."""
+    pending = memoryview(data)
+    while pending:
+        n = target.write(pending)
+        if type(n) is not int or not 0 < n <= len(pending):
+            raise OSError("Incomplete output")
+        pending = pending[n:]
+
+
 class Full(Exception):
     """A complete next frame will not fit."""
 
@@ -32,8 +42,12 @@ class Capture:
                         "expected_channels": self.expected})
 
     def write(self, item):
-        self.stream.write((encode(item) + "\n").encode())
-        self.stream.flush()
+        try:
+            write_all(self.stream, (encode(item) + "\n").encode())
+            self.stream.flush()
+        except OSError:
+            self.stream = None
+            raise
 
     def receive(self, device, frame, *, elapsed_ms=None, received_us=None, original=None):
         if self.full:

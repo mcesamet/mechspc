@@ -9,8 +9,8 @@ from pathlib import Path
 import sys
 
 from .archive import RunWriter
-from .audit import audit
-from .capture import Capture, encode
+from .audit import audit, recover_to
+from .capture import Capture, encode, write_all
 from .live import collect, prepare
 from .mapping import configuration, integer, require
 from .profiles import connections
@@ -28,6 +28,7 @@ def main():
     mode.add_argument("--check", action="store_true", help="validate only, without connecting")
     mode.add_argument("--verify-archive", type=Path, help="reapply this mapping to a saved archive offline")
     parser.add_argument("--recover", action="store_true", help="allow complete blocks of an interrupted or failed run")
+    parser.add_argument("--recover-to", type=Path, help="copy the verified prefix of an interrupted run to a new file")
     mode.add_argument("--events", type=Path, help="offline JSON Lines input")
     mode.add_argument("--live", action="store_true", help="connect to all mapped sources")
     parser.add_argument("--profiles", type=Path, help="local connection profiles for --live")
@@ -42,6 +43,8 @@ def main():
     if not args.live and (args.profiles or args.stream or args.seconds is not None or args.allow_plaintext):
         parser.error("--profiles, --stream, --seconds and --allow-plaintext require --live")
     destination = args.output or args.archive
+    if args.recover_to and not args.recover:
+        parser.error("--recover-to requires --recover and --verify-archive")
     if args.recover and not args.verify_archive:
         parser.error("--recover requires --verify-archive")
     if bool(args.check or args.verify_archive) == bool(destination):
@@ -56,7 +59,8 @@ def main():
         sources = configuration(data.decode("utf-8"))
     if args.verify_archive:
         with args.verify_archive.open("rb") as f:
-            print(encode(audit(f, data, sources, args.recover)))
+            result = recover_to(f, args.recover_to, data, sources) if args.recover_to else audit(f, data, sources, args.recover)
+            print(encode(result))
         return
     if args.check:
         print(f"Valid mapping for {len(sources)} source(s). No connections opened.")
@@ -90,7 +94,7 @@ def main():
             else:
                 document = capture.finish()
                 with create(destination) as f:
-                    f.write(document.encode())
+                    write_all(f, document.encode())
         except BaseException:
             if archive:
                 archive.finish("error")

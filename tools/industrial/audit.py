@@ -1,10 +1,11 @@
 """Reapply the original mapping to every complete block, without live drivers."""
 
 from hashlib import sha256
+import os
 import re
 
 from .archive import CHUNK_BYTES, CHUNK_FRAMES, MAX_CHUNKS, LINE_BYTES
-from .capture import encode
+from .capture import encode, write_all
 from .mapping import fields, integer, parse, require
 from .translate import translate
 
@@ -17,6 +18,30 @@ def metadata(raw):
     require(sha256(encode(record).encode()).hexdigest() == checksum
             and (encode(pair) + "\n").encode() == raw, "Archive index checksum mismatch")
     return record, checksum
+
+
+def recover_to(file, target, mapping, sources):
+    """Save the validated prefix of an interrupted run, never a success footer."""
+    size = file.seek(0, 2)
+    before = os.fstat(file.fileno())
+    original = audit(file, mapping, sources, recover=True)
+    require(original["end"] == "interrupted", "Expected a truncated run")
+    retained = size - original["ignored_bytes"]
+    file.seek(0)
+    with open(target, "x+b", opener=lambda name, flags: os.open(name, flags, 0o600)) as saved:
+        remaining = retained
+        while remaining:
+            data = file.read(min(remaining, CHUNK_BYTES))
+            require(data, "Input shrank during recovery")
+            write_all(saved, data)
+            remaining -= len(data)
+        saved.flush()
+        os.fsync(saved.fileno())
+        result = audit(saved, mapping, sources, recover=True)
+        require(result == {**original, "ignored_bytes": 0}, "Recovered prefix differs")
+    after = os.fstat(file.fileno())
+    require(after.st_size == size and after.st_mtime_ns == before.st_mtime_ns, "Input changed during recovery")
+    return dict(source=original, retained_bytes=retained, copy=result)
 
 
 def audit(file, mapping, sources, recover=False):

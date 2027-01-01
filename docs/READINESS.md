@@ -13,7 +13,7 @@ The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDING
 | Stage | Next result needed |
 | --- | --- |
 | 8.3 Display | Extend the [sustained synthetic tests](INSTRUMENTS.md#measure-display-delay) to real devices and longer sessions. Measure acquisition loss, clock uncertainty, operating system buffering and physical presentation against an independent timing reference. |
-| 8.4 Storage | Two readers checked 100,000 synthetic packets. A process interruption preserved 512 committed frames and lost 13 pending frames. Test actual power failure, disk exhaustion, retention and sustained acquisition on each supported filesystem. |
+| 8.4 Storage | Two readers checked [1,000,000 synthetic packets](RECORDINGS.md#throughput-experiment) and the writer tests inject storage failures. A process interruption preserved 512 committed frames and lost 13 pending frames. Test actual power failure, disk exhaustion, retention and sustained acquisition on each supported filesystem. |
 | 8.5 Calibration | Independently verify traceability, validity intervals, dependency assumptions and propagated uncertainty against real instruments. General correction curves remain open. |
 | 8.6 Digital twins | Verify the declared sensor location and conditions independently. Check time origins, resampling, missing samples and simulation residuals against a measured run. |
 | 8.7 Hardware in the loop | Establish deterministic deadlines, communication loss handling and safe shutdown on isolated equipment. Keep control outside the browser and AI. |
