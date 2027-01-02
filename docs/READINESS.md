@@ -19,7 +19,7 @@ The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDING
 | 8.7 Hardware in the loop | Use the [observer](OBSERVER.md) to review timing evidence. Qualify deterministic deadlines, communication loss handling and safe shutdown on isolated equipment. Keep control outside the browser and AI. |
 | 8.8 MCP and BYOK | [Single channel sharing](INSTRUMENT_ANALYSIS.md) tests revocation, consent, redaction and model records. Review deployments and actual provider retention independently. |
 | 8.9 Safety and permissions | [Local permissions](ACCESS.md) separate reviews and archives with expiry and live revocation. Independently review isolation, revocation, interlocks, watchdogs and fault responses before considering any actuation. |
-| 8.10 Compatibility | Publish measured results by device, firmware, operating system, browser, transport and rate. For each software adapter, list the tested versions, formats, transfer direction and known losses. |
+| 8.10 Compatibility | [Transfer and recording checks](COMPATIBILITY.md) span four CI platforms. Add measured results by physical device, firmware, browser, transport and rate. |
 
 ## Five areas that still require release evidence
 

@@ -12,7 +12,7 @@ The twelve milestones below organize the remaining work in [release readiness](R
 | 06 · Hardware in the loop | Read-only [industrial adapters](INDUSTRIAL.md) and [deadline observer](OBSERVER.md) | Deadline, loss and fault handling on an isolated rig |
 | 07 · Analysis | [Scoped summaries, revocable MCP reads and optional model suggestions](INSTRUMENT_ANALYSIS.md) | Independent data-flow review and provider retention evidence |
 | 08 · Protection | [Expiring grants and live revocation](ACCESS.md) on trusted local deployments | Independent review of isolation, permissions, dependency risks and safe fault responses |
-| 09 · Compatibility | Individual transfer checks | Reproducible platform, format and rate measurements with explicit limitations |
+| 09 · Compatibility | [Platform trials](COMPATIBILITY.md) for recordings, projects v2–v5 and original SU2 readback | Real device, firmware and browser combinations with independent rate and loss measurements |
 | 10 · Engineering acceptance | [Equation evidence](VERIFICATION.md) | Independent review and discrepancy disposition for every supported output |
 | 11 · Distribution | Development launchers | Installation, upgrade, backup recovery, rollback, signing and platform tests |
 | 12 · Release decision | Alpha | Review one candidate against all five [evidence areas](READINESS.md#five-areas-that-still-require-release-evidence) and obtain independent release approval |

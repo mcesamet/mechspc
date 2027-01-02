@@ -6,7 +6,7 @@ Compare a low-cost camera spacer against a thermal tolerance, inspect a glass wi
 
 **[MECHSPC engineering encyclopedia](https://github.com/mcesamet/mechspc/wiki/Home)** · [Worked comparison](https://github.com/mcesamet/mechspc/wiki/Home#worked-comparison) · [Equation register](https://github.com/mcesamet/mechspc/wiki/Home#equation-register) · [API reference](https://github.com/mcesamet/mechspc/wiki/Home#interface-reference)
 
-[Thermal simulation](docs/SIMULATION.md) · [MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
+[Thermal simulation](docs/SIMULATION.md) · [MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Compatibility measurements](docs/COMPATIBILITY.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
 Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 23 registered outputs link SI expressions to Rust, Python and TypeScript calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
 
