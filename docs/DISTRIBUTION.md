@@ -29,7 +29,7 @@ The launcher compares repeatable-read snapshots of missions, revisions, library 
 
 Only restore trusted database dumps. [PostgreSQL warns](https://www.postgresql.org/docs/17/app-pgrestore.html) that restoration can run code selected by the source database administrator. Keep backup files immutable during verification and use an isolated Docker engine for sensitive rehearsals.
 
-`verify-backup` checks the pinned metadata and dump bytes locally. `restore-check` then imports into a new PostgreSQL container with [networking disabled](https://docs.docker.com/engine/network/drivers/none/), without host ports or application mounts. It compares all five tables against the saved fingerprint, stops that container and discards its anonymous data. It may need Docker to obtain the PostgreSQL image. Check for interrupted containers and volumes on a failed host.
+`verify-backup` checks the pinned metadata and dump bytes locally. `restore-check` then imports into a new PostgreSQL container with [networking disabled](https://docs.docker.com/engine/network/drivers/none/), without host ports or application mounts. It compares all five tables against the saved fingerprint, stops that container and discards its anonymous data. On success, retain the JSON receipt from standard output with the exact backup manifest. Check the exit code as well as the receipt. It may need Docker to obtain the PostgreSQL image. Check for interrupted containers and volumes on a failed host.
 
 After a successful rehearsal, stop the prior build, run the new one and compare representative records and access rights. Keep old and new writes separate during rollback. For a fresh copy of the **pre-upgrade** data, stop the current installation and run the following with the verified backup.
 

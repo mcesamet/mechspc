@@ -8,7 +8,7 @@ import time
 from tools.equations import ROOT
 from .templates import prepare
 from .packet import clean_source, encode, engineering
-from .records import assess
+from .records import EvidenceError, assess
 
 
 def main(argv=None):
@@ -30,6 +30,9 @@ def main(argv=None):
             output = packet
         else:
             output = assess(packet, args.reviews, args.authority_sha256, now=int(time.time()))
+    except EvidenceError as error:
+        print(f"Review blocked. {error}.", file=sys.stderr)
+        return 1
     except (OSError, ImportError, ValueError, TypeError, RecursionError, AssertionError, KeyError,
             subprocess.CalledProcessError) as error:
         print(f"Review unavailable ({type(error).__name__}). Check the checkout, dependencies, authority and evidence.",

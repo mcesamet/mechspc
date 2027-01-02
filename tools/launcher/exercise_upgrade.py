@@ -85,7 +85,11 @@ def main():
         baseline = readback()
         pin = launcher("backup", backup, output=True)
         launcher("verify-backup", backup, pin)
-        launcher("restore-check", backup, pin)
+        receipt = json.loads(subprocess.check_output([exe, "restore-check", backup, pin], env=env))
+        assert receipt["source"]["commit"] == os.environ["GITHUB_SHA"]
+        assert receipt["source"]["tree"] == subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+        assert receipt["backup_sha256"] == pin
+        assert receipt["restored_rows_sha256"] == json.loads((backup / "backup.json").read_bytes())["rows_sha256"]
         previous("stop")
         launcher("start")
         launcher("status")

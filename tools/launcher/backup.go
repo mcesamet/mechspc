@@ -16,6 +16,8 @@ import (
 	"time"
 )
 
+var sourceTree string
+
 // Keep the same table order as the independent SQL recovery check in materials.yml.
 // A read-only repeatable snapshot and explicit text ordering avoid inter-table drift.
 const rowsSQL = `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
@@ -210,6 +212,14 @@ func (d dockerCLI) restore(dir, pin string, keep bool) (returned error) {
 	after, err := d.rows([]string{"exec", id})
 	if err != nil || after != b.info.RowsSHA256 {
 		return errors.New("restored rows differ from the source snapshot")
+	}
+	if !keep {
+		// The receipt describes this recovery process. The backup may come from an older installation.
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{
+			"format":        "mechspc.restored-rows/1",
+			"source":        map[string]string{"commit": revision, "tree": sourceTree},
+			"backup_sha256": pin, "restored_rows_sha256": after, "deployment": "isolated-copy",
+		})
 	}
 	fmt.Println("Restored and compared five tables for", b.info.Revision)
 	return nil

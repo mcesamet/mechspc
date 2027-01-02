@@ -6,9 +6,13 @@ import re
 from .packet import digest, encode
 
 
+class EvidenceError(ValueError):
+    """A fixed diagnostic which never includes paths, records or private attachments."""
+
+
 def require(ok, error):
     if not ok:
-        raise ValueError(error)
+        raise EvidenceError(error)
 
 
 def unique(pairs):
@@ -125,7 +129,7 @@ def signature(person, role, subject, people, body, path):
     try:
         public.verify(raw, body)
     except InvalidSignature:
-        raise ValueError("Invalid signature") from None
+        raise EvidenceError("Invalid signature") from None
 
 
 def review(subject, checks, folder, people, start, now, packet_hash, pin, evidence):

@@ -172,6 +172,8 @@ Of the 33 sampled temperature changes, 21 keep the spacer inside the specified l
 
 </details>
 
+Review the [twelve milestones](docs/MILESTONES.md) and [release evidence](docs/RELEASE_REVIEW.md) before considering deployment. The current source remains in alpha. CI rehearses the blocked state using synthetic inputs.
+
 ## Development downloads
 
 Recent successful [development launcher workflows](https://github.com/mcesamet/mechspc/actions/workflows/launchers.yml) on main provide unsigned evaluation artifacts for 14 days. Sign in to GitHub and choose the target platform. Extract the artifact, verify the inner ZIP against SHA256SUMS.txt and extract that ZIP. Builds marked `dev-<commit>` include the mission tools, bridge and optional simulation worker source. They use the separate `mechspc-development` Compose project on port 3810. Stop older builds using that port first. Follow the [installation, backup and rollback guide](docs/DISTRIBUTION.md) for the manifest check and isolated PostgreSQL recovery. Archive members follow case-sensitive POSIX path order on all build hosts so equivalent sources have the same ordering.

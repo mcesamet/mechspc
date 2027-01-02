@@ -23,7 +23,7 @@ The **8.4 software checkpoint** adds [indexed recordings and recovery](RECORDING
 
 ## Five areas that still require release evidence
 
-These group existing requirements for a stable release. They overlap the numbered workstreams. Each area needs evidence against the same release candidate.
+These group existing requirements for a stable release. They overlap the numbered workstreams. Each area needs evidence against the same release candidate. Run the [offline release assessment](RELEASE_REVIEW.md) to prepare the review forms and check the current blockers.
 
 1. **Engineering acceptance.** Name responsible maintainers and independent reviewers for all supported equations. The [register](../services/api/equations.json) has 23 outputs with roles and no recorded independent sign-offs at this checkpoint. The [offline review tool](ENGINEERING_REVIEW.md) checks paired decisions and attachment hashes for a named candidate. Close discrepancies and document unsupported quantities. Arithmetic approval on a run has a narrower scope.
 2. **Measured validation.** Establish physical error and uncertainty budgets for supported materials, camera, radio, power, thermal, timing and sensor models. Reproduce representative CAD and laboratory transfers. Compare a real motor bench and demonstrator against independent references.

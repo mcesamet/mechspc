@@ -36,6 +36,7 @@ def put(archive, path, data, executable=False):
 
 def build(output, targets):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    source_tree = subprocess.check_output(["git", "rev-parse", commit + "^{tree}"], cwd=ROOT, text=True).strip()
     version = "dev-" + commit[:12]
     tree = subprocess.check_output(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", commit, *PATHS], cwd=ROOT)
     goroot = Path(subprocess.check_output(["go", "env", "GOROOT"], text=True).strip())
@@ -73,7 +74,8 @@ def build(output, targets):
             exe = Path(tmp) / ("mechspc.exe" if system == "windows" else "mechspc")
             subprocess.run([
                 "go", "build", "-trimpath", "-buildvcs=false",
-                "-ldflags", f"-s -w -X main.version={version} -X main.revision={commit} -X main.manifestSHA256={manifest_digest}",
+                "-ldflags", f"-s -w -X main.version={version} -X main.revision={commit} "
+                            f"-X main.sourceTree={source_tree} -X main.manifestSHA256={manifest_digest}",
                 "-o", str(exe), ".",
             ], cwd=source / "tools/launcher", check=True,
                 env=dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0"))
