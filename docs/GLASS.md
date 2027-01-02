@@ -50,4 +50,6 @@ Import the [synthetic stack](examples/camera-stack.json) through Exchange, or ad
 
 For parallel surfaces in air the paraxial shift in µm is the sum of 1000 t (1 − 1/n) over plates with t in mm. For each spectral line the worst-case thickness bound adds the corresponding tolerance contributions. The marginal ray uses Snell's law with tan θ = 1/(2N) for f-number N. The ideal circular aperture Airy diameter is 2.44 λN. That transverse diameter and axial focus shift describe different effects.
 
+Use the optional [ordered surface transfer](OPTICS.md) to check every interface in RayOptics and Optiland.
+
 Expect 1362.87 µm of paraxial d-line shift and 13.98 µm F–C spread. The original window panel, mass, thermal movement and cost describe the primary window only. The stack excludes coatings, tilt, powered surfaces, index uncertainty, temperature dependence of index and lens aberrations. Use an optical design tool for imaging performance. See [bench comparison](CAMERA.md#record-a-trial).

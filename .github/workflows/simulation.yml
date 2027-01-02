@@ -3,6 +3,29 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  optics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      MPLBACKEND: Agg
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+      - name: Install isolated optical dependencies
+        run: python -m pip install --only-binary=:all: --require-hashes -r tools/optics/requirements.txt
+      - name: Compare the ordered camera stack in RayOptics and Optiland
+        run: |
+          python -m unittest -v tools.optics.test_transfer
+          python -m tools.optics docs/examples/camera-stack.json > "$RUNNER_TEMP/planes.json"
+          python -m tools.optics docs/examples/camera-stack.json --check "$RUNNER_TEMP/planes.json"
   fmi:
     runs-on: ubuntu-26.04
     timeout-minutes: 8
