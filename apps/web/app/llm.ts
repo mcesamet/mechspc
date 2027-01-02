@@ -1,3 +1,5 @@
+import { strictJson } from "./strictJson.mjs";
+
 export const providers = {
   OpenAI: "https://api.openai.com/v1/chat/completions",
   Anthropic: "https://api.anthropic.com/v1/messages",
@@ -22,6 +24,10 @@ export function requestBody(provider:ProviderName, model:string, content:string,
 }
 
 export async function complete(provider:ProviderName, key:string, payload:string, ctrl:AbortController) {
+  return (await providerReply(provider, key, payload, ctrl)).text;
+}
+
+export async function providerReply(provider:ProviderName, key:string, payload:string, ctrl:AbortController) {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (provider === "OpenAI") headers.Authorization = "Bearer " + key;
   else {
@@ -35,9 +41,24 @@ export async function complete(provider:ProviderName, key:string, payload:string
     signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(60000)]),
   });
   if (!res.ok) throw Error("Provider returned HTTP " + res.status + ". Check model, access and quota.");
-  const data = await res.json();
+  if (!res.body) throw Error("Provider returned an empty response.");
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8", {fatal:true});
+  let bytes = 0, text = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > 256 * 1024) throw Error("Provider reply too large.");
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+  } finally { await reader.cancel().catch(() => {}); }
+  const data = strictJson(text, "provider reply");
   const answer = provider === "OpenAI" ? data.choices?.[0]?.message?.content : data.content?.[0]?.text;
-  return (typeof answer === "string" ? answer.replaceAll(key, "[redacted]") : "Unsupported provider response.");
+  const model = typeof data.model === "string" && !data.model.includes(key) ? data.model as string : null;
+  return { text: typeof answer === "string" ? answer.replaceAll(key, "[redacted]") : "Unsupported provider response.", model };
 }
 
 export function proposal(reply:string, stock:string, source:string) {

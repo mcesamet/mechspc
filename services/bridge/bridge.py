@@ -14,6 +14,9 @@ from mcp.server.lowlevel.helper_types import ReadResourceContents
 from mcp.server.stdio import stdio_server
 from pydantic import Field, ValidationError
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from instrument_grant import read_grant
+
 # Share the exact workbench validation rules. Never import the web app or storage.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "api"))
 from catalog_import import ImportRequest
@@ -181,6 +184,12 @@ TOOLS = {
         "Evaluate a one-way free-space link, power, bandwidth and 61-point range sweep. Check bandwidth_ok and far_field_m before interpreting margin.",
     ),
 }
+if os.getenv("MECHSPC_MCP_GRANT") and os.getenv("MECHSPC_MCP_GRANT_SHA256"):
+    TOOLS["instrument_summary"] = (
+        Record, None,
+        "Read one host-approved, time-limited channel quality summary. Counts and bounded unit labels only. No readings, identifiers, device access or actions.",
+    )
+
 if os.getenv("MECHSPC_MCP_LIBRARY") == "1":
     TOOLS["search_materials"] = (
         Search,
@@ -309,6 +318,11 @@ async def run(name, arguments):
         raise Failure("Input exceeds 256 KiB. Reduce the study size.")
     model, route, _ = TOOLS[name]
     obj = model.model_validate(arguments)
+    if name == "instrument_summary":
+        try:
+            return read_grant(os.environ["MECHSPC_MCP_GRANT"], os.environ["MECHSPC_MCP_GRANT_SHA256"])
+        except (KeyError, OSError, ValueError, RecursionError):
+            raise Failure("Instrument grant unavailable or expired.") from None
     if name == "preview_mission":
         return evaluate_mission(obj)
     if name == "preview_exchange":

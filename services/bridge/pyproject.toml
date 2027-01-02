@@ -9,7 +9,7 @@ dev = ["pytest", "coverage"]
 
 [tool.coverage.run]
 branch = true
-include = ["bridge.py"]
+include = ["bridge.py", "instrument_grant.py"]
 
 [tool.coverage.report]
 show_missing = true

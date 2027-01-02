@@ -19,6 +19,43 @@ def error(name, params):
     return r.content[0].text
 
 
+def test_instrument_summary_is_scoped_rechecked_and_revocable(monkeypatch, tmp_path):
+    import hashlib
+    import json
+    import instrument_grant as g
+
+    monkeypatch.setattr(g.time, "time", lambda: 1000)
+    monkeypatch.setitem(b.TOOLS, "instrument_summary", (b.Record, None, "Summary"))
+    path = tmp_path / "approved.json"
+    monkeypatch.setenv("MECHSPC_MCP_GRANT", str(path))
+    summary = dict(format="mechspc.channel-summary/1", accepted=4, sequence_gaps=0,
+                   missing_u=1, unknown_utc=2, late=0, unit="K", origin="simulated")
+    grant = dict(format="mechspc.channel-grant/1", issued_s=900, expires_s=1800, summary=summary)
+
+    def approve(raw):
+        path.write_bytes(raw)
+        monkeypatch.setenv("MECHSPC_MCP_GRANT_SHA256", hashlib.sha256(raw).hexdigest())
+
+    approve(json.dumps(grant).encode())
+    assert call("instrument_summary", {}).structuredContent == summary
+    assert "Invalid" in error("instrument_summary", {"path": "private"})
+    path.write_bytes(b"changed")
+    assert "unavailable" in error("instrument_summary", {})
+    for patch in [dict(issued_s=1001), dict(expires_s=1000), dict(expires_s=1801),
+                  dict(summary=dict(summary, raw="private")), dict(summary=dict(summary, missing_u=5)),
+                  dict(summary=dict(summary, unit="secret")), dict(summary=dict(summary, accepted=True)),
+                  dict(summary=dict(summary, late=4999))]:
+        approve(json.dumps(dict(grant, **patch)).encode())
+        assert error("instrument_summary", {}) == "Instrument grant unavailable or expired."
+    for raw in [b'{"x":0,"x":1}', b" " * 4097, b"\xff", b"{}"]:
+        approve(raw)
+        assert "unavailable" in error("instrument_summary", {})
+    path.unlink()
+    assert "unavailable" in error("instrument_summary", {})
+    monkeypatch.setenv("MECHSPC_MCP_GRANT", "relative")
+    assert "unavailable" in error("instrument_summary", {})
+
+
 def test_tools_and_guides(monkeypatch):
     monkeypatch.delenv("MECHSPC_PORT", raising=False)
     assert b.origin() == "http://127.0.0.1:3000/api/"
@@ -216,7 +253,10 @@ def test_startup_on_closed_pipe(monkeypatch):
     monkeypatch.setenv("MECHSPC_MCP_MISSION_ID", "12345678-0000-0000-0000-000000000000")
     monkeypatch.setenv("MECHSPC_MCP_MISSION_TOKEN", "example" * 6)
     monkeypatch.setenv("MECHSPC_PORT", "3000")
+    monkeypatch.setenv("MECHSPC_MCP_GRANT", "fixture")
+    monkeypatch.setenv("MECHSPC_MCP_GRANT_SHA256", "f"*64)
     launched = runpy.run_path(b.__file__, run_name="__main__")
+    assert launched["TOOLS"]["instrument_summary"][1] is None
     assert launched["TOOLS"]["search_materials"][1] == "materials"
     assert launched["TOOLS"]["mission_summary"][1] == "mission-summary"
 

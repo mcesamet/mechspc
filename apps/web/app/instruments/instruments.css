@@ -170,6 +170,12 @@
 @media (max-width: 780px) {
   .probe-preview { grid-template-columns: 1fr; gap: 4px; }
 }
+.sharing-options { min-width: 0; overflow-wrap: anywhere; }
+.sharing-options summary { cursor: pointer; font-weight: 600; }
+.sharing-options pre { max-height: 310px; white-space: pre-wrap; overflow: auto; padding: 12px; background: var(--bg); }
+.sharing-options label { display: block; max-width: 100%; margin: 10px 0; }
+.sharing-options select, .sharing-options input { max-width: 100%; }
+.sharing-options button { margin: 6px 8px 4px 0; }
 .calibration { overflow-wrap: anywhere; min-width: 0; }
 .calibration summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 12px; }
 .calibration summary::after { content: "+"; color: var(--link); }

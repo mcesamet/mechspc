@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SummaryPanel } from "./SummaryPanel";
 import { CalibrationPanel } from "./CalibrationPanel";
 import type { Calibration } from "./calibration";
 import { Activity } from "lucide-react";
@@ -347,6 +348,7 @@ export default function Instruments({ attached, onAttach, calibration, onCalibra
         {attached && <p>Project attachment · {attached.recording.packets.length} packets at {attached.tolerance_us} µs tolerance.
           Save a project file to keep the attachment after closing this tab.</p>}
       </section>
+      {attached && !running && <SummaryPanel capture={attached} />}
       {attached && !running && <CalibrationPanel capture={attached} linked={calibration} onLink={onCalibration} />}
       {session && frame && (
         <>

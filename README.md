@@ -39,7 +39,7 @@ Keep the original design in your CAD application. In **Workbench → Exchange**,
 
 Exchange laboratory and simulation values through JSON or CSV. Transfer mass fractions, density, thermal properties and temperature changes, or check a FEniCSx axial result. Connect a trusted read-only MCP tool and optionally use BYOK to map its output into a validated proposal. Review before applying to the draft.
 
-Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
+Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. For a frozen capture, [share one channel’s quality counts](docs/INSTRUMENT_ANALYSIS.md) through a short-lived local grant or a single reviewed provider request. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
 
 The [software compatibility roadmap](docs/INTEROPERABILITY.md) covers OpenFOAM probes, VTK and ParaView field exchange, planned comparisons with calibrated measurements and proposed exchanges with SimScale, CalculiX, RayOptics, Optiland, Orekit and other engineering tools.
 
