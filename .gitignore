@@ -28,6 +28,9 @@ next-env.d.ts
 # Local instrument maps, captures and live streams
 /instrument-runs/
 *.mechspc-run
+*.tdms
+*.tdms_index
+!docs/examples/drive.tdms
 
 # User-created portable projects can contain quotes and raw measurements.
 *.mechspc

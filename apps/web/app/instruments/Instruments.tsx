@@ -27,6 +27,7 @@ import type { GridReference } from "../fields/reference";
 import { ResultFolder } from "../fields/ResultFolder";
 import { GridPanel } from "../fields/GridPanel";
 import { RunPanel } from "./RunPanel";
+import { TdmsPanel } from "./TdmsPanel";
 import { HistoryPanel } from "./HistoryPanel";
 import { ProbePanel } from "./ProbePanel";
 import "./instruments.css";
@@ -343,6 +344,7 @@ export default function Instruments({ attached, onAttach, calibration, onCalibra
         <RunPanel running={running} onUse={openWindow} />
         <ProbePanel attached={probes} onAttach={onProbes} running={running} />
         <HistoryPanel running={running} />
+        <TdmsPanel running={running} />
         <GridPanel linked={grid} onLink={onGrid} running={running} />
         <ResultFolder running={running} />
         {attached && <p>Project attachment · {attached.recording.packets.length} packets at {attached.tolerance_us} µs tolerance.

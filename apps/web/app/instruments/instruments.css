@@ -147,13 +147,13 @@
   padding: 30px 6px;
 }
 
-:is(.probe-study, .run-study, .solver-history) { margin-top: 12px; padding-top: 12px; }
-:is(.probe-study, .run-study, .solver-history) summary::after { content: "+"; }
-:is(.probe-study, .run-study, .solver-history)[open] summary::after { content: "−"; }
-:is(.probe-study, .run-study, .solver-history) fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
-:is(.probe-study, .run-study, .solver-history) fieldset > label { display: grid; max-width: 405px; gap: 7px; }
-:is(.probe-study, .run-study, .solver-history) input[type="file"] { width: 100%; }
-:is(.probe-study, .run-study, .solver-history) form button { margin-top: 12px; }
+:is(.probe-study, .run-study, .solver-history, .tdms-study) { margin-top: 12px; padding-top: 12px; }
+:is(.probe-study, .run-study, .solver-history, .tdms-study) summary::after { content: "+"; }
+:is(.probe-study, .run-study, .solver-history, .tdms-study)[open] summary::after { content: "−"; }
+:is(.probe-study, .run-study, .solver-history, .tdms-study) fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+:is(.probe-study, .run-study, .solver-history, .tdms-study) fieldset > label { display: grid; max-width: 405px; gap: 7px; }
+:is(.probe-study, .run-study, .solver-history, .tdms-study) input[type="file"] { width: 100%; }
+:is(.probe-study, .run-study, .solver-history, .tdms-study) form button { margin-top: 12px; }
 .run-study { overflow-wrap: anywhere; }
 .run-study .dev-actions { margin-top: 14px; align-items: center; }
 .run-study .instrument-controls { max-width: 750px; }
@@ -196,8 +196,8 @@
 .calibration dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .calibration input[type=range] { display: block; width: 100%; }
 
-.solver-history { overflow-wrap: anywhere; }
+:is(.solver-history, .tdms-study) { overflow-wrap: anywhere; }
 .solver-history .history-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
 .solver-history .history-columns label { display: grid; gap: 6px; min-width: 0; }
-.solver-history select { min-width: 0; width: 100%; }
-.solver-history button { margin: 8px 10px 0 0; }
+:is(.solver-history, .tdms-study) select { min-width: 0; width: 100%; }
+:is(.solver-history, .tdms-study) button { margin: 8px 10px 0 0; }

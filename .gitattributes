@@ -9,3 +9,5 @@ docs/examples/*.vtu text eol=lf
 docs/examples/openfoam/** text eol=lf
 docs/examples/su2-*.csv -text whitespace=-blank-at-eol
 docs/examples/probe-history.csv text eol=lf
+docs/examples/drive.tdms -text
+docs/examples/drive.reference.csv text eol=lf

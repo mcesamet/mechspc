@@ -13,7 +13,7 @@ TARGETS = {
     "macos-apple-silicon": ("macos-15", "darwin/arm64"),
     "macos-intel": ("macos-15-intel", "darwin/amd64"),
 }
-CI_JOBS = ({"equations", "materials", "cad", "web", "browser", "coupled", "fmi", "optics"}
+CI_JOBS = ({"equations", "materials", "cad", "web", "browser", "coupled", "fmi", "optics", "tdms"}
            | {f"Analyze ({lang})" for lang in ("go", "rust", "actions", "python", "javascript-typescript")}
            | {f"industrial ({host})" for host, _ in TARGETS.values()}
            | {f"package ({host}, {target})" for target, (host, _) in TARGETS.items()})

@@ -2,6 +2,8 @@
 
 Use a `.mechspc-run` file to keep a [gateway](INDUSTRIAL.md) recording on the instrument computer. The file contains source events, translated readings and an index. A [project](PROJECTS.md) can carry one selected window as a normal capture. The full archive, mapping and receipt stay separate.
 
+For a separate waveform export, open [TDMS waveforms](TDMS.md) in Instruments. These files carry their own sampling times. They cannot establish a gateway receipt or verified clock bound.
+
 ## Try it offline
 
 The [example mapping](examples/industrial.json) and [events](examples/industrial.ndjson) describe four synthetic sources. From the repository root with Python 3.12, choose a new destination for each run.

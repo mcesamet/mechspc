@@ -41,7 +41,7 @@ Exchange laboratory and simulation values through JSON or CSV. Transfer mass fra
 
 Use the [read-only MCP bridge](docs/MCP.md) with an external assistant, or review and send a limited set of inputs to OpenAI or Anthropic with your own key. For a frozen capture, [share one channel’s quality counts](docs/INSTRUMENT_ANALYSIS.md) through a short-lived local grant or a single reviewed provider request. The two paths are independent. These features require a current source build. The earlier alpha packages predate Exchange.
 
-The [software compatibility roadmap](docs/INTEROPERABILITY.md) covers OpenFOAM probes, VTK and ParaView field exchange, [tested optical transfers to RayOptics and Optiland](docs/OPTICS.md) and planned calibrated comparisons. Other candidate exchanges include SimScale, CalculiX and Orekit.
+The [software compatibility roadmap](docs/INTEROPERABILITY.md) covers OpenFOAM probes, VTK and ParaView field exchange, [tested optical transfers to RayOptics and Optiland](docs/OPTICS.md), [local TDMS waveform inspection](docs/TDMS.md) and planned calibrated comparisons. Other candidate exchanges include SimScale, CalculiX and Orekit.
 
 ## Inspect an OpenFOAM temperature history
 
