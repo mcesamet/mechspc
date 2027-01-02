@@ -14,7 +14,7 @@ The twelve milestones below organize the remaining work in [release readiness](R
 | 08 · Protection | [Expiring grants and live revocation](ACCESS.md) on trusted local deployments | Independent review of isolation, permissions, dependency risks and safe fault responses |
 | 09 · Compatibility | [Platform trials](COMPATIBILITY.md) for recordings, projects v2–v5 and original SU2 readback | Real device, firmware and browser combinations with independent rate and loss measurements |
 | 10 · Engineering acceptance | [Equation evidence](VERIFICATION.md) and [paired review packets](ENGINEERING_REVIEW.md) | Independent review and discrepancy disposition for every supported output |
-| 11 · Distribution | Development launchers | Installation, upgrade, backup recovery, rollback, signing and platform tests |
+| 11 · Distribution | [Launcher manifests, fresh installs and recovery rehearsal](DISTRIBUTION.md) | Real deployments, schema migrations, signing, notarization and platform acceptance |
 | 12 · Release decision | Alpha | Review one candidate against all five [evidence areas](READINESS.md#five-areas-that-still-require-release-evidence) and obtain independent release approval |
 
 Keep optional runtimes out of the default service stack. File inspection, numerical execution, hardware access and external disclosure are separate decisions. Preserve originals, identify the exact inputs and version the contracts at module boundaries.

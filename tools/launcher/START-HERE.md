@@ -8,6 +8,8 @@ This unsigned development build is for local evaluation with example data. Engin
 - Compare the SHA-256 hash of the ZIP with the corresponding entry in SHA256SUMS.txt. Use PowerShell Get-FileHash on Windows, shasum -a 256 on macOS or sha256sum on Linux. A checksum detects corruption. These packages have no code signature or Apple notarization. Follow your organization's software policy. If the executable is blocked, use the documented Docker workflow from source.
 - Extract the complete ZIP into a fresh directory. Keep the workbench folder next to the executable. Open a terminal in the extracted folder.
 
+Read [installation, backup and rollback](workbench/docs/DISTRIBUTION.md) before switching versions. Run `verify` after extraction. The launcher checks all bundled workbench files, so keep local tools, configurations, backups and generated files elsewhere. Set `MECHSPC_ACCESS_DIR` on every command for file-based permissions. Compose environment files are disabled.
+
 ## Run
 
 On Windows x64, use PowerShell.
@@ -28,6 +30,11 @@ The launcher builds and starts the containers, then opens [the workbench](http:/
 | Command after the executable name | Effect |
 | --- | --- |
 | `--version` | Print source commit, platform and development identifier without Docker |
+| `verify` | Check the extracted workbench against the manifest pinned in this executable |
+| `backup NEW_DIRECTORY` | Save the quiet PostgreSQL database and print a digest to retain separately |
+| `verify-backup DIRECTORY DIGEST` | Check backup bytes locally |
+| `restore-check DIRECTORY DIGEST` | Restore a trusted backup in a disposable isolated database and compare five tables |
+| `restore-copy DIRECTORY DIGEST` | Keep a verified separate volume. Read the recovery guide before selecting it |
 | `check` | Validate the Compose configuration without starting services |
 | `start` | Start without opening a browser |
 | `status` | List services |

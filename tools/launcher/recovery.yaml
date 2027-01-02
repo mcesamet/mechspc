@@ -1,0 +1,5 @@
+# The external volume must already exist following an isolated restore-copy.
+volumes:
+  designs:
+    external: true
+    name: ${MECHSPC_RESTORED_VOLUME:?Choose the verified recovery volume}

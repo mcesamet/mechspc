@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import io
+import json
 import os
 from pathlib import Path, PurePosixPath
 import subprocess
@@ -20,7 +21,7 @@ TARGETS = {
 PATHS = [
     "LICENSE", "README.md", "SECURITY.md", ".dockerignore", "compose.yaml",
     "Cargo.toml", "Cargo.lock", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
-    "compose.ca.yaml", "compose.simulation.yaml", "crates", "verification",
+    "compose.ca.yaml", "compose.access.yaml", "compose.simulation.yaml", "crates", "verification",
     "tools", "services/api", "services/bridge", "services/scientific",
     "services/simulation", "apps/web", "docs",
 ]
@@ -46,18 +47,33 @@ def build(output, targets):
             tar.extractall(source, filter="data")
         for component in ("services/bridge/bridge.py", "services/simulation/axisymmetric.py",
                           "services/scientific/worker.py", "docs/examples/mission.json",
-                          "tools/mission_study.py", "apps/web/app/Mission.tsx"):
+                          "tools/mission_study.py", "apps/web/app/Mission.tsx", "compose.access.yaml",
+                          "tools/launcher/recovery.yaml", "tools/acceptance/packet.py"):
             if not (source / component).is_file():
                 raise ValueError(f"Incomplete workbench source: {component}")
         # Native WindowsPath sorting folds case. Use the same component order on every host.
         files = sorted((p for p in source.rglob("*") if p.is_file()),
                        key=lambda p: PurePosixPath(p.relative_to(source).as_posix()))
+        documents = {
+            "START-HERE.md": (source / "tools/launcher/START-HERE.md").read_bytes(),
+            "GO-LICENSE.txt": (goroot / "LICENSE").read_bytes(),
+            "SOURCE.txt": (commit + "\n").encode(),
+        }
+        hashes = {k: hashlib.sha256(v).hexdigest() for k, v in documents.items()}
+        for item in files:
+            hashes["workbench/" + item.relative_to(source).as_posix()] = hashlib.sha256(item.read_bytes()).hexdigest()
+        if len({name.casefold() for name in hashes}) != len(hashes):
+            raise ValueError("Ambiguous workbench paths")
         for target in targets:
             system, arch = TARGETS[target]
+            manifest = json.dumps(dict(format="mechspc.launcher/1", revision=commit,
+                                       platform=system + "/" + arch, files=hashes),
+                                  sort_keys=True, separators=(",", ":")).encode()
+            manifest_digest = hashlib.sha256(manifest).hexdigest()
             exe = Path(tmp) / ("mechspc.exe" if system == "windows" else "mechspc")
             subprocess.run([
                 "go", "build", "-trimpath", "-buildvcs=false",
-                "-ldflags", f"-s -w -X main.version={version} -X main.revision={commit}",
+                "-ldflags", f"-s -w -X main.version={version} -X main.revision={commit} -X main.manifestSHA256={manifest_digest}",
                 "-o", str(exe), ".",
             ], cwd=source / "tools/launcher", check=True,
                 env=dict(os.environ, GOOS=system, GOARCH=arch, CGO_ENABLED="0"))
@@ -65,9 +81,9 @@ def build(output, targets):
             path = output / (name + ".zip")
             with zipfile.ZipFile(path, "w") as archive:
                 put(archive, name + "/" + exe.name, exe.read_bytes(), True)
-                put(archive, name + "/START-HERE.md", (source / "tools/launcher/START-HERE.md").read_bytes())
-                put(archive, name + "/GO-LICENSE.txt", (goroot / "LICENSE").read_bytes())
-                put(archive, name + "/SOURCE.txt", (commit + "\n").encode())
+                put(archive, name + "/MANIFEST.json", manifest)
+                for doc, content in documents.items():
+                    put(archive, name + "/" + doc, content)
                 for item in files:
                     rel = item.relative_to(source).as_posix()
                     put(archive, name + "/workbench/" + rel, item.read_bytes(), rel.endswith(".sh"))

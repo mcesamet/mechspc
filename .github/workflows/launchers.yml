@@ -6,6 +6,7 @@ on:
       - 'tools/launcher/**'
       - '.github/workflows/launchers.yml'
       - 'compose.yaml'
+      - 'compose.access.yaml'
       - 'services/api/Dockerfile'
       - 'apps/web/Dockerfile'
   pull_request:
@@ -13,6 +14,7 @@ on:
       - 'tools/launcher/**'
       - '.github/workflows/launchers.yml'
       - 'compose.yaml'
+      - 'compose.access.yaml'
       - 'services/api/Dockerfile'
       - 'apps/web/Dockerfile'
 permissions:
@@ -45,33 +47,24 @@ jobs:
       - run: go test ./...
         working-directory: tools/launcher
       - run: python tools/launcher/package.py dist --target ${{ matrix.target }}
-      - name: Verify and run the extracted executable
+      - name: Verify, extract and check the launcher against a changed Compose file
         shell: python
         run: |
-          import hashlib, os, pathlib, subprocess, zipfile
+          import pathlib, subprocess, sys
           folder = pathlib.Path("dist")
-          archive = next(folder.glob("*.zip"))
-          expected = (folder / "SHA256SUMS.txt").read_text().split()[0]
-          assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected
-          with zipfile.ZipFile(archive) as z:
-              members = [n for n in z.namelist() if "/workbench/" in n]
-              assert members and members == sorted(members, key=pathlib.PurePosixPath)
-              z.extractall(folder)
-          exe = folder / archive.stem / ("mechspc.exe" if os.name == "nt" else "mechspc")
-          exe.chmod(0o755)
-          version = subprocess.check_output([str(exe.resolve()), "--version"], text=True)
-          print(version)
-          assert os.environ["GITHUB_SHA"] in version
-      - name: Build and exercise the packaged Linux stack
+          archive, = folder.glob("*.zip")
+          subprocess.run([sys.executable, "tools/launcher/check_package.py", archive, "--extract", folder], check=True)
+      - name: Obtain pinned prior development source for the upgrade rehearsal
         if: runner.os == 'Linux'
-        run: |
-          cd dist/mechspc-*/
-          ./mechspc check
-          ./mechspc start
-          ./mechspc status
-          curl -fsS http://127.0.0.1:3810/api/health | grep -F rust
-          curl -fsS http://127.0.0.1:3810/api/radio/health | grep -F ready
-          ./mechspc stop
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: mcesamet/mechspc
+          ref: 08f16f28acac77be869c95252fbbe0a71d9efe4a
+          path: prior-source
+          persist-credentials: false
+      - name: Check upgrade, isolated backup recovery and rollback on a disposable Docker engine
+        if: runner.os == 'Linux'
+        run: python tools/launcher/exercise_upgrade.py
       - name: Retain development archive and checksums
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
