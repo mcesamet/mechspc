@@ -23,7 +23,7 @@ SOURCES = (
     "verification/Audit.lean", "services/api/audit.py",
     "verification/Timing.lean", "services/api/timing.py", "apps/web/app/instruments/acquisition.ts",
     "apps/web/app/strictJson.mjs", "apps/web/app/instruments/adapters.ts",
-    "tools/industrial/clock.py", "services/api/confirmation.py",
+    "tools/industrial/clock.py", "services/api/confirmation.py", "services/api/access.py",
     THERMAL, "verification/ThermalVectors.lean", "services/api/temperature.py",
     "services/api/test_temperature.py",
     "services/api/polymers.py", "services/api/reference_index.py", "services/api/identities.json.gz",

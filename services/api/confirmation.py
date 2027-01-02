@@ -9,7 +9,7 @@ from pydantic import Field
 from audit import RadioReport, verify, verify_radio
 from evidence import Digest
 from materials import Record
-from review_log import authenticate, reviewers
+from access import arithmetic_enabled, calculation_reviewer as authenticate
 from science import Design
 from storage import database
 from timing import TimingReport, verify_timing
@@ -37,12 +37,16 @@ class Confirmation(Record):
 def decisions(evidence_id: Annotated[str, Path(pattern="^[0-9a-f]{64}$")],
               authorization: str | None = Header(default=None)):
     detailed = authenticate(authorization) if authorization else None
+    return history(evidence_id, detailed, arithmetic_enabled())
+
+
+def history(evidence_id, detailed, enabled):
     with database() as (db, param):
         rows = db.execute(
             f"SELECT version,recorded,reviewer,decision,reason FROM calculation_reviews "
             f"WHERE evidence={param} ORDER BY version DESC LIMIT 50", (evidence_id,)
         ).fetchall()
-    return dict(enabled=bool(reviewers()), events=[
+    return dict(enabled=enabled, events=[
         dict(version=v, recorded=t, decision=decision, **(dict(reviewer=name, reason=reason) if detailed else {}))
         for v, t, name, decision, reason in rows
     ])
@@ -78,4 +82,4 @@ def decide(record: Confirmation, authorization: str | None = Header(default=None
         )
         if saved.rowcount != 1:
             raise HTTPException(409, "A concurrent review was recorded")
-    return decisions(record.evidence_id, authorization)
+    return history(record.evidence_id, reviewer, True)

@@ -1,0 +1,12 @@
+# Use with compose.yaml. Mount the containing directory so atomic replacements are visible.
+services:
+  api:
+    environment:
+      MECHSPC_ACCESS_FILE: /run/mechspc-access/access.json
+    volumes:
+      - type: bind
+        source: ${MECHSPC_ACCESS_DIR:?Select a private directory containing access.json}
+        target: /run/mechspc-access
+        read_only: true
+        bind:
+          create_host_path: false

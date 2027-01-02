@@ -1,46 +1,11 @@
-"""Server-side reviewer authentication and append-only decisions."""
+"""Append-only material decisions."""
 
-import hashlib
-import hmac
 import json
 import os
-import re
 from pathlib import Path
 from datetime import UTC, datetime
 
-from fastapi import HTTPException
 from storage import database
-
-
-def reviewers():
-    raw = os.getenv("MECHSPC_REVIEWERS", "")
-    if not raw:
-        return {}
-    try:
-        records = json.loads(raw)
-        if (not isinstance(records, dict) or not records
-                or not all(re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", name)
-                           and isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value)
-                           for name, value in records.items())
-                or len({name.casefold() for name in records}) != len(records)
-                or len(set(records.values())) != len(records)):
-            raise ValueError
-    except ValueError:
-        raise HTTPException(503, "Invalid reviewer configuration") from None
-    return records
-
-
-def authenticate(authorization):
-    users = reviewers()
-    if not users and not authorization:
-        return None
-    scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() == "bearer" and len(token) >= 32:
-        digest = hashlib.sha256(token.encode()).hexdigest()
-        for name, expected in users.items():
-            if hmac.compare_digest(expected, digest):
-                return name
-    raise HTTPException(401, "A valid reviewer token is required")
 
 
 def initialize_reviews(db, param):
@@ -86,37 +51,3 @@ def history(material):
             (material,),
         ).fetchall()
     return [dict(created=created, review=json.loads(decision)) for created, decision in rows]
-
-
-def mission_readers():
-    raw = os.getenv("MECHSPC_MISSION_READERS", "")
-    if not raw:
-        return {}
-    users = reviewers()
-    try:
-        readers = json.loads(raw)
-        if (not users or not isinstance(readers, dict) or not readers
-                or not all(isinstance(h, str) and re.fullmatch("[0-9a-f]{64}", h)
-                           for h in readers.values())
-                or len(set(readers.values())) != len(readers)
-                or set(users.values()).intersection(readers.values())):
-            raise ValueError
-    except ValueError:
-        raise HTTPException(503, "Use separate reader tokens and configure reviewers") from None
-    return readers
-
-
-def mission_user(authorization):
-    mission_readers()
-    return authenticate(authorization)
-
-
-def authorize_summary(identifier, authorization):
-    readers = mission_readers()
-    if not readers:
-        raise HTTPException(404, "Summary access is disabled")
-    scheme, _, token = (authorization or "").partition(" ")
-    expected = readers.get(identifier)
-    if (scheme.lower() != "bearer" or len(token) < 32 or not expected
-            or not hmac.compare_digest(expected, hashlib.sha256(token.encode()).hexdigest())):
-        raise HTTPException(401, "A valid mission reader token is required")

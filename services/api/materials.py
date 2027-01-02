@@ -117,11 +117,12 @@ def review_status(stock):
         return "stale"
     # The MCP client imports these models and runs unreviewed reference cases
     # without the API or database dependencies.
-    from review_log import current_review, reviewers
+    from access import configured
+    from review_log import current_review
 
     if stock.review.event_id:
         if not current_review(fingerprint(stock, {}), stock.review):
             return "stale"
-    elif reviewers():
+    elif configured():
         return "stale"
     return stock.review.decision

@@ -136,6 +136,8 @@ For example, an aging record may specify 160 °C for 120 minutes. If the supplie
 
 ### Reviewer authentication
 
+Use the [access policy](ACCESS.md) for expiring grants and separate material, calculation and archive permissions. The following static configuration remains available for trusted installations.
+
 By default a trusted local installation records self-reported decisions. A matching fingerprint alone provides no proof of identity. Set the API environment variable `MECHSPC_REVIEWERS` to a JSON object mapping independent reviewer IDs to SHA-256 digests of random bearer tokens. Compose passes it through to the API. IDs are case-sensitive and use up to 80 ASCII letters, digits, underscores, dots or hyphens. Use unique IDs and a different random token per reviewer.
 
 An administrator can generate a credential locally in a private terminal with Python 3. Keep the first line in a password manager and give it only to the assigned reviewer through a secure channel. The second line is the configuration entry. Replace the example ID and combine entries into a single JSON object for multiple reviewers.

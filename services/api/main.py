@@ -11,13 +11,13 @@ from exchange import Exchange, exchange_preview
 from identities import identities
 from catalog_import import preview
 from fastapi import FastAPI, HTTPException, Header
-from review_log import append_review, authenticate, history as review_history, initialize_reviews
+from review_log import append_review, history as review_history, initialize_reviews
 from library import initialize_library, router
 from materials import Decision, Review, Specification, fingerprint
 from science import CATALOG, Design, Stock, compare, native
 from storage import database
 from mission import Mission, MissionKey, MissionSummary, evaluate_mission
-from review_log import authorize_summary, mission_user
+from access import authenticate, authorize_summary
 from studies import inspect_design, run_study
 
 
@@ -107,7 +107,7 @@ app.post("/api/catalog/preview")(preview)
 
 @app.post("/api/catalog/review")
 def record_review(stock: Stock, decision: Decision, authorization: str | None = Header(None)):
-    reviewer = authenticate(authorization)
+    reviewer = authenticate(authorization, "materials.review")
     if reviewer and reviewer != decision.reviewer:
         raise HTTPException(403, "Reviewer must match the token owner")
     if stock.provenance is None:
@@ -126,7 +126,7 @@ def record_review(stock: Stock, decision: Decision, authorization: str | None = 
 
 @app.post("/api/catalog/reviews")
 def source_history(stock: Stock, authorization: str | None = Header(None)):
-    if not authenticate(authorization):
+    if not authenticate(authorization, "materials.review"):
         raise HTTPException(401, "Configure reviewer tokens to access the review log")
     return review_history(fingerprint(stock, {}))
 
@@ -150,7 +150,7 @@ def preview_mission(mission: Mission):
 
 @app.post("/api/missions", status_code=201)
 def save_mission(mission: Mission, authorization: str | None = Header(default=None)):
-    author = mission_user(authorization)
+    author = authenticate(authorization, "missions.write")
     snapshot = dict(id=str(uuid4()), created=datetime.now(UTC).isoformat(), author=author,
                     name=mission.name, mission=mission.model_dump(), result=evaluate_mission(mission))
     with database() as (db, param):
@@ -162,7 +162,7 @@ def save_mission(mission: Mission, authorization: str | None = Header(default=No
 
 @app.get("/api/missions")
 def mission_history(authorization: str | None = Header(default=None)):
-    mission_user(authorization)
+    authenticate(authorization, "missions.read")
     with database() as (db, _):
         rows = db.execute("SELECT id,created,name,author FROM missions ORDER BY created DESC LIMIT 50")
         return [dict(id=i, created=c, name=n, author=a) for i,c,n,a in rows.fetchall()]
@@ -170,7 +170,7 @@ def mission_history(authorization: str | None = Header(default=None)):
 
 @app.get("/api/missions/{identifier}")
 def mission_revision(identifier: str, authorization: str | None = Header(default=None)):
-    mission_user(authorization)
+    authenticate(authorization, "missions.read")
     return read_mission(identifier)
 
 

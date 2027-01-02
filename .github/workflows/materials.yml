@@ -121,6 +121,17 @@ jobs:
           docker compose up -d --no-build --wait api web
           python tests/authenticated/reviews.py
           test "$(docker compose exec -T db psql -U mechspc -d mechspc -XAtc 'SELECT count(*) FROM calculation_reviews')" = 2
+      - name: Rehearse scoped permissions and live revocation through the proxy
+        run: |
+          set -euo pipefail
+          export MECHSPC_TEST_TOKEN=$(openssl rand -hex 32)
+          echo "::add-mask::$MECHSPC_TEST_TOKEN"
+          export MECHSPC_ACCESS_DIR="$(mktemp -d)/policy"
+          python tests/authenticated/policy.py prepare
+          docker compose -f compose.yaml -f compose.access.yaml up -d --no-build --wait api web
+          before=$(docker compose ps -q api)
+          python tests/authenticated/policy.py
+          test -n "$before" && test "$before" = "$(docker compose ps -q api)"
       - name: Rehearse PostgreSQL recovery in a separate CI database
         run: |
           set -euo pipefail

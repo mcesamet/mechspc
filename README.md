@@ -206,7 +206,7 @@ docker compose up --build -d --wait
 docker compose ps
 ```
 
-Open [localhost:3000](http://localhost:3000). Keep this installation on a trusted machine. Compose publishes only the web port on loopback. The local services share development credentials and the application has no per-user access controls.
+Open [localhost:3000](http://localhost:3000). Keep this installation on a trusted machine. Compose publishes only the web port on loopback. The local services share development credentials. The optional [access policy](docs/ACCESS.md) scopes reviews and mission archives with expiring, revocable grants. Ordinary design and stock data remain shared.
 
 | Service | Purpose | Where to reach it |
 |---|---|---|
