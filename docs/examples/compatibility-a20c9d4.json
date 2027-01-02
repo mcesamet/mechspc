@@ -1,0 +1,486 @@
+{
+  "format": "mechspc.platform-observations/1",
+  "run": 53320675887,
+  "observations": [
+    {
+      "host": "macos-15-intel",
+      "job": 165128480769,
+      "report": {
+        "browser": null,
+        "clients": {
+          "aiomqtt": "2.5.1",
+          "asyncua": "3.0.1",
+          "paho-mqtt": "2.2.0",
+          "pymodbus": "3.17.0",
+          "python-can": "4.7.0"
+        },
+        "device": null,
+        "firmware": null,
+        "format": "mechspc.compatibility/1",
+        "mapping_sha256": "0ea58cda0180f0320bdebd1b35e2e5b170d219f4ee48cbbeb96d0cf004fd89db",
+        "node": "v24.24.0",
+        "os_build": "Darwin Kernel Version 24.6.0: Sun Oct 11 23:36:58 PDT 2026; root:xnu-11417.140.69.713.47~2/RELEASE_X86_64",
+        "os_release": "15.8.3",
+        "physical_validation": false,
+        "project_readback": {
+          "document_sha256": "e9bd76e0774cfd4b0f6ed3c2cfd2612ea54b918e1bfd161084af0e4278a728fc",
+          "event_residuals_K": [
+            0.25,
+            0,
+            -0.25
+          ],
+          "grid_sha256": "07cdd2f79cd5b0caed5c5393525eda3899fa23de1cb9f00cb2053de95b4e88ad",
+          "payloads": {
+            "mechspc.project/2": "79b9d2ebca72c4f88ef0d19929ba0456172cfc5abe5f40732d83ca2218e1e782",
+            "mechspc.project/3": "7d7bc1f667794d62146eca4c41fbed2c1a6799996b751b747263b7c407ae0caf",
+            "mechspc.project/4": "89165eaa041fefb76345c66c7911ec4f21e2063c92f8c2ff35036b00e9fc7882",
+            "mechspc.project/5": "ff12343c0e27210775e38516655149ac18d5c86915e1a54892eb98000b75137a"
+          },
+          "rejected_changed_document": true
+        },
+        "source": "a20c9d4ba1a0e0e4f97b3ed5f74cc1ec4408f9d7",
+        "su2_readback": {
+          "field_sha256": "4f6165298b30dd888d8e0d4af080e19f9468b4a175ebb9ece288172f8f02edbd",
+          "final_rms_T_column": -14.01849029,
+          "format": "mechspc.square-check/1",
+          "history_sha256": "323d862047a37169c55cc738f78104ebe731b4995183580bb6c48fa76684e928",
+          "iterations": 78,
+          "max_error_K": 0.000023446545981187228,
+          "mean_error_K": -0.00001288375930474347,
+          "meets_fixture_limits": true,
+          "nodes": 153,
+          "physical_validation": false
+        },
+        "tracked_changes": false,
+        "trials": [
+          {
+            "arch": "x86_64",
+            "block_write_and_sync_ms": {
+              "50": 0.727411,
+              "95": 1.064497,
+              "99": 1.220055,
+              "100": 1.239967
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 8204.94113920249,
+            "packets": 40000,
+            "packets_per_s": 16409.88227840498,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Darwin",
+            "wall_s": 2.437555573
+          },
+          {
+            "arch": "x86_64",
+            "block_write_and_sync_ms": {
+              "50": 0.701639,
+              "95": 1.024204,
+              "99": 1.096681,
+              "100": 1.153871
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 9267.147420821095,
+            "packets": 40000,
+            "packets_per_s": 18534.29484164219,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Darwin",
+            "wall_s": 2.158161416
+          },
+          {
+            "arch": "x86_64",
+            "block_write_and_sync_ms": {
+              "50": 0.743599,
+              "95": 1.082583,
+              "99": 2.205768,
+              "100": 13.762614
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 9328.977023845802,
+            "packets": 40000,
+            "packets_per_s": 18657.954047691605,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Darwin",
+            "wall_s": 2.143857783
+          }
+        ]
+      }
+    },
+    {
+      "host": "ubuntu-24.04",
+      "job": 165128480776,
+      "report": {
+        "browser": null,
+        "clients": {
+          "aiomqtt": "2.5.1",
+          "asyncua": "3.0.1",
+          "paho-mqtt": "2.2.0",
+          "pymodbus": "3.17.0",
+          "python-can": "4.7.0"
+        },
+        "device": null,
+        "firmware": null,
+        "format": "mechspc.compatibility/1",
+        "mapping_sha256": "0ea58cda0180f0320bdebd1b35e2e5b170d219f4ee48cbbeb96d0cf004fd89db",
+        "node": "v24.22.3",
+        "os_build": "#21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026",
+        "os_release": "7.0.0-1020-azure",
+        "physical_validation": false,
+        "project_readback": {
+          "document_sha256": "e9bd76e0774cfd4b0f6ed3c2cfd2612ea54b918e1bfd161084af0e4278a728fc",
+          "event_residuals_K": [
+            0.25,
+            0,
+            -0.25
+          ],
+          "grid_sha256": "07cdd2f79cd5b0caed5c5393525eda3899fa23de1cb9f00cb2053de95b4e88ad",
+          "payloads": {
+            "mechspc.project/2": "79b9d2ebca72c4f88ef0d19929ba0456172cfc5abe5f40732d83ca2218e1e782",
+            "mechspc.project/3": "7d7bc1f667794d62146eca4c41fbed2c1a6799996b751b747263b7c407ae0caf",
+            "mechspc.project/4": "89165eaa041fefb76345c66c7911ec4f21e2063c92f8c2ff35036b00e9fc7882",
+            "mechspc.project/5": "ff12343c0e27210775e38516655149ac18d5c86915e1a54892eb98000b75137a"
+          },
+          "rejected_changed_document": true
+        },
+        "source": "a20c9d4ba1a0e0e4f97b3ed5f74cc1ec4408f9d7",
+        "su2_readback": {
+          "field_sha256": "4f6165298b30dd888d8e0d4af080e19f9468b4a175ebb9ece288172f8f02edbd",
+          "final_rms_T_column": -14.01849029,
+          "format": "mechspc.square-check/1",
+          "history_sha256": "323d862047a37169c55cc738f78104ebe731b4995183580bb6c48fa76684e928",
+          "iterations": 78,
+          "max_error_K": 0.000023446545981187228,
+          "mean_error_K": -0.00001288375930474347,
+          "meets_fixture_limits": true,
+          "nodes": 153,
+          "physical_validation": false
+        },
+        "tracked_changes": false,
+        "trials": [
+          {
+            "arch": "x86_64",
+            "block_write_and_sync_ms": {
+              "50": 0.565768,
+              "95": 30.585634,
+              "99": 42.81332,
+              "100": 58.859419
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 17772.553879167703,
+            "packets": 40000,
+            "packets_per_s": 35545.107758335405,
+            "python": "3.12.16",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Linux",
+            "wall_s": 1.125330672
+          },
+          {
+            "arch": "x86_64",
+            "block_write_and_sync_ms": {
+              "50": 0.564039,
+              "95": 49.382654,
+              "99": 94.725435,
+              "100": 130.878936
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 14904.41748996936,
+            "packets": 40000,
+            "packets_per_s": 29808.83497993872,
+            "python": "3.12.16",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Linux",
+            "wall_s": 1.341884043
+          },
+          {
+            "arch": "x86_64",
+            "block_write_and_sync_ms": {
+              "50": 0.537731,
+              "95": 13.508374,
+              "99": 25.157271,
+              "100": 57.730063
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 22110.75111614519,
+            "packets": 40000,
+            "packets_per_s": 44221.50223229038,
+            "python": "3.12.16",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Linux",
+            "wall_s": 0.90453734
+          }
+        ]
+      }
+    },
+    {
+      "host": "windows-2025",
+      "job": 165128480798,
+      "report": {
+        "browser": null,
+        "clients": {
+          "aiomqtt": "2.5.1",
+          "asyncua": "3.0.1",
+          "paho-mqtt": "2.2.0",
+          "pymodbus": "3.17.0",
+          "python-can": "4.7.0"
+        },
+        "device": null,
+        "firmware": null,
+        "format": "mechspc.compatibility/1",
+        "mapping_sha256": "0ea58cda0180f0320bdebd1b35e2e5b170d219f4ee48cbbeb96d0cf004fd89db",
+        "node": "v24.24.0",
+        "os_build": "10.0.26100",
+        "os_release": "2025Server",
+        "physical_validation": false,
+        "project_readback": {
+          "document_sha256": "e9bd76e0774cfd4b0f6ed3c2cfd2612ea54b918e1bfd161084af0e4278a728fc",
+          "event_residuals_K": [
+            0.25,
+            0,
+            -0.25
+          ],
+          "grid_sha256": "07cdd2f79cd5b0caed5c5393525eda3899fa23de1cb9f00cb2053de95b4e88ad",
+          "payloads": {
+            "mechspc.project/2": "79b9d2ebca72c4f88ef0d19929ba0456172cfc5abe5f40732d83ca2218e1e782",
+            "mechspc.project/3": "7d7bc1f667794d62146eca4c41fbed2c1a6799996b751b747263b7c407ae0caf",
+            "mechspc.project/4": "89165eaa041fefb76345c66c7911ec4f21e2063c92f8c2ff35036b00e9fc7882",
+            "mechspc.project/5": "ff12343c0e27210775e38516655149ac18d5c86915e1a54892eb98000b75137a"
+          },
+          "rejected_changed_document": true
+        },
+        "source": "a20c9d4ba1a0e0e4f97b3ed5f74cc1ec4408f9d7",
+        "su2_readback": {
+          "field_sha256": "4f6165298b30dd888d8e0d4af080e19f9468b4a175ebb9ece288172f8f02edbd",
+          "final_rms_T_column": -14.01849029,
+          "format": "mechspc.square-check/1",
+          "history_sha256": "323d862047a37169c55cc738f78104ebe731b4995183580bb6c48fa76684e928",
+          "iterations": 78,
+          "max_error_K": 0.000023446545981187228,
+          "mean_error_K": -0.00001288375930474347,
+          "meets_fixture_limits": true,
+          "nodes": 153,
+          "physical_validation": false
+        },
+        "tracked_changes": false,
+        "trials": [
+          {
+            "arch": "AMD64",
+            "block_write_and_sync_ms": {
+              "50": 5.3914,
+              "95": 7.9863,
+              "99": 10.465,
+              "100": 10.8066
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 15103.535110772726,
+            "packets": 40000,
+            "packets_per_s": 30207.07022154545,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Windows",
+            "wall_s": 1.3241933
+          },
+          {
+            "arch": "AMD64",
+            "block_write_and_sync_ms": {
+              "50": 12.6847,
+              "95": 24.77,
+              "99": 26.6401,
+              "100": 36.0666
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 9311.919023552173,
+            "packets": 40000,
+            "packets_per_s": 18623.838047104346,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Windows",
+            "wall_s": 2.147785
+          },
+          {
+            "arch": "AMD64",
+            "block_write_and_sync_ms": {
+              "50": 13.8766,
+              "95": 25.22,
+              "99": 30.1516,
+              "100": 33.206
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 8385.37014533188,
+            "packets": 40000,
+            "packets_per_s": 16770.74029066376,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Windows",
+            "wall_s": 2.3851064
+          }
+        ]
+      }
+    },
+    {
+      "host": "macos-15",
+      "job": 165128480808,
+      "report": {
+        "browser": null,
+        "clients": {
+          "aiomqtt": "2.5.1",
+          "asyncua": "3.0.1",
+          "paho-mqtt": "2.2.0",
+          "pymodbus": "3.17.0",
+          "python-can": "4.7.0"
+        },
+        "device": null,
+        "firmware": null,
+        "format": "mechspc.compatibility/1",
+        "mapping_sha256": "0ea58cda0180f0320bdebd1b35e2e5b170d219f4ee48cbbeb96d0cf004fd89db",
+        "node": "v24.24.0",
+        "os_build": "Darwin Kernel Version 24.6.0: Sun Oct 11 23:44:11 PDT 2026; root:xnu-11417.140.69.713.47~2/RELEASE_ARM64_VMAPPLE",
+        "os_release": "15.8.3",
+        "physical_validation": false,
+        "project_readback": {
+          "document_sha256": "e9bd76e0774cfd4b0f6ed3c2cfd2612ea54b918e1bfd161084af0e4278a728fc",
+          "event_residuals_K": [
+            0.25,
+            0,
+            -0.25
+          ],
+          "grid_sha256": "07cdd2f79cd5b0caed5c5393525eda3899fa23de1cb9f00cb2053de95b4e88ad",
+          "payloads": {
+            "mechspc.project/2": "79b9d2ebca72c4f88ef0d19929ba0456172cfc5abe5f40732d83ca2218e1e782",
+            "mechspc.project/3": "7d7bc1f667794d62146eca4c41fbed2c1a6799996b751b747263b7c407ae0caf",
+            "mechspc.project/4": "89165eaa041fefb76345c66c7911ec4f21e2063c92f8c2ff35036b00e9fc7882",
+            "mechspc.project/5": "ff12343c0e27210775e38516655149ac18d5c86915e1a54892eb98000b75137a"
+          },
+          "rejected_changed_document": true
+        },
+        "source": "a20c9d4ba1a0e0e4f97b3ed5f74cc1ec4408f9d7",
+        "su2_readback": {
+          "field_sha256": "4f6165298b30dd888d8e0d4af080e19f9468b4a175ebb9ece288172f8f02edbd",
+          "final_rms_T_column": -14.01849029,
+          "format": "mechspc.square-check/1",
+          "history_sha256": "323d862047a37169c55cc738f78104ebe731b4995183580bb6c48fa76684e928",
+          "iterations": 78,
+          "max_error_K": 0.000023446545981187228,
+          "mean_error_K": -0.00001288375930474347,
+          "meets_fixture_limits": true,
+          "nodes": 153,
+          "physical_validation": false
+        },
+        "tracked_changes": false,
+        "trials": [
+          {
+            "arch": "arm64",
+            "block_write_and_sync_ms": {
+              "50": 0.372625,
+              "95": 0.873292,
+              "99": 1.095084,
+              "100": 1.36975
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 38840.11756903588,
+            "packets": 40000,
+            "packets_per_s": 77680.23513807176,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Darwin",
+            "wall_s": 0.5149315
+          },
+          {
+            "arch": "arm64",
+            "block_write_and_sync_ms": {
+              "50": 0.418666,
+              "95": 0.857541,
+              "99": 1.097792,
+              "100": 1.16225
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 32202.69883154665,
+            "packets": 40000,
+            "packets_per_s": 64405.3976630933,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Darwin",
+            "wall_s": 0.621065958
+          },
+          {
+            "arch": "arm64",
+            "block_write_and_sync_ms": {
+              "50": 0.37975,
+              "95": 0.8795,
+              "99": 1.627792,
+              "100": 2.517167
+            },
+            "blocks": 100,
+            "bytes": 11800453,
+            "format": "mechspc.recording-stress/1",
+            "frames": 20000,
+            "frames_per_s": 35110.705537988586,
+            "packets": 40000,
+            "packets_per_s": 70221.41107597717,
+            "python": "3.12.10",
+            "readers_agree": true,
+            "simulated_spacing_ms": 5,
+            "synthetic": true,
+            "system": "Darwin",
+            "wall_s": 0.569626833
+          }
+        ]
+      }
+    }
+  ]
+}

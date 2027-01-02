@@ -8,7 +8,7 @@ Compare a low-cost camera spacer against a thermal tolerance, inspect a glass wi
 
 [Thermal simulation](docs/SIMULATION.md) · [MCP bridge](docs/MCP.md) · [Physics verification](docs/VERIFICATION.md) · [Engineering guide](docs/ENGINE.md) · [Compatibility measurements](docs/COMPATIBILITY.md) · [Security policy](SECURITY.md) · [Apache 2.0](LICENSE)
 
-Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 23 registered outputs link SI expressions to Rust, Python and TypeScript calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks.
+Open **Developer → Equations** to search the [equation register](services/api/equations.json). The 23 registered outputs link SI expressions to Rust, Python and TypeScript calculations, Lean identities and exact regression cases. Search for thermal diffusivity, endpoint expansion or sensible heat to inspect the temperature model. [Verification instructions](docs/VERIFICATION.md#equation-register) explain how to reproduce the checks. Generate [independent review packets](docs/ENGINEERING_REVIEW.md) against a clean checkout and keep private evidence outside the repository.
 
 ## System architecture
 

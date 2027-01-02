@@ -163,7 +163,7 @@ The second command exercises the running workbench. See [measured numerical diff
 
 ## Equation review procedure
 
-Each entry has an owner role. An actual maintainer must accept responsibility before sign-off. The maintainer documents units, source edition, domain, numerical limits and a reproducible independent case. A different engineer checks the source, derives a reference, exercises a boundary and a negative control, and records findings against the equation ID, version and source commit. Resolve discrepancies before recording the reviewer and review record together. Clear both when a change invalidates that review. Refresh the register and inspect the resulting diff. The validator checks metadata consistency only. It cannot authenticate a reviewer. Physical validation requires separate calibration records, measurements and uncertainty analysis.
+Each entry has an owner role. An actual maintainer must accept responsibility before sign-off. The maintainer documents units, source edition, domain, numerical limits and a reproducible independent case. A different engineer checks the source, derives a reference, exercises a boundary and a negative control, and records findings against the equation ID, version and source commit. Use a [separate signed review packet](ENGINEERING_REVIEW.md) for decisions on an exact candidate. Resolve discrepancies and preserve original findings. Avoid changing the register after signing because that invalidates the packet. Embedded reviewer fields describe historical metadata only. Physical validation requires separate calibration records, measurements and uncertainty analysis.
 
 ## Equation register
 

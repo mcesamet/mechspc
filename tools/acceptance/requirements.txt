@@ -1,0 +1,2 @@
+# Only the offline verifier and its isolated tests need signature support.
+cryptography==51.0.1
